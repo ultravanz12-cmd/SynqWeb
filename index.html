@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Sign in or create an account to access the Lead Engine Ticketing System.">
-    <title>Sign In &amp; Create Account | Lead Engine Ticketing System</title>
+    <title>Sign In | Lead Engine Ticketing System</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
@@ -34,23 +34,12 @@
                         </div>
                     </div>
 
-                    <h1 id="auth-heading" class="visually-hidden">Account Sign In or Registration</h1>
-
-                    <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
-                        <button type="button" id="tab-signin" class="auth-tab is-active" role="tab"
-                            aria-selected="true" aria-controls="panel-signin">
-                            Sign In
-                        </button>
-                        <button type="button" id="tab-signup" class="auth-tab" role="tab"
-                            aria-selected="false" aria-controls="panel-signup">
-                            Create Account
-                        </button>
-                    </div>
+                    <h1 id="auth-heading" class="visually-hidden">Account Sign In</h1>
 
                     <div id="form-status" class="form-status" role="alert" aria-live="polite" hidden></div>
 
                     <!-- Sign In Form -->
-                    <div id="panel-signin" role="tabpanel" aria-labelledby="tab-signin">
+                    <div id="panel-signin">
                         <form id="login-form" class="auth-form" novalidate>
                             <div class="form-field">
                                 <label class="form-label" for="username">Username</label>
@@ -79,9 +68,6 @@
                                     <input type="checkbox" id="remember-username" class="checkbox-input">
                                     <span>Remember username</span>
                                 </label>
-                                <button type="button" id="goto-signup-btn" class="text-link-btn">
-                                    Need an account?
-                                </button>
                             </div>
 
                             <div class="form-actions">
@@ -106,97 +92,6 @@
                                 Dev: <strong>dev</strong> / <strong>dev123</strong>
                             </p>
                         </div>
-                    </div>
-
-                    <!-- Create Simple Account Form -->
-                    <div id="panel-signup" role="tabpanel" aria-labelledby="tab-signup" hidden>
-                        <form id="signup-form" class="auth-form" novalidate>
-                            <div class="form-field">
-                                <label class="form-label" for="signup-fullname">Full Name</label>
-                                <input class="form-input" id="signup-fullname" name="fullName" type="text"
-                                    autocomplete="name" placeholder="e.g., Chris Ramirez"
-                                    aria-describedby="signup-fullname-error" required>
-                                <p id="signup-fullname-error" class="field-error" role="alert" aria-live="polite"></p>
-                            </div>
-
-                            <div class="form-row-two">
-                                <div class="form-field">
-                                    <label class="form-label" for="signup-username">Username</label>
-                                    <input class="form-input" id="signup-username" name="username" type="text"
-                                        autocomplete="username" placeholder="e.g., chris.r"
-                                        aria-describedby="signup-username-error" required>
-                                    <p id="signup-username-error" class="field-error" role="alert" aria-live="polite"></p>
-                                </div>
-
-                                <div class="form-field">
-                                    <label class="form-label" for="signup-email">Work Email</label>
-                                    <input class="form-input" id="signup-email" name="email" type="email"
-                                        autocomplete="email" placeholder="chris@leadtech.com"
-                                        aria-describedby="signup-email-error" required>
-                                    <p id="signup-email-error" class="field-error" role="alert" aria-live="polite"></p>
-                                </div>
-                            </div>
-
-                            <div class="form-row-two">
-                                <div class="form-field">
-                                    <label class="form-label" for="signup-role">Portal Role</label>
-                                    <select class="form-input" id="signup-role" name="role">
-                                        <option value="dev" selected>Developer</option>
-                                        <option value="leadtech">Lead Tech</option>
-                                    </select>
-                                    <p class="field-error" aria-hidden="true"></p>
-                                </div>
-
-                                <div class="form-field" id="signup-specialty-wrap">
-                                    <label class="form-label" for="signup-specialty">Specialty</label>
-                                    <select class="form-input" id="signup-specialty" name="specialty">
-                                        <option value="Backend" selected>Backend</option>
-                                        <option value="Frontend">Frontend</option>
-                                        <option value="Fullstack">Fullstack</option>
-                                        <option value="Database">Database</option>
-                                        <option value="Mobile">Mobile</option>
-                                        <option value="Infrastructure">Infrastructure</option>
-                                    </select>
-                                    <p class="field-error" aria-hidden="true"></p>
-                                </div>
-                            </div>
-
-                            <div class="form-row-two">
-                                <div class="form-field">
-                                    <label class="form-label" for="signup-password">Password</label>
-                                    <div class="password-wrapper">
-                                        <input class="form-input form-input--password" id="signup-password"
-                                            name="password" type="password" autocomplete="new-password"
-                                            placeholder="Min. 6 characters" aria-describedby="signup-password-error"
-                                            required>
-                                        <button type="button" id="toggle-signup-password" class="password-toggle"
-                                            aria-label="Show password" aria-pressed="false">
-                                            Show
-                                        </button>
-                                    </div>
-                                    <p id="signup-password-error" class="field-error" role="alert" aria-live="polite"></p>
-                                </div>
-
-                                <div class="form-field">
-                                    <label class="form-label" for="signup-confirm">Confirm</label>
-                                    <input class="form-input" id="signup-confirm" name="confirmPassword"
-                                        type="password" autocomplete="new-password" placeholder="Repeat password"
-                                        aria-describedby="signup-confirm-error" required>
-                                    <p id="signup-confirm-error" class="field-error" role="alert" aria-live="polite"></p>
-                                </div>
-                            </div>
-
-                            <div class="form-options">
-                                <span class="checkbox-label">Account saves locally for live UI navigation</span>
-                                <button type="button" id="goto-signin-btn" class="text-link-btn">
-                                    Back to sign in
-                                </button>
-                            </div>
-
-                            <div class="form-actions">
-                                <button type="submit" id="signup-submit" class="btn-login">CREATE ACCOUNT</button>
-                            </div>
-                        </form>
                     </div>
                 </div>
             </section>

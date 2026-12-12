@@ -7,15 +7,7 @@
             return;
         }
 
-        const tabSignIn = document.getElementById('tab-signin');
-        const tabSignUp = document.getElementById('tab-signup');
-        const panelSignIn = document.getElementById('panel-signin');
-        const panelSignUp = document.getElementById('panel-signup');
         const statusBanner = document.getElementById('form-status');
-        const gotoSignUpBtn = document.getElementById('goto-signup-btn');
-        const gotoSignInBtn = document.getElementById('goto-signin-btn');
-
-        // Sign-in form controls
         const loginForm = document.getElementById('login-form');
         const usernameInput = document.getElementById('username');
         const passwordInput = document.getElementById('password');
@@ -26,26 +18,7 @@
         const loginSubmitBtn = document.getElementById('login-submit');
         const demoButtons = Array.from(document.querySelectorAll('[data-demo-user]'));
 
-        // Sign-up form controls
-        const signupForm = document.getElementById('signup-form');
-        const signupFullName = document.getElementById('signup-fullname');
-        const signupUsername = document.getElementById('signup-username');
-        const signupEmail = document.getElementById('signup-email');
-        const signupRole = document.getElementById('signup-role');
-        const signupSpecialty = document.getElementById('signup-specialty');
-        const signupSpecialtyWrap = document.getElementById('signup-specialty-wrap');
-        const signupPassword = document.getElementById('signup-password');
-        const signupConfirm = document.getElementById('signup-confirm');
-        const toggleSignupPasswordBtn = document.getElementById('toggle-signup-password');
-        const signupSubmitBtn = document.getElementById('signup-submit');
-
-        const signupFullNameErr = document.getElementById('signup-fullname-error');
-        const signupUsernameErr = document.getElementById('signup-username-error');
-        const signupEmailErr = document.getElementById('signup-email-error');
-        const signupPasswordErr = document.getElementById('signup-password-error');
-        const signupConfirmErr = document.getElementById('signup-confirm-error');
-
-        if (!loginForm || !signupForm || !tabSignIn || !tabSignUp || !panelSignIn || !panelSignUp || !statusBanner) {
+        if (!loginForm || !usernameInput || !passwordInput || !statusBanner || !loginSubmitBtn) {
             return;
         }
 
@@ -73,37 +46,7 @@
             statusBanner.hidden = false;
         }
 
-        function bindPasswordToggle(inputEl, buttonEl) {
-            if (!inputEl || !buttonEl) {
-                return;
-            }
-            buttonEl.addEventListener('click', function () {
-                const isHidden = inputEl.type === 'password';
-                inputEl.type = isHidden ? 'text' : 'password';
-                buttonEl.textContent = isHidden ? 'Hide' : 'Show';
-                buttonEl.setAttribute('aria-pressed', String(isHidden));
-                buttonEl.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
-            });
-        }
-
-        function switchMode(mode) {
-            const isSignUp = mode === 'signup';
-            tabSignIn.classList.toggle('is-active', !isSignUp);
-            tabSignUp.classList.toggle('is-active', isSignUp);
-            tabSignIn.setAttribute('aria-selected', String(!isSignUp));
-            tabSignUp.setAttribute('aria-selected', String(isSignUp));
-            panelSignIn.hidden = isSignUp;
-            panelSignUp.hidden = !isSignUp;
-            setFormStatus('', '');
-
-            if (isSignUp && signupFullName) {
-                signupFullName.focus();
-            } else if (!isSignUp && usernameInput) {
-                usernameInput.focus();
-            }
-        }
-
-        function startSessionAndRedirect(account, verbText) {
+        function startSessionAndRedirect(account) {
             Store.setSession({
                 id: account.id,
                 username: account.username,
@@ -117,7 +60,7 @@
                 signedInAt: new Date().toISOString()
             });
 
-            setFormStatus('success', verbText + ' as ' + account.displayName + ' (' + account.roleLabel + '). Redirecting...');
+            setFormStatus('success', 'Signed in as ' + account.displayName + ' (' + account.roleLabel + '). Redirecting...');
             window.setTimeout(function () {
                 window.location.href = account.redirectUrl;
             }, 300);
@@ -152,146 +95,41 @@
             return { identifier: identifier, password: password };
         }
 
-        function validateSignupFields() {
-            const fullName = signupFullName.value.trim();
-            const username = signupUsername.value.trim();
-            const email = signupEmail.value.trim();
-            const password = signupPassword.value;
-            const confirm = signupConfirm.value;
-            const role = signupRole ? signupRole.value : 'dev';
-            const specialty = signupSpecialty ? signupSpecialty.value : 'Backend';
-            let firstInvalid = null;
-
-            if (fullName.length < 2) {
-                setFieldError(signupFullName, signupFullNameErr, 'Enter your full name (at least 2 characters).');
-                firstInvalid = signupFullName;
-            } else {
-                setFieldError(signupFullName, signupFullNameErr, '');
-            }
-
-            if (!/^[a-zA-Z0-9._-]{3,24}$/.test(username)) {
-                setFieldError(signupUsername, signupUsernameErr, '3-24 chars (letters, numbers, ., _, -).');
-                if (!firstInvalid) {
-                    firstInvalid = signupUsername;
-                }
-            } else {
-                setFieldError(signupUsername, signupUsernameErr, '');
-            }
-
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                setFieldError(signupEmail, signupEmailErr, 'Enter a valid work email address.');
-                if (!firstInvalid) {
-                    firstInvalid = signupEmail;
-                }
-            } else {
-                setFieldError(signupEmail, signupEmailErr, '');
-            }
-
-            if (password.length < 6) {
-                setFieldError(signupPassword, signupPasswordErr, 'Use at least 6 characters.');
-                if (!firstInvalid) {
-                    firstInvalid = signupPassword;
-                }
-            } else {
-                setFieldError(signupPassword, signupPasswordErr, '');
-            }
-
-            if (!confirm || confirm !== password) {
-                setFieldError(signupConfirm, signupConfirmErr, 'Passwords do not match.');
-                if (!firstInvalid) {
-                    firstInvalid = signupConfirm;
-                }
-            } else {
-                setFieldError(signupConfirm, signupConfirmErr, '');
-            }
-
-            if (firstInvalid) {
-                firstInvalid.focus();
-                return null;
-            }
-
-            return {
-                fullName: fullName,
-                username: username,
-                email: email,
-                password: password,
-                role: role,
-                specialty: specialty
-            };
-        }
-
-        function syncSpecialtyVisibility() {
-            if (!signupRole || !signupSpecialtyWrap) {
-                return;
-            }
-            const isLead = signupRole.value === 'leadtech';
-            signupSpecialtyWrap.hidden = isLead;
-        }
-
-        // Initialize stored username if remembered
         const savedUsername = Store.getRememberedUsername();
-        if (savedUsername && usernameInput) {
+        if (savedUsername) {
             usernameInput.value = savedUsername;
             if (rememberCheckbox) {
                 rememberCheckbox.checked = true;
             }
-            if (passwordInput) {
-                passwordInput.focus();
-            }
-        } else if (usernameInput) {
+            passwordInput.focus();
+        } else {
             usernameInput.focus();
         }
 
-        bindPasswordToggle(passwordInput, togglePasswordBtn);
-        bindPasswordToggle(signupPassword, toggleSignupPasswordBtn);
-
-        tabSignIn.addEventListener('click', function () {
-            switchMode('signin');
-        });
-        tabSignUp.addEventListener('click', function () {
-            switchMode('signup');
-        });
-        if (gotoSignUpBtn) {
-            gotoSignUpBtn.addEventListener('click', function () {
-                switchMode('signup');
-            });
-        }
-        if (gotoSignInBtn) {
-            gotoSignInBtn.addEventListener('click', function () {
-                switchMode('signin');
+        if (togglePasswordBtn) {
+            togglePasswordBtn.addEventListener('click', function () {
+                const isHidden = passwordInput.type === 'password';
+                passwordInput.type = isHidden ? 'text' : 'password';
+                togglePasswordBtn.textContent = isHidden ? 'Hide' : 'Show';
+                togglePasswordBtn.setAttribute('aria-pressed', String(isHidden));
+                togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
             });
         }
 
-        if (signupRole) {
-            signupRole.addEventListener('change', syncSpecialtyVisibility);
-            syncSpecialtyVisibility();
-        }
-
-        // Clear inline errors on input
-        const errorClearPairs = [
-            [usernameInput, usernameError],
-            [passwordInput, passwordError],
-            [signupFullName, signupFullNameErr],
-            [signupUsername, signupUsernameErr],
-            [signupEmail, signupEmailErr],
-            [signupPassword, signupPasswordErr],
-            [signupConfirm, signupConfirmErr]
-        ];
-        errorClearPairs.forEach(function (pair) {
-            if (pair[0] && pair[1]) {
-                pair[0].addEventListener('input', function () {
-                    setFieldError(pair[0], pair[1], '');
-                    setFormStatus('', '');
-                });
-            }
+        usernameInput.addEventListener('input', function () {
+            setFieldError(usernameInput, usernameError, '');
+            setFormStatus('', '');
         });
 
-        // Quick demo buttons
+        passwordInput.addEventListener('input', function () {
+            setFieldError(passwordInput, passwordError, '');
+            setFormStatus('', '');
+        });
+
         demoButtons.forEach(function (btn) {
             btn.addEventListener('click', function () {
                 const demoUser = btn.dataset.demoUser || '';
                 const demoPass = btn.dataset.demoPass || '';
-                switchMode('signin');
                 usernameInput.value = demoUser;
                 passwordInput.value = demoPass;
                 setFieldError(usernameInput, usernameError, '');
@@ -301,12 +139,11 @@
                     if (rememberCheckbox && rememberCheckbox.checked) {
                         Store.setRememberedUsername(matched.username);
                     }
-                    startSessionAndRedirect(matched, 'Signed in');
+                    startSessionAndRedirect(matched);
                 }
             });
         });
 
-        // Sign In submission
         loginForm.addEventListener('submit', function (event) {
             event.preventDefault();
             setFormStatus('', '');
@@ -324,7 +161,7 @@
             if (!matchedAccount) {
                 loginSubmitBtn.disabled = false;
                 loginSubmitBtn.textContent = 'LOGIN';
-                setFormStatus('error', 'Invalid username or password. Check your credentials or create an account.');
+                setFormStatus('error', 'Invalid username or password. Please check your credentials.');
                 passwordInput.value = '';
                 passwordInput.focus();
                 return;
@@ -336,44 +173,8 @@
                 Store.setRememberedUsername('');
             }
 
-            startSessionAndRedirect(matchedAccount, 'Signed in');
+            startSessionAndRedirect(matchedAccount);
         });
-
-        // Create Account submission
-        signupForm.addEventListener('submit', function (event) {
-            event.preventDefault();
-            setFormStatus('', '');
-
-            const payload = validateSignupFields();
-            if (!payload) {
-                return;
-            }
-
-            signupSubmitBtn.disabled = true;
-            signupSubmitBtn.textContent = 'CREATING ACCOUNT...';
-
-            const result = Store.registerAccount(payload);
-            if (!result.ok) {
-                signupSubmitBtn.disabled = false;
-                signupSubmitBtn.textContent = 'CREATE ACCOUNT';
-                setFormStatus('error', result.error);
-                if (result.error.toLowerCase().includes('username')) {
-                    setFieldError(signupUsername, signupUsernameErr, result.error);
-                    signupUsername.focus();
-                } else {
-                    setFieldError(signupEmail, signupEmailErr, result.error);
-                    signupEmail.focus();
-                }
-                return;
-            }
-
-            Store.setRememberedUsername(result.account.username);
-            startSessionAndRedirect(result.account, 'Account created & signed in');
-        });
-
-        if (window.location.hash === '#signup') {
-            switchMode('signup');
-        }
     }
 
     if (document.readyState === 'loading') {
