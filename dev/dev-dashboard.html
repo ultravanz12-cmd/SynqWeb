@@ -4,12 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Lead Engine Developer Portal — Assigned Tickets, Queue, and Verified Portfolio.">
+    <meta name="description"
+        content="Lead Engine Developer Portal — Assigned Tickets, Active Queue, Resolved History, Verified Portfolio, and Availability.">
     <title>Dev Portal | Lead Engine</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="../css/dashboard.css">
+    <script src="../js/store.js" defer></script>
     <script src="dev-dashboard.js" defer></script>
 </head>
 
@@ -22,8 +25,10 @@
         <aside id="app-sidebar" class="sidebar" aria-label="Developer portal navigation">
             <div class="sidebar__brand">
                 <div class="brand-mark" aria-hidden="true">
-                    <svg class="icon icon--brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+                    <svg class="icon icon--brand" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
                     </svg>
                 </div>
                 <div class="brand-text">
@@ -36,55 +41,62 @@
                 <ul class="nav-list">
                     <li>
                         <button type="button" class="nav-item is-active" data-module="dashboard" aria-current="page">
-                            <!-- Heroicon: squares-2x2 -->
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
                             </svg>
                             <span>Dashboard</span>
                         </button>
                     </li>
                     <li>
                         <button type="button" class="nav-item" data-module="my-queue">
-                            <!-- Heroicon: queue-list -->
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 0 1 0 3.75H5.625a1.875 1.875 0 0 1 0-3.75Z" />
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 0 1 0 3.75H5.625a1.875 1.875 0 0 1 0-3.75Z" />
                             </svg>
                             <span>My Queue</span>
+                            <span id="dev-nav-queue-badge" class="nav-badge">3</span>
                         </button>
                     </li>
                     <li>
                         <button type="button" class="nav-item" data-module="all-assigned">
-                            <!-- Heroicon: ticket -->
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
                             </svg>
                             <span>All Assigned</span>
                         </button>
                     </li>
                     <li>
                         <button type="button" class="nav-item" data-module="resolved-history">
-                            <!-- Heroicon: check-circle -->
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                             </svg>
                             <span>Resolved History</span>
                         </button>
                     </li>
                     <li>
                         <button type="button" class="nav-item" data-module="portfolio">
-                            <!-- Heroicon: briefcase -->
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0 1 12 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 0 1-.673-.38m0 0A2.18 2.18 0 0 1 3 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 0 1 3.413-.387m7.5 0V5.25A2.25 2.25 0 0 0 13.5 3h-3a2.25 2.25 0 0 0-2.25 2.25v.894m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0 1 12 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 0 1-.673-.38m0 0A2.18 2.18 0 0 1 3 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 0 1 3.413-.387m7.5 0V5.25A2.25 2.25 0 0 0 13.5 3h-3a2.25 2.25 0 0 0-2.25 2.25v.894m7.5 0a48.667 48.667 0 0 0-7.5 0" />
                             </svg>
                             <span>Portfolio</span>
-                            <span class="nav-badge">12</span>
+                            <span id="dev-nav-portfolio-badge" class="nav-badge">3</span>
                         </button>
                     </li>
                     <li>
                         <button type="button" class="nav-item" data-module="profile-availability">
-                            <!-- Heroicon: user-circle -->
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                             </svg>
                             <span>Profile &amp; Availability</span>
                         </button>
@@ -93,19 +105,49 @@
             </nav>
 
             <div class="sidebar__footer">
-                <div class="sidebar-user">
-                    <span class="avatar avatar--blue" aria-hidden="true">AR</span>
-                    <div class="sidebar-user__meta">
-                        <span id="sidebar-user-name" class="sidebar-user__name">Alex Rivera</span>
-                        <span id="sidebar-user-role" class="sidebar-user__role">Backend Dev</span>
-                    </div>
-                </div>
-                <button type="button" id="logout-btn" class="sidebar-logout" aria-label="Sign out and return to login">
-                    <!-- Heroicon: arrow-right-on-rectangle -->
-                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+                <button type="button" id="sidebar-user-btn" class="sidebar-user-btn" aria-haspopup="menu"
+                    aria-expanded="false" aria-controls="account-menu-popover">
+                    <span class="sidebar-user">
+                        <span id="sidebar-user-avatar" class="avatar avatar--blue" aria-hidden="true">AR</span>
+                        <span class="sidebar-user__meta">
+                            <span id="sidebar-user-name" class="sidebar-user__name">Alex Rivera</span>
+                            <span id="sidebar-user-role" class="sidebar-user__role">Backend Dev</span>
+                        </span>
+                    </span>
+                    <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M8.25 15 12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9" />
                     </svg>
                 </button>
+                <button type="button" id="logout-btn" class="sidebar-logout"
+                    aria-label="Sign out and return to login">
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+                    </svg>
+                </button>
+
+                <div id="account-menu-popover" class="popover-menu popover-menu--sidebar" role="menu" hidden>
+                    <div class="popover-menu__header">
+                        <span>Portal Switcher</span>
+                    </div>
+                    <div class="popover-menu__list">
+                        <button type="button" id="switch-to-lead-btn" class="popover-menu__item" role="menuitem">
+                            <span class="popover-menu__item-title">Open Lead Tech Portal</span>
+                            <span class="popover-menu__item-sub">Preview as Lead Engineer</span>
+                        </button>
+                        <button type="button" id="reset-demo-btn" class="popover-menu__item" role="menuitem">
+                            <span class="popover-menu__item-title">Reset Demo Data</span>
+                            <span class="popover-menu__item-sub">Restore seed tickets &amp; portfolio</span>
+                        </button>
+                        <button type="button" id="menu-signout-btn" class="popover-menu__item" role="menuitem">
+                            <span class="popover-menu__item-title">Sign Out</span>
+                            <span class="popover-menu__item-sub">Return to Sign In / Create Account</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </aside>
 
@@ -114,10 +156,12 @@
             <!-- Fixed Topbar -->
             <header class="topbar">
                 <div class="topbar__left">
-                    <button type="button" id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Open navigation menu" aria-controls="app-sidebar" aria-expanded="false">
-                        <!-- Heroicon: bars-3 -->
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                    <button type="button" id="mobile-menu-btn" class="icon-btn mobile-only"
+                        aria-label="Open navigation menu" aria-controls="app-sidebar" aria-expanded="false">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                            aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
                         </svg>
                     </button>
 
@@ -128,44 +172,66 @@
                             <span id="breadcrumb-page" class="breadcrumb__page">Developer Overview</span>
                         </nav>
 
-                        <div class="global-search">
+                        <div class="global-search popover-anchor">
                             <label for="global-search-input" class="visually-hidden">Search developer workspace</label>
-                            <!-- Heroicon: magnifying-glass -->
-                            <svg class="icon icon--sm global-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                            <svg class="icon icon--sm global-search__icon" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                             </svg>
-                            <input
-                                type="search"
-                                id="global-search-input"
-                                class="global-search__input"
-                                placeholder="Search ticket ID, description, or logs..."
-                            >
+                            <input type="search" id="global-search-input" class="global-search__input"
+                                placeholder="Search ticket ID, description, or logs..." autocomplete="off">
                             <kbd class="kbd-hint">Ctrl + K</kbd>
+
+                            <div id="search-results-popover" class="popover-menu" hidden>
+                                <div class="popover-menu__header">
+                                    <span>Quick Jump Results</span>
+                                </div>
+                                <div id="search-results-list" class="popover-menu__list"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="topbar__right">
-                    <button type="button" class="btn btn--outline btn--sm">+ Generate Portfolio</button>
-                    <span class="status-pill status-pill--success">Status: Available</span>
-
-                    <button type="button" class="icon-btn icon-btn--notify" aria-label="Notifications">
-                        <!-- Heroicon: bell -->
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
-                        </svg>
-                        <span class="notify-dot" aria-hidden="true"></span>
+                    <button type="button" id="topbar-primary-btn" class="btn btn--outline btn--sm">+ Generate
+                        Portfolio</button>
+                    <button type="button" id="topbar-status-pill"
+                        class="status-pill status-pill--success status-toggle-btn" title="Click to toggle duty status">
+                        Status: Available
                     </button>
 
-                    <button type="button" class="icon-btn" aria-label="Quick search">
-                        <!-- Heroicon: magnifying-glass -->
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    <div class="popover-anchor">
+                        <button type="button" id="notify-btn" class="icon-btn icon-btn--notify"
+                            aria-label="Notifications" aria-expanded="false" aria-controls="notify-popover">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                            </svg>
+                            <span id="notify-dot" class="notify-dot" aria-hidden="true"></span>
+                        </button>
+
+                        <div id="notify-popover" class="popover-menu" hidden>
+                            <div class="popover-menu__header">
+                                <span>Developer Alerts</span>
+                                <button type="button" id="mark-alerts-read-btn" class="link-btn link-btn--sm">Mark
+                                    read</button>
+                            </div>
+                            <div id="notify-list" class="popover-menu__list"></div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="topbar-search-btn" class="icon-btn" aria-label="Focus search">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                            aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                         </svg>
                     </button>
 
                     <div class="topbar-profile">
-                        <span class="avatar avatar--blue" aria-hidden="true">AR</span>
+                        <span id="topbar-user-avatar" class="avatar avatar--blue" aria-hidden="true">AR</span>
                         <span id="topbar-user-name" class="topbar-user-name">Alex Rivera</span>
                     </div>
                 </div>
@@ -174,7 +240,7 @@
             <!-- Scrollable Inner Content Area -->
             <main class="content">
                 <!-- =========================================================
-                     DEV MODULE 1: DEVELOPER OVERVIEW DASHBOARD
+                     DEV MODULE 1: DEVELOPER OVERVIEW DASHBOARD (IMAGE 6)
                      ========================================================= -->
                 <section id="view-dashboard" class="module-view" aria-labelledby="heading-dev-dashboard">
                     <h1 id="heading-dev-dashboard" class="visually-hidden">Developer Overview</h1>
@@ -184,49 +250,54 @@
                         <article class="card kpi-card">
                             <div class="kpi-card__top">
                                 <span class="badge badge--primary">Active Assigned</span>
-                                <!-- Heroicon: clipboard-document-list -->
-                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" />
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value text-primary">3</p>
+                            <p id="dev-dash-kpi-active" class="kpi-card__value text-primary">3</p>
                             <p class="kpi-card__sub">Assigned to me</p>
                         </article>
 
                         <article class="card kpi-card">
                             <div class="kpi-card__top">
                                 <span class="badge badge--danger-solid">Critical Issues</span>
-                                <!-- Heroicon: fire -->
-                                <svg class="icon kpi-icon kpi-icon--danger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0 1 12 21 8.25 8.25 0 0 1 6.038 7.047 8.287 8.287 0 0 0 9 9.601a8.983 8.983 0 0 1 3.361-6.867 8.21 8.21 0 0 0 3 2.48Z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 0 0 .495-7.468 5.99 5.99 0 0 0-1.925 3.547 5.975 5.975 0 0 1-2.133-1.001A3.75 3.75 0 0 0 12 18Z" />
+                                <svg class="icon kpi-icon kpi-icon--danger" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M15.362 5.214A8.252 8.252 0 0 1 12 21 8.25 8.25 0 0 1 6.038 7.047 8.287 8.287 0 0 0 9 9.601a8.983 8.983 0 0 1 3.361-6.867 8.21 8.21 0 0 0 3 2.48Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 18a3.75 3.75 0 0 0 .495-7.468 5.99 5.99 0 0 0-1.925 3.547 5.975 5.975 0 0 1-2.133-1.001A3.75 3.75 0 0 0 12 18Z" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value text-danger">1</p>
+                            <p id="dev-dash-kpi-critical" class="kpi-card__value text-danger">1</p>
                             <p class="kpi-card__sub">Needs immediate fix</p>
                         </article>
 
                         <article class="card kpi-card">
                             <div class="kpi-card__top">
                                 <span class="badge badge--warning-solid">Due Soon</span>
-                                <!-- Heroicon: clock -->
-                                <svg class="icon kpi-icon kpi-icon--warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                <svg class="icon kpi-icon kpi-icon--warning" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value text-warning">1</p>
+                            <p id="dev-dash-kpi-due" class="kpi-card__value text-warning">2</p>
                             <p class="kpi-card__sub">SLA &lt; 2 hours</p>
                         </article>
 
                         <article class="card kpi-card">
                             <div class="kpi-card__top">
                                 <span class="badge badge--success-solid">Portfolio Items</span>
-                                <!-- Heroicon: briefcase -->
-                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0 1 12 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 0 1-.673-.38m0 0A2.18 2.18 0 0 1 3 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 0 1 3.413-.387m7.5 0V5.25A2.25 2.25 0 0 0 13.5 3h-3a2.25 2.25 0 0 0-2.25 2.25v.894m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0 1 12 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 0 1-.673-.38m0 0A2.18 2.18 0 0 1 3 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 0 1 3.413-.387m7.5 0V5.25A2.25 2.25 0 0 0 13.5 3h-3a2.25 2.25 0 0 0-2.25 2.25v.894m7.5 0a48.667 48.667 0 0 0-7.5 0" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value">12</p>
+                            <p id="dev-dash-kpi-portfolio" class="kpi-card__value">3</p>
                             <p class="kpi-card__sub">Verified completed jobs</p>
                         </article>
                     </div>
@@ -240,10 +311,14 @@
                                 <p class="card__subtitle">Your current active workload and tickets</p>
                             </div>
 
-                            <div class="segmented-tabs" role="tablist" aria-label="Assigned ticket filters">
-                                <button type="button" class="seg-tab is-active" role="tab" aria-selected="true">All Active (3)</button>
-                                <button type="button" class="seg-tab" role="tab" aria-selected="false">In Progress (2)</button>
-                                <button type="button" class="seg-tab" role="tab" aria-selected="false">Pending User (1)</button>
+                            <div id="dev-dash-tabs" class="segmented-tabs" role="tablist"
+                                aria-label="Assigned ticket filters">
+                                <button type="button" class="seg-tab is-active" data-filter="all" role="tab"
+                                    aria-selected="true">All Active</button>
+                                <button type="button" class="seg-tab" data-filter="In Progress" role="tab"
+                                    aria-selected="false">In Progress</button>
+                                <button type="button" class="seg-tab" data-filter="Pending" role="tab"
+                                    aria-selected="false">Pending / Review</button>
                             </div>
 
                             <div class="table-wrap">
@@ -259,44 +334,7 @@
                                             <th scope="col">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td class="cell-mono">TCK-1042</td>
-                                            <td>
-                                                <div class="cell-primary">Login Error on Checkout</div>
-                                                <div class="cell-secondary">user@email.com &bull; Chrome / macOS</div>
-                                            </td>
-                                            <td>Auth</td>
-                                            <td><span class="badge badge--danger-soft">Critical</span></td>
-                                            <td><span class="badge badge--primary-soft">In Progress</span></td>
-                                            <td class="text-danger text-medium">24m left</td>
-                                            <td><button type="button" class="btn btn--outline btn--xs">Open</button></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="cell-mono">TCK-1041</td>
-                                            <td>
-                                                <div class="cell-primary">DB Timeout on API /checkout-v2</div>
-                                                <div class="cell-secondary">dev@example.com &bull; Node v18</div>
-                                            </td>
-                                            <td>Backend</td>
-                                            <td><span class="badge badge--orange-soft">High</span></td>
-                                            <td><span class="badge badge--primary-soft">In Progress</span></td>
-                                            <td class="text-warning text-medium">1h 15m left</td>
-                                            <td><button type="button" class="btn btn--outline btn--xs">Open</button></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="cell-mono">TCK-1039</td>
-                                            <td>
-                                                <div class="cell-primary">CSS Broken on Mobile Checkout</div>
-                                                <div class="cell-secondary">buyer@gmail.com &bull; Safari / iOS</div>
-                                            </td>
-                                            <td>Frontend</td>
-                                            <td><span class="badge badge--warning-soft">Medium</span></td>
-                                            <td><span class="badge badge--tertiary-soft">Pending User</span></td>
-                                            <td class="text-warning text-medium">3h 40m left</td>
-                                            <td><button type="button" class="btn btn--outline btn--xs">Open</button></td>
-                                        </tr>
-                                    </tbody>
+                                    <tbody id="dev-dash-tbody"></tbody>
                                 </table>
                             </div>
                         </article>
@@ -311,28 +349,14 @@
 
                                 <div class="portfolio-summary-row">
                                     <div class="portfolio-count">
-                                        <span class="portfolio-count__num">12</span>
+                                        <span id="dev-dash-portfolio-count" class="portfolio-count__num">3</span>
                                         <span class="portfolio-count__label">Finished Jobs Verified</span>
                                     </div>
-                                    <button type="button" class="btn btn--primary btn--sm">+ Add Completed Job</button>
+                                    <button type="button" id="dev-dash-add-portfolio-btn"
+                                        class="btn btn--primary btn--sm">+ Add Completed Job</button>
                                 </div>
 
-                                <ul class="portfolio-list">
-                                    <li class="portfolio-item">
-                                        <div>
-                                            <div class="cell-primary">TCK-1042 - Login Error on Checkout</div>
-                                            <div class="cell-secondary">Added to portfolio &bull; Jun 8, 2024</div>
-                                        </div>
-                                        <span class="portfolio-item__tag">Verified Fix &bull; Auth &amp; Gateway</span>
-                                    </li>
-                                    <li class="portfolio-item">
-                                        <div>
-                                            <div class="cell-primary">TCK-1021 - Database Deadlocks Fix</div>
-                                            <div class="cell-secondary">Added to portfolio &bull; May 28, 2024</div>
-                                        </div>
-                                        <span class="portfolio-item__tag">Performance Tuning &bull; DB</span>
-                                    </li>
-                                </ul>
+                                <ul id="dev-dash-portfolio-list" class="portfolio-list"></ul>
 
                                 <div class="portfolio-footer">
                                     <button type="button" class="link-btn" data-module-jump="portfolio">
@@ -350,20 +374,22 @@
                                     <div class="stats-row">
                                         <span class="stats-row__label">Avg. Turnaround Time</span>
                                         <div class="stats-row__value">
-                                            <div class="stats-row__main">2.1 hours</div>
+                                            <div id="dev-stat-turnaround" class="stats-row__main">2.1 hours</div>
                                             <div class="stats-row__sub">Fastest 10% in team</div>
                                         </div>
                                     </div>
                                     <div class="stats-row">
                                         <span class="stats-row__label">Duty Status</span>
                                         <div class="stats-row__value">
-                                            <div class="stats-row__main">Active &amp; Available</div>
+                                            <div id="dev-stat-duty" class="stats-row__main">Active &amp; Available</div>
                                         </div>
                                     </div>
                                     <div class="stats-row">
                                         <span class="stats-row__label">Lead Tech Handoff Note</span>
                                         <div class="stats-row__value">
-                                            <div class="stats-row__sub">1 unread note from Jay Cee (Lead Tech)</div>
+                                            <button type="button" id="open-handoff-note-btn" class="link-btn link-btn--sm">
+                                                1 unread note from Jay Cee (Lead Tech)
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -373,102 +399,824 @@
                 </section>
 
                 <!-- =========================================================
-                     DEV MODULE 2: MY QUEUE (PLACEHOLDER)
+                     DEV MODULE 2: MY QUEUE (IMAGE 7)
                      ========================================================= -->
                 <section id="view-my-queue" class="module-view" aria-labelledby="heading-my-queue" hidden>
-                    <div class="page-header">
-                        <div>
-                            <h1 id="heading-my-queue" class="page-title">My Queue</h1>
-                            <p class="page-subtitle">Module layout reserved — ready to align once the My Queue screen design is provided.</p>
-                        </div>
+                    <h1 id="heading-my-queue" class="visually-hidden">My Active Ticket Queue</h1>
+
+                    <div class="kpi-grid">
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--primary">Total Assigned</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H6.911a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661Z" />
+                                </svg>
+                            </div>
+                            <p id="queue-kpi-total" class="kpi-card__value text-primary">3</p>
+                            <p class="kpi-card__sub">In my active queue</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--danger-solid">Highest Urgency</span>
+                                <svg class="icon kpi-icon kpi-icon--danger" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M15.362 5.214A8.252 8.252 0 0 1 12 21 8.25 8.25 0 0 1 6.038 7.047 8.287 8.287 0 0 0 9 9.601a8.983 8.983 0 0 1 3.361-6.867 8.21 8.21 0 0 0 3 2.48Z" />
+                                </svg>
+                            </div>
+                            <p id="queue-kpi-critical" class="kpi-card__value text-danger">1</p>
+                            <p class="kpi-card__sub">Critical SLA priority</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--warning-solid">Time Remaining</span>
+                                <svg class="icon kpi-icon kpi-icon--warning" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </div>
+                            <p id="queue-kpi-shortest" class="kpi-card__value text-warning">24m</p>
+                            <p class="kpi-card__sub">Shortest SLA countdown</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--success-solid">Ready to Close</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </div>
+                            <p id="queue-kpi-review" class="kpi-card__value text-success">1</p>
+                            <p class="kpi-card__sub">Awaiting review / pull request</p>
+                        </article>
                     </div>
-                    <article class="card placeholder-card">
-                        <svg class="icon icon--lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 0 1 0 3.75H5.625a1.875 1.875 0 0 1 0-3.75Z" />
-                        </svg>
-                        <h2 class="placeholder-card__title">My Queue Module Ready for Design</h2>
-                        <p class="placeholder-card__text">Share the My Queue reference image when ready and it will be built to align with your Dev Portal.</p>
-                    </article>
+
+                    <div class="split-grid split-grid--workspace">
+                        <!-- Left: Active Assignments Table -->
+                        <article class="card panel-card">
+                            <div class="card__header">
+                                <h2 id="queue-table-heading" class="card__title">Active Assignments</h2>
+                                <p class="card__subtitle">Manage your assigned tickets, update statuses, and submit
+                                    solutions</p>
+                            </div>
+
+                            <div id="queue-filter-tabs" class="segmented-tabs" role="tablist"
+                                aria-label="My queue filters">
+                                <button type="button" class="seg-tab is-active" data-filter="all" role="tab"
+                                    aria-selected="true">All Tickets</button>
+                                <button type="button" class="seg-tab" data-filter="In Progress" role="tab"
+                                    aria-selected="false">In Progress</button>
+                                <button type="button" class="seg-tab" data-filter="Blocked" role="tab"
+                                    aria-selected="false">Blocked</button>
+                                <button type="button" class="seg-tab" data-filter="Awaiting Review" role="tab"
+                                    aria-selected="false">Awaiting Review</button>
+                            </div>
+
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">
+                                                <label for="queue-select-all" class="visually-hidden">Select all
+                                                    tickets</label>
+                                                <input type="checkbox" id="queue-select-all" class="row-checkbox">
+                                            </th>
+                                            <th scope="col">Ticket ID</th>
+                                            <th scope="col">Subject &amp; Reporter</th>
+                                            <th scope="col">Category</th>
+                                            <th scope="col">Priority</th>
+                                            <th scope="col">Current Status</th>
+                                            <th scope="col">SLA Countdown</th>
+                                            <th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="queue-tbody"></tbody>
+                                </table>
+                            </div>
+
+                            <div class="bulk-action-bar">
+                                <span id="queue-selected-label">Selected 0 tickets</span>
+                                <div class="bulk-action-bar__actions">
+                                    <button type="button" id="bulk-mark-blocked-btn"
+                                        class="btn btn--outline btn--xs">Mark Blocked</button>
+                                    <button type="button" id="bulk-in-progress-btn"
+                                        class="btn btn--outline btn--xs">Mark In Progress</button>
+                                    <button type="button" id="bulk-request-review-btn"
+                                        class="btn btn--outline btn--xs">Request Lead Review</button>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Right: Active Ticket Workspace -->
+                        <article id="queue-workspace-card" class="card panel-card">
+                            <div class="card__header">
+                                <h2 id="ws-header-title" class="card__title">Active Ticket Workspace</h2>
+                            </div>
+                            <div id="ws-content"></div>
+                        </article>
+                    </div>
                 </section>
 
                 <!-- =========================================================
-                     DEV MODULE 3: ALL ASSIGNED (PLACEHOLDER)
+                     DEV MODULE 3: ALL ASSIGNED (IMAGE 8)
                      ========================================================= -->
                 <section id="view-all-assigned" class="module-view" aria-labelledby="heading-all-assigned" hidden>
-                    <div class="page-header">
-                        <div>
-                            <h1 id="heading-all-assigned" class="page-title">All Assigned</h1>
-                            <p class="page-subtitle">Module layout reserved — ready to align once the All Assigned screen design is provided.</p>
-                        </div>
+                    <h1 id="heading-all-assigned" class="visually-hidden">All Assigned Tickets</h1>
+
+                    <div class="kpi-grid">
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--primary">Total Assigned to Me</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H6.911a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661Z" />
+                                </svg>
+                            </div>
+                            <p id="all-kpi-mine" class="kpi-card__value text-primary">3</p>
+                            <p class="kpi-card__sub">Active in my queue</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--tertiary">Team Assigned Tickets</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+                                </svg>
+                            </div>
+                            <p id="all-kpi-team" class="kpi-card__value text-tertiary">8</p>
+                            <p class="kpi-card__sub">Across all developers</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--warning-solid">At Risk / Overdue</span>
+                                <svg class="icon kpi-icon kpi-icon--warning" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </div>
+                            <p id="all-kpi-risk" class="kpi-card__value text-warning">4</p>
+                            <p class="kpi-card__sub">Approaching SLA breach</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--success-solid">Closed / Resolved (Week)</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </div>
+                            <p id="all-kpi-resolved" class="kpi-card__value text-success">6</p>
+                            <p class="kpi-card__sub">Completed by team</p>
+                        </article>
                     </div>
-                    <article class="card placeholder-card">
-                        <svg class="icon icon--lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
-                        </svg>
-                        <h2 class="placeholder-card__title">All Assigned Module Ready for Design</h2>
-                        <p class="placeholder-card__text">Share the All Assigned reference image when ready and it will be built to align with your Dev Portal.</p>
+
+                    <article class="card panel-card">
+                        <div class="page-header mb-md">
+                            <div>
+                                <h2 class="card__title">All Assigned Tickets</h2>
+                                <p class="card__subtitle">Full view of active, assigned tickets across the development
+                                    team</p>
+                            </div>
+                            <div class="toolbar__group">
+                                <label for="all-filter-cat" class="visually-hidden">Category</label>
+                                <select id="all-filter-cat" class="filter-select">
+                                    <option value="all">Category: All</option>
+                                    <option value="Auth">Category: Auth</option>
+                                    <option value="Backend">Category: Backend</option>
+                                    <option value="Frontend">Category: Frontend</option>
+                                    <option value="Billing">Category: Billing</option>
+                                    <option value="Infrastructure">Category: Infrastructure</option>
+                                </select>
+
+                                <label for="all-filter-pri" class="visually-hidden">Priority</label>
+                                <select id="all-filter-pri" class="filter-select">
+                                    <option value="all">Priority: All</option>
+                                    <option value="Critical">Priority: Critical</option>
+                                    <option value="High">Priority: High</option>
+                                    <option value="Medium">Priority: Medium</option>
+                                    <option value="Low">Priority: Low</option>
+                                </select>
+
+                                <label for="all-filter-assignee" class="visually-hidden">Assignee</label>
+                                <select id="all-filter-assignee" class="filter-select">
+                                    <option value="all">Assignee: All Devs</option>
+                                </select>
+
+                                <label for="all-filter-sla" class="visually-hidden">SLA Status</label>
+                                <select id="all-filter-sla" class="filter-select">
+                                    <option value="all">SLA Status: All</option>
+                                    <option value="overdue">Overdue / Critical</option>
+                                    <option value="healthy">On Track</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="toolbar mb-md">
+                            <div id="all-assigned-tabs" class="segmented-tabs" role="tablist"
+                                aria-label="Team assignment views">
+                                <button type="button" class="seg-tab is-active" data-tab="all" role="tab"
+                                    aria-selected="true">All Team Assigned</button>
+                                <button type="button" class="seg-tab" data-tab="mine" role="tab"
+                                    aria-selected="false">Assigned to Me</button>
+                                <button type="button" class="seg-tab" data-tab="high-crit" role="tab"
+                                    aria-selected="false">High / Critical</button>
+                                <button type="button" class="seg-tab" data-tab="review" role="tab"
+                                    aria-selected="false">Pending Review</button>
+                                <button type="button" class="seg-tab" data-tab="blocked" role="tab"
+                                    aria-selected="false">Stuck / Blocked</button>
+                            </div>
+
+                            <div class="toolbar__group">
+                                <div class="inline-search">
+                                    <label for="all-assigned-search" class="visually-hidden">Search assigned
+                                        tickets</label>
+                                    <svg class="icon icon--xs inline-search__icon" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                    </svg>
+                                    <input type="search" id="all-assigned-search" class="inline-search__input"
+                                        placeholder="Search ticket ID or keyword...">
+                                </div>
+                                <button type="button" id="export-all-assigned-btn"
+                                    class="btn btn--outline btn--sm">Export List</button>
+                            </div>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Ticket ID</th>
+                                        <th scope="col">Subject &amp; Requester</th>
+                                        <th scope="col">Category</th>
+                                        <th scope="col">Priority</th>
+                                        <th scope="col">Assignee</th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">SLA Timer</th>
+                                        <th scope="col">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="all-assigned-tbody"></tbody>
+                            </table>
+                        </div>
                     </article>
                 </section>
 
                 <!-- =========================================================
-                     DEV MODULE 4: RESOLVED HISTORY (PLACEHOLDER)
+                     DEV MODULE 4: RESOLVED HISTORY (IMAGE 9)
                      ========================================================= -->
-                <section id="view-resolved-history" class="module-view" aria-labelledby="heading-resolved-history" hidden>
-                    <div class="page-header">
-                        <div>
-                            <h1 id="heading-resolved-history" class="page-title">Resolved History</h1>
-                            <p class="page-subtitle">Module layout reserved — ready to align once the Resolved History screen design is provided.</p>
-                        </div>
+                <section id="view-resolved-history" class="module-view" aria-labelledby="heading-resolved-history"
+                    hidden>
+                    <h1 id="heading-resolved-history" class="visually-hidden">Resolved History</h1>
+
+                    <div class="kpi-grid">
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--success-solid">My Resolved Tickets</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </div>
+                            <p id="resolved-kpi-count" class="kpi-card__value text-success">6</p>
+                            <p class="kpi-card__sub">Completed archive items</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--primary">SLA Target Met</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </div>
+                            <p class="kpi-card__value text-primary">96.4%</p>
+                            <p class="kpi-card__sub">On-time resolution rate</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--tertiary">Added to Portfolio</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387" />
+                                </svg>
+                            </div>
+                            <p id="resolved-kpi-showcased" class="kpi-card__value text-tertiary">3 / 6</p>
+                            <p class="kpi-card__sub">Curated showcase items</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--success-solid">Avg. Resolve Time</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </div>
+                            <p class="kpi-card__value text-success">2.1h</p>
+                            <p class="kpi-card__sub">Average resolution speed</p>
+                        </article>
                     </div>
-                    <article class="card placeholder-card">
-                        <svg class="icon icon--lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                        </svg>
-                        <h2 class="placeholder-card__title">Resolved History Module Ready for Design</h2>
-                        <p class="placeholder-card__text">Share the Resolved History reference image when ready and it will be built to align with your Dev Portal.</p>
-                    </article>
+
+                    <div class="split-grid split-grid--workspace">
+                        <!-- Left: Resolved Archive -->
+                        <article class="card panel-card">
+                            <div class="page-header mb-sm">
+                                <div>
+                                    <h2 class="card__title">Resolved Tickets Archive</h2>
+                                    <p class="card__subtitle">Review solutions, verification notes, and portfolio
+                                        status</p>
+                                </div>
+                                <div class="toolbar__group">
+                                    <label for="resolved-filter-cat" class="visually-hidden">Category</label>
+                                    <select id="resolved-filter-cat" class="filter-select">
+                                        <option value="all">Category: All</option>
+                                        <option value="Auth">Category: Auth</option>
+                                        <option value="Database">Category: Database</option>
+                                        <option value="Billing">Category: Billing</option>
+                                        <option value="Frontend">Category: Frontend</option>
+                                    </select>
+
+                                    <label for="resolved-filter-pri" class="visually-hidden">Priority</label>
+                                    <select id="resolved-filter-pri" class="filter-select">
+                                        <option value="all">Priority: All</option>
+                                        <option value="Critical">Priority: Critical</option>
+                                        <option value="High">Priority: High</option>
+                                        <option value="Medium">Priority: Medium</option>
+                                        <option value="Low">Priority: Low</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="toolbar mb-md">
+                                <div id="resolved-tabs" class="segmented-tabs" role="tablist"
+                                    aria-label="Resolved archive filter tabs">
+                                    <button type="button" class="seg-tab is-active" data-tab="all" role="tab"
+                                        aria-selected="true">All Resolved</button>
+                                    <button type="button" class="seg-tab" data-tab="showcased" role="tab"
+                                        aria-selected="false">Portfolio Showcased</button>
+                                    <button type="button" class="seg-tab" data-tab="not-showcased" role="tab"
+                                        aria-selected="false">Not Showcased</button>
+                                </div>
+
+                                <div class="inline-search">
+                                    <label for="resolved-search-input" class="visually-hidden">Search ticket ID</label>
+                                    <svg class="icon icon--xs inline-search__icon" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                    </svg>
+                                    <input type="search" id="resolved-search-input" class="inline-search__input"
+                                        placeholder="Search ticket ID...">
+                                </div>
+                            </div>
+
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Ticket ID</th>
+                                            <th scope="col">Issue &amp; Reporter</th>
+                                            <th scope="col">Category</th>
+                                            <th scope="col">Priority</th>
+                                            <th scope="col">Date Resolved</th>
+                                            <th scope="col">SLA Status</th>
+                                            <th scope="col">Portfolio</th>
+                                            <th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="resolved-tbody"></tbody>
+                                </table>
+                            </div>
+                        </article>
+
+                        <!-- Right: Solution Overview -->
+                        <article class="card panel-card">
+                            <div class="card__header">
+                                <h2 id="solution-header-title" class="card__title">Solution Overview</h2>
+                            </div>
+                            <div id="solution-overview-body"></div>
+                        </article>
+                    </div>
                 </section>
 
                 <!-- =========================================================
-                     DEV MODULE 5: PORTFOLIO (PLACEHOLDER)
+                     DEV MODULE 5: PORTFOLIO (IMAGE 10)
                      ========================================================= -->
                 <section id="view-portfolio" class="module-view" aria-labelledby="heading-portfolio" hidden>
-                    <div class="page-header">
-                        <div>
-                            <h1 id="heading-portfolio" class="page-title">Portfolio</h1>
-                            <p class="page-subtitle">Module layout reserved — ready to align once the Portfolio screen design is provided.</p>
+                    <h1 id="heading-portfolio" class="visually-hidden">Developer Portfolio Showcase</h1>
+
+                    <div class="kpi-grid">
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--primary">Showcase Items</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387" />
+                                </svg>
+                            </div>
+                            <p id="port-kpi-items" class="kpi-card__value text-primary">3</p>
+                            <p class="kpi-card__sub">Verified resolved tickets</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--success-solid">Total Resolved</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </div>
+                            <p id="port-kpi-resolved" class="kpi-card__value text-success">6</p>
+                            <p class="kpi-card__sub">Closed verified issues</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--tertiary">Key Core Stacks</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
+                                </svg>
+                            </div>
+                            <p id="port-kpi-stacks" class="kpi-card__value kpi-card__value--sm">Node.js &bull;
+                                PostgreSQL &bull; Redis</p>
+                            <p class="kpi-card__sub">Primary technical focus</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--success-solid">Average SLA Rate</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </div>
+                            <p class="kpi-card__value text-tertiary">96.4%</p>
+                            <p class="kpi-card__sub">On-time resolution met</p>
+                        </article>
+                    </div>
+
+                    <div class="split-grid split-grid--dashboard">
+                        <!-- Left: Portfolio Showcase Cards -->
+                        <article class="card panel-card">
+                            <div class="card__header">
+                                <h2 class="card__title">Portfolio Showcase &amp; Finished Jobs</h2>
+                                <p class="card__subtitle">Curate and display verified fixes, performance tuning, and
+                                    architecture contributions</p>
+                            </div>
+
+                            <div class="portfolio-toolbar">
+                                <button type="button" id="port-add-job-btn" class="btn btn--primary btn--sm">+ Add
+                                    Completed Job to Portfolio</button>
+
+                                <div class="inline-search">
+                                    <label for="port-search-input" class="visually-hidden">Search portfolio</label>
+                                    <svg class="icon icon--xs inline-search__icon" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                    </svg>
+                                    <input type="search" id="port-search-input" class="inline-search__input"
+                                        placeholder="Search showcase items...">
+                                </div>
+
+                                <label for="port-filter-share" class="visually-hidden">Filter visibility</label>
+                                <select id="port-filter-share" class="filter-select">
+                                    <option value="all">Filter: All</option>
+                                    <option value="public">Public Only</option>
+                                    <option value="private">Private Only</option>
+                                </select>
+
+                                <label for="port-filter-category" class="visually-hidden">Filter category</label>
+                                <select id="port-filter-category" class="filter-select">
+                                    <option value="all">Category: All</option>
+                                    <option value="Auth">Auth</option>
+                                    <option value="Database">Database</option>
+                                    <option value="Backend">Backend</option>
+                                    <option value="Billing">Billing</option>
+                                    <option value="Frontend">Frontend</option>
+                                </select>
+                            </div>
+
+                            <div id="port-showcase-list" class="showcase-list"></div>
+                        </article>
+
+                        <!-- Right Column: Portfolio Insights & Career Export -->
+                        <div class="stack-col">
+                            <article class="card panel-card">
+                                <div class="card__header">
+                                    <h2 class="card__title">Portfolio Insights &amp; Public Profile</h2>
+                                </div>
+
+                                <div class="solution-callout mt-0 mb-md">
+                                    <div class="card__header--between">
+                                        <span class="solution-callout__title">Public Portfolio Settings</span>
+                                        <button type="button" id="port-public-toggle-btn"
+                                            class="toggle-pill-btn is-on">Public / Active</button>
+                                    </div>
+                                    <p class="solution-callout__text">Your verified engineering portfolio URL:</p>
+                                    <div id="port-public-url" class="public-link-box">
+                                        leadengine.ledtech.com/p/alex-rivera</div>
+                                    <button type="button" id="port-share-link-btn"
+                                        class="btn btn--outline btn--sm btn--full">Share Public Portfolio Link</button>
+                                </div>
+
+                                <div class="stats-list">
+                                    <div class="stats-row">
+                                        <span class="stats-row__label">Showcased ratio</span>
+                                        <strong id="port-ratio-val" class="stats-row__main">3 / 6 tickets</strong>
+                                    </div>
+                                    <div class="stats-row">
+                                        <span class="stats-row__label">Most Used Tech</span>
+                                        <strong class="stats-row__main">Node.js (58%), PostgreSQL, Redis</strong>
+                                    </div>
+                                    <div class="stats-row">
+                                        <span class="stats-row__label">Total verified SLA</span>
+                                        <strong class="stats-row__main text-success">96.4% Met</strong>
+                                    </div>
+                                </div>
+                            </article>
+
+                            <article class="card panel-card">
+                                <div class="card__header">
+                                    <h2 class="card__title">Generate Career Report / Export</h2>
+                                    <p class="card__subtitle">Generate an engineering performance summary for 1-on-1
+                                        reviews or promotion cycles.</p>
+                                </div>
+                                <p class="field-help mb-sm">Format: Verified Markdown Summary</p>
+                                <button type="button" id="port-download-report-btn"
+                                    class="btn btn--outline btn--full">Download Verified Portfolio Report</button>
+                            </article>
                         </div>
                     </div>
-                    <article class="card placeholder-card">
-                        <svg class="icon icon--lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0 1 12 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 0 1-.673-.38m0 0A2.18 2.18 0 0 1 3 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 0 1 3.413-.387m7.5 0V5.25A2.25 2.25 0 0 0 13.5 3h-3a2.25 2.25 0 0 0-2.25 2.25v.894m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                        </svg>
-                        <h2 class="placeholder-card__title">Portfolio Showcase Ready for Design</h2>
-                        <p class="placeholder-card__text">Share the Portfolio screen reference image when ready and it will be built to align with your Dev Portal.</p>
-                    </article>
                 </section>
 
                 <!-- =========================================================
-                     DEV MODULE 6: PROFILE & AVAILABILITY (PLACEHOLDER)
+                     DEV MODULE 6: PROFILE & AVAILABILITY (IMAGE 11)
                      ========================================================= -->
                 <section id="view-profile-availability" class="module-view" aria-labelledby="heading-profile" hidden>
-                    <div class="page-header">
-                        <div>
-                            <h1 id="heading-profile" class="page-title">Profile &amp; Availability</h1>
-                            <p class="page-subtitle">Module layout reserved — ready to align once the Profile &amp; Availability screen design is provided.</p>
+                    <h1 id="heading-profile" class="visually-hidden">Profile and Availability Settings</h1>
+
+                    <div class="kpi-grid">
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--success-solid">Work Status</span>
+                            </div>
+                            <p id="prof-kpi-status" class="kpi-card__value kpi-card__value--md text-success">Available
+                            </p>
+                            <p class="kpi-card__sub">Active &bull; Accepting assignments</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--primary">Max Capacity</span>
+                            </div>
+                            <p id="prof-kpi-capacity" class="kpi-card__value kpi-card__value--md text-primary">3 / 5
+                                Active</p>
+                            <p id="prof-kpi-cap-sub" class="kpi-card__sub">2 ticket slots open</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--tertiary">Primary Domain</span>
+                            </div>
+                            <p id="prof-kpi-domain" class="kpi-card__value kpi-card__value--md">Backend Engine</p>
+                            <p id="prof-kpi-stack-sub" class="kpi-card__sub">Node.js &bull; Postgres &bull; Auth</p>
+                        </article>
+
+                        <article class="card kpi-card">
+                            <div class="kpi-card__top">
+                                <span class="badge badge--success-solid">On-Time SLA</span>
+                            </div>
+                            <p class="kpi-card__value kpi-card__value--md text-success">96.4%</p>
+                            <p class="kpi-card__sub">Verified completion rate</p>
+                        </article>
+                    </div>
+
+                    <div class="split-grid split-grid--dashboard">
+                        <!-- Left: Profile & Work Preferences -->
+                        <article class="card panel-card">
+                            <div class="card__header">
+                                <h2 class="card__title">Profile &amp; Work Preferences</h2>
+                                <p class="card__subtitle">Manage your technical focus, availability status, and
+                                    automated routing preferences</p>
+                            </div>
+
+                            <div class="profile-hero">
+                                <div class="profile-identity">
+                                    <span id="prof-avatar-circle" class="avatar avatar--lg avatar--blue"
+                                        aria-hidden="true">AR</span>
+                                    <div class="profile-identity__meta">
+                                        <div id="prof-display-name" class="cell-primary">Alex Rivera</div>
+                                        <div id="prof-display-role" class="cell-secondary">Backend Developer (Senior)
+                                        </div>
+                                        <div class="profile-identity__actions">
+                                            <button type="button" id="prof-cycle-avatar-btn"
+                                                class="btn btn--outline btn--xs">Switch Badge Color</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="cell-secondary">Work Email</div>
+                                    <div id="prof-display-email" class="cell-primary">alex.r@leadtech.com</div>
+                                </div>
+                            </div>
+
+                            <form id="profile-settings-form" class="stack-col" novalidate>
+                                <div>
+                                    <span class="workspace-section-label">Availability &amp; Assignment Status</span>
+                                    <div id="prof-duty-grid" class="duty-grid">
+                                        <label class="duty-option is-selected">
+                                            <input type="radio" name="dutyStatus" value="Available" checked>
+                                            <div>
+                                                <div class="duty-option__title">Available</div>
+                                                <div class="duty-option__sub">Active &amp; taking new tickets</div>
+                                            </div>
+                                        </label>
+                                        <label class="duty-option">
+                                            <input type="radio" name="dutyStatus" value="Busy">
+                                            <div>
+                                                <div class="duty-option__title">Busy / Focused</div>
+                                                <div class="duty-option__sub">Pause incoming auto-triage</div>
+                                            </div>
+                                        </label>
+                                        <label class="duty-option">
+                                            <input type="radio" name="dutyStatus" value="Out of Office">
+                                            <div>
+                                                <div class="duty-option__title">Out of Office</div>
+                                                <div class="duty-option__sub">Set OOO schedule</div>
+                                            </div>
+                                        </label>
+                                    </div>
+
+                                    <div class="field-row">
+                                        <div class="field-group">
+                                            <label for="prof-cap-input" class="field-label">Current Active Ticket
+                                                Cap</label>
+                                            <input type="number" id="prof-cap-input" class="field-control" min="1"
+                                                max="15" value="5">
+                                        </div>
+                                        <div class="field-group">
+                                            <label for="prof-hours-input" class="field-label">Working Hours</label>
+                                            <input type="text" id="prof-hours-input" class="field-control"
+                                                value="Mon - Fri, 9:00 AM - 5:30 PM (EST)">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span class="workspace-section-label">Technical Expertise &amp; Tags</span>
+                                    <div class="field-group mb-sm">
+                                        <label for="prof-focus-select" class="field-label">Primary Focus</label>
+                                        <select id="prof-focus-select" class="field-control">
+                                            <option value="Backend / API Engineering">Backend / API Engineering</option>
+                                            <option value="Frontend &amp; Design Systems">Frontend &amp; Design
+                                                Systems</option>
+                                            <option value="Fullstack Product Systems">Fullstack Product Systems</option>
+                                            <option value="Database &amp; Reliability">Database &amp; Reliability
+                                            </option>
+                                            <option value="Cloud &amp; Infrastructure">Cloud &amp; Infrastructure
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <span class="field-label field-label--block mb-xs">Stack Tags</span>
+                                    <div id="prof-stack-chips" class="chip-list"></div>
+                                    <div class="toolbar__group mt-sm">
+                                        <label for="prof-new-skill-input" class="visually-hidden">Add new skill
+                                            tag</label>
+                                        <input type="text" id="prof-new-skill-input" class="field-control field-control--compact"
+                                            placeholder="Add stack skill (e.g., GraphQL)">
+                                        <button type="button" id="prof-add-skill-btn" class="btn btn--outline btn--sm">+
+                                            Add Skill</button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span class="workspace-section-label">Routing &amp; Notification Preferences</span>
+                                    <div class="check-stack">
+                                        <label class="check-row">
+                                            <input type="checkbox" id="pref-auto-auth" class="row-checkbox">
+                                            <span>Enable auto-assignment for Auth &amp; Gateway issues</span>
+                                        </label>
+                                        <label class="check-row">
+                                            <input type="checkbox" id="pref-slack-crit" class="row-checkbox">
+                                            <span>Notify via Slack (#dev-alerts) on critical tickets</span>
+                                        </label>
+                                        <label class="check-row">
+                                            <input type="checkbox" id="pref-daily-digest" class="row-checkbox">
+                                            <span>Send daily ticket summary digest via email</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="invite-form__actions">
+                                    <button type="submit" class="btn btn--primary">Save Profile Settings</button>
+                                </div>
+                            </form>
+                        </article>
+
+                        <!-- Right Column: Availability Schedule & Lead Tech Overview -->
+                        <div class="stack-col">
+                            <article class="card panel-card">
+                                <div class="card__header card__header--between">
+                                    <div>
+                                        <h2 class="card__title">Availability Schedule &amp; Lead Tech Overview</h2>
+                                        <p class="card__subtitle">Click any day to toggle weekly coverage</p>
+                                    </div>
+                                    <button type="button" id="prof-schedule-ooo-btn"
+                                        class="btn btn--outline btn--xs">+ Schedule OOO</button>
+                                </div>
+
+                                <div id="prof-ooo-list" class="mb-sm"></div>
+
+                                <span class="field-label">Weekly Coverage Calendar</span>
+                                <div id="prof-weekly-grid" class="weekly-grid"></div>
+                            </article>
+
+                            <article class="card panel-card">
+                                <div class="card__header">
+                                    <h2 class="card__title">Lead Tech &amp; Team Alignment</h2>
+                                </div>
+                                <div class="stats-list">
+                                    <div class="stats-row">
+                                        <span class="stats-row__label">Reporting Lead</span>
+                                        <strong class="stats-row__main">Jay Cee (Lead Tech)</strong>
+                                    </div>
+                                    <div class="stats-row">
+                                        <span class="stats-row__label">Assigned Tickets</span>
+                                        <span id="prof-align-assigned" class="stats-row__main">3 active</span>
+                                    </div>
+                                    <div class="stats-row">
+                                        <span class="stats-row__label">Open Capacity</span>
+                                        <span id="prof-align-open" class="stats-row__main">2 tickets</span>
+                                    </div>
+                                    <div class="stats-row">
+                                        <span class="stats-row__label">SLA Target</span>
+                                        <span class="stats-row__main">2.0h critical / 4.0h high</span>
+                                    </div>
+                                </div>
+
+                                <div class="solution-callout">
+                                    <span class="solution-callout__title">Portfolio Integration</span>
+                                    <label class="check-row">
+                                        <input type="checkbox" id="pref-auto-portfolio" class="row-checkbox">
+                                        <span>Automatically suggest resolved tickets to Portfolio</span>
+                                    </label>
+                                    <button type="button" class="btn btn--outline btn--sm"
+                                        data-module-jump="portfolio">View Public Portfolio</button>
+                                </div>
+                            </article>
                         </div>
                     </div>
-                    <article class="card placeholder-card">
-                        <svg class="icon icon--lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                        </svg>
-                        <h2 class="placeholder-card__title">Profile &amp; Availability Ready for Design</h2>
-                        <p class="placeholder-card__text">Share the Profile &amp; Availability reference image when ready and it will be built to align with your Dev Portal.</p>
-                    </article>
                 </section>
             </main>
         </div>
     </div>
+
+    <!-- Shared Accessible Modal -->
+    <div id="dev-modal-backdrop" class="modal-backdrop" hidden>
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="dev-modal-title">
+            <div class="modal-header">
+                <h2 id="dev-modal-title" class="modal-title">Details</h2>
+                <button type="button" id="dev-modal-close" class="icon-btn" aria-label="Close dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="dev-modal-body" class="modal-body"></div>
+            <div id="dev-modal-footer" class="modal-footer"></div>
+        </div>
+    </div>
+
+    <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 </body>
 
 </html>

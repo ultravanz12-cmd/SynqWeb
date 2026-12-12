@@ -1,30 +1,215 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link href="/frontend/styles.css" rel="stylesheet" />
-    <title>Login</title>
-  </head>
-  <body>
-    <div class="form-wrapper w-screen h-screen flex align-center">
-      <div class="form-container bg-primary flex">
-        <form class="h-screen flex flex-col justify-center">
-          <div class="identity-container">
-            <label for="username">Username:</label>
-            <input type="text" id="username" name="username" required />
-          </div>
-          <div class="identity-container">
-            <label for="password">Password:</label>
-            <input type="text" id="password" name="password" required />
-          </div>
-        </form>
-      </div>
-      <div class="image-container">
-        <div class="logo-container">
-          <img src="frontend/assets/logo.png" alt="Logo" />
-        </div>
-      </div>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Sign in or create an account to access the Lead Engine Ticketing System.">
+    <title>Sign In &amp; Create Account | Lead Engine Ticketing System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/store.js" defer></script>
+    <script src="login.js" defer></script>
+</head>
+
+<body class="auth-page">
+    <div class="auth-shell">
+        <main class="auth-layout">
+            <section class="auth-panel auth-panel--form" aria-labelledby="auth-heading">
+                <div class="auth-card">
+                    <div class="auth-brand">
+                        <div class="auth-brand__mark" aria-hidden="true">
+                            <svg class="auth-brand__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+                            </svg>
+                        </div>
+                        <div class="auth-brand__text">
+                            <span class="auth-brand__name">Lead Engine</span>
+                            <span class="auth-brand__sub">Ticketing System</span>
+                        </div>
+                    </div>
+
+                    <h1 id="auth-heading" class="visually-hidden">Account Sign In or Registration</h1>
+
+                    <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+                        <button type="button" id="tab-signin" class="auth-tab is-active" role="tab"
+                            aria-selected="true" aria-controls="panel-signin">
+                            Sign In
+                        </button>
+                        <button type="button" id="tab-signup" class="auth-tab" role="tab"
+                            aria-selected="false" aria-controls="panel-signup">
+                            Create Account
+                        </button>
+                    </div>
+
+                    <div id="form-status" class="form-status" role="alert" aria-live="polite" hidden></div>
+
+                    <!-- Sign In Form -->
+                    <div id="panel-signin" role="tabpanel" aria-labelledby="tab-signin">
+                        <form id="login-form" class="auth-form" novalidate>
+                            <div class="form-field">
+                                <label class="form-label" for="username">Username</label>
+                                <input class="form-input" id="username" name="username" type="text"
+                                    autocomplete="username" placeholder="Enter username or work email"
+                                    aria-describedby="username-error" required>
+                                <p id="username-error" class="field-error" role="alert" aria-live="polite"></p>
+                            </div>
+
+                            <div class="form-field">
+                                <label class="form-label" for="password">Password</label>
+                                <div class="password-wrapper">
+                                    <input class="form-input form-input--password" id="password" name="password"
+                                        type="password" autocomplete="current-password"
+                                        placeholder="Enter your password" aria-describedby="password-error" required>
+                                    <button type="button" id="toggle-password" class="password-toggle"
+                                        aria-label="Show password" aria-pressed="false">
+                                        Show
+                                    </button>
+                                </div>
+                                <p id="password-error" class="field-error" role="alert" aria-live="polite"></p>
+                            </div>
+
+                            <div class="form-options">
+                                <label class="checkbox-label" for="remember-username">
+                                    <input type="checkbox" id="remember-username" class="checkbox-input">
+                                    <span>Remember username</span>
+                                </label>
+                                <button type="button" id="goto-signup-btn" class="text-link-btn">
+                                    Need an account?
+                                </button>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" id="login-submit" class="btn-login">LOGIN</button>
+                            </div>
+                        </form>
+
+                        <div class="demo-box" aria-label="Quick demo access">
+                            <p class="demo-box__title">Quick Demo Sign-In</p>
+                            <div class="demo-box__actions">
+                                <button type="button" class="demo-pill-btn" data-demo-user="leadtech"
+                                    data-demo-pass="lead123">
+                                    Lead Tech Portal
+                                </button>
+                                <button type="button" class="demo-pill-btn" data-demo-user="dev"
+                                    data-demo-pass="dev123">
+                                    Developer Portal
+                                </button>
+                            </div>
+                            <p class="demo-box__creds">
+                                Lead Tech: <strong>leadtech</strong> / <strong>lead123</strong> &bull;
+                                Dev: <strong>dev</strong> / <strong>dev123</strong>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Create Simple Account Form -->
+                    <div id="panel-signup" role="tabpanel" aria-labelledby="tab-signup" hidden>
+                        <form id="signup-form" class="auth-form" novalidate>
+                            <div class="form-field">
+                                <label class="form-label" for="signup-fullname">Full Name</label>
+                                <input class="form-input" id="signup-fullname" name="fullName" type="text"
+                                    autocomplete="name" placeholder="e.g., Chris Ramirez"
+                                    aria-describedby="signup-fullname-error" required>
+                                <p id="signup-fullname-error" class="field-error" role="alert" aria-live="polite"></p>
+                            </div>
+
+                            <div class="form-row-two">
+                                <div class="form-field">
+                                    <label class="form-label" for="signup-username">Username</label>
+                                    <input class="form-input" id="signup-username" name="username" type="text"
+                                        autocomplete="username" placeholder="e.g., chris.r"
+                                        aria-describedby="signup-username-error" required>
+                                    <p id="signup-username-error" class="field-error" role="alert" aria-live="polite"></p>
+                                </div>
+
+                                <div class="form-field">
+                                    <label class="form-label" for="signup-email">Work Email</label>
+                                    <input class="form-input" id="signup-email" name="email" type="email"
+                                        autocomplete="email" placeholder="chris@leadtech.com"
+                                        aria-describedby="signup-email-error" required>
+                                    <p id="signup-email-error" class="field-error" role="alert" aria-live="polite"></p>
+                                </div>
+                            </div>
+
+                            <div class="form-row-two">
+                                <div class="form-field">
+                                    <label class="form-label" for="signup-role">Portal Role</label>
+                                    <select class="form-input" id="signup-role" name="role">
+                                        <option value="dev" selected>Developer</option>
+                                        <option value="leadtech">Lead Tech</option>
+                                    </select>
+                                    <p class="field-error" aria-hidden="true"></p>
+                                </div>
+
+                                <div class="form-field" id="signup-specialty-wrap">
+                                    <label class="form-label" for="signup-specialty">Specialty</label>
+                                    <select class="form-input" id="signup-specialty" name="specialty">
+                                        <option value="Backend" selected>Backend</option>
+                                        <option value="Frontend">Frontend</option>
+                                        <option value="Fullstack">Fullstack</option>
+                                        <option value="Database">Database</option>
+                                        <option value="Mobile">Mobile</option>
+                                        <option value="Infrastructure">Infrastructure</option>
+                                    </select>
+                                    <p class="field-error" aria-hidden="true"></p>
+                                </div>
+                            </div>
+
+                            <div class="form-row-two">
+                                <div class="form-field">
+                                    <label class="form-label" for="signup-password">Password</label>
+                                    <div class="password-wrapper">
+                                        <input class="form-input form-input--password" id="signup-password"
+                                            name="password" type="password" autocomplete="new-password"
+                                            placeholder="Min. 6 characters" aria-describedby="signup-password-error"
+                                            required>
+                                        <button type="button" id="toggle-signup-password" class="password-toggle"
+                                            aria-label="Show password" aria-pressed="false">
+                                            Show
+                                        </button>
+                                    </div>
+                                    <p id="signup-password-error" class="field-error" role="alert" aria-live="polite"></p>
+                                </div>
+
+                                <div class="form-field">
+                                    <label class="form-label" for="signup-confirm">Confirm</label>
+                                    <input class="form-input" id="signup-confirm" name="confirmPassword"
+                                        type="password" autocomplete="new-password" placeholder="Repeat password"
+                                        aria-describedby="signup-confirm-error" required>
+                                    <p id="signup-confirm-error" class="field-error" role="alert" aria-live="polite"></p>
+                                </div>
+                            </div>
+
+                            <div class="form-options">
+                                <span class="checkbox-label">Account saves locally for live UI navigation</span>
+                                <button type="button" id="goto-signin-btn" class="text-link-btn">
+                                    Back to sign in
+                                </button>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" id="signup-submit" class="btn-login">CREATE ACCOUNT</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <section class="auth-panel auth-panel--visual" aria-label="System illustration">
+                <figure class="visual-figure">
+                    <img class="visual-illustration" src="assets/login-illustration.svg"
+                        alt="Minimalist monochrome illustration of a user operating ticketing system interface controls"
+                        width="520" height="440">
+                </figure>
+            </section>
+        </main>
     </div>
-  </body>
+</body>
+
 </html>

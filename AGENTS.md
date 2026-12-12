@@ -1,46 +1,55 @@
-# Ticketing System — Senior Developer Engineering Rules
+# Ticketing System — Senior Front-End Engineering Rules
 
-These rules apply to all files in this workspace. Every change must reflect the craftsmanship, discipline, and thoroughness of a senior front-end engineer specializing in semantic HTML5, modern CSS3, and vanilla JavaScript.
+These rules govern the entire Ticketing System workspace. Every file and modification must demonstrate the discipline, precision, and thoroughness of a senior developer specializing in **HTML5**, **CSS3**, and **Vanilla JavaScript (ES6+)**, with clean separation of concerns so future conversion to any backend or component framework is straightforward.
 
 ---
 
-## 1. Visual & Iconography Policy (No AI Icons)
-- **No AI-style icons or emojis**: Never use AI-cliche icons (sparkles, stars, magic wands, robots, brains, glowing neon gradients) or raw Unicode emojis (`🚀`, `✨`, `🔒`, `🎫`, etc.) as UI icons.
-- **Clean, purposeful graphics only**: Use crisp, minimalist, geometric SVG icons (uniform stroke width, e.g., `1.5px` or `2px`, `currentColor`) only where they directly aid usability (e.g., show/hide password, close button, status indicator).
-- **Prefer clear typography and layout**: Do not add decorative icons where plain, well-aligned labels are clearer.
+## 1. Current Scope & Conversion-Ready Architecture
+- **UI-First Scope**: Focus strictly on client-side UI, navigation, interactive workflows, and responsive layout using pure HTML5, CSS3, and Vanilla JS. Do not lock the UI into heavy runtime frameworks unless explicitly requested.
+- **Future Conversion Readiness**:
+  - Keep **data models, seed records, and persistence** (`js/store.js`) cleanly decoupled from **DOM rendering and event wiring** so future replacement with REST/GraphQL APIs or template engines (e.g., Laravel Blade, EJS, React, Vue) requires minimal refactoring.
+  - Keep markup clean and semantic with predictable `data-*` attributes and class hooks rather than brittle DOM-index lookups.
+  - Preserve existing team/backend directories (`backend/`, `frontend/`, `package.json`) untouched unless explicitly part of the current task.
 
-## 2. Strict Code Standards (HTML, CSS, JavaScript)
+## 2. Visual & Iconography Policy (No AI Icons)
+- **No AI-cliché icons or emojis**: Never use AI-style icons (sparkles, magic wands, robots, brains, glowing neon gradients) or raw Unicode emojis (`🚀`, `✨`, `🔒`, `🎫`, etc.) as UI icons.
+- **Clean, purposeful graphics only**: Use crisp, minimalist, geometric SVG icons (`stroke-width="1.5"` or `"2"`, `currentColor`, `aria-hidden="true"`) only where they directly improve clarity and usability.
+- **Consistent Design System**: Adhere strictly to the project CSS Custom Properties (`--color-primary: #294491`, `--color-tertiary: #086288`, `Roboto` / `Open Sans`, clean surface contrast, predictable spacing and radii).
+
+## 3. Strict Code Standards (HTML, CSS, JavaScript)
 
 ### HTML5
-- Use semantic elements (`<header>`, `<main>`, `<section>`, `<nav>`, `<form>`, `<label>`, `<button>`). Never use `<div>` or `<span>` as clickable buttons.
-- Every form control must have an explicit `<label for="...">`, appropriate `type`, `name`, `autocomplete`, and accessible error binding (`aria-describedby`, `aria-invalid`).
-- Keep markup clean: no inline `style=""` attributes and no inline event handlers (`onclick=""`, `onsubmit=""`).
-- Include proper `<meta charset="UTF-8">`, viewport meta tag, and meaningful `<title>` on every page.
+- Use semantic landmarks and controls (`<header>`, `<aside>`, `<nav>`, `<main>`, `<section>`, `<article>`, `<form>`, `<label>`, `<button>`). Never use `<div>` or `<span>` as interactive buttons or links.
+- Every `<form>` input/select/textarea must have an explicit `<label for="...">`, appropriate `type`, `name`, `autocomplete`, and accessible error binding (`aria-describedby`, `aria-invalid`).
+- Keep markup clean: zero inline `style=""` attributes and zero inline event handlers (`onclick=""`, `onsubmit=""`, `onchange=""`).
+- Every HTML page must have `<!DOCTYPE html>`, `<meta charset="UTF-8">`, viewport meta tag, and descriptive `<title>`.
+- Root `index.html` serves as the canonical Login and Create Account entry page.
 
 ### CSS3
-- Organize styles cleanly using CSS Custom Properties (`:root` design tokens for colors, spacing, radii, typography, and shadows).
-- Start with a predictable box-sizing reset (`*, *::before, *::after { box-sizing: border-box; }`).
-- Maintain WCAG 2.1 AA contrast ratios (at least 4.5:1 for normal text, 3:1 for large text and UI components).
-- Always provide visible `:focus-visible` states for keyboard users; never remove outlines without a clear replacement.
-- Respect `@media (prefers-reduced-motion: reduce)` for transitions and animations.
-- Build responsive layouts that adapt cleanly across desktop, tablet, and mobile viewports without horizontal overflow.
+- Organize styles with CSS Custom Properties (`:root` design tokens for colors, spacing, radii, typography, shadows, z-index).
+- Enforce predictable sizing (`*, *::before, *::after { box-sizing: border-box; }`).
+- Maintain WCAG 2.1 AA contrast ratios (>= 4.5:1 for normal text, >= 3:1 for large text and UI components).
+- Always provide clear `:focus-visible` states; never remove focus outlines without an accessible replacement.
+- Respect `@media (prefers-reduced-motion: reduce)`.
+- Support desktop, tablet, and mobile viewports cleanly with zero unintended horizontal overflow.
 
 ### JavaScript (Vanilla ES6+)
-- Always use `'use strict';` (or ES modules) and wrap page scripts in an IIFE or module scope to avoid polluting `window`.
-- Cache DOM references once, guard against `null` elements before attaching listeners, and handle errors explicitly.
-- Never use `innerHTML` with untrusted or user-supplied strings (use `textContent` or DOM creation APIs to prevent XSS).
-- Validate all user input both on submit and with clear, non-intrusive feedback on correction.
-- Keep functions small, cohesive, single-purpose, and clearly named.
+- Always start scripts with `'use strict';` inside an IIFE (or ES module scope) so globals never leak onto `window` (except intentional shared namespaces like `window.LeadEngineStore`).
+- **Never silently abort on optional DOM elements** and **always verify every queried ID/selector actually exists** in the target HTML. Guard cleanly against `null` when sharing scripts across pages.
+- **XSS-safe rendering**: Never inject untrusted or user-supplied strings with `innerHTML`. Build dynamic DOM nodes via `document.createElement` + `textContent` (or safe escaping utilities).
+- Validate every form on submission and clear inline errors as the user corrects input.
+- Wrap `localStorage` and `sessionStorage` access in `try/catch` helpers so restricted browsing modes never crash the script.
+- Keep functions small, single-purpose, and cleanly named.
 
-## 3. UI/UX Quality Bar
-- Design every screen so any user—technical or non-technical—can complete tasks effortlessly.
-- Provide immediate, human-readable feedback for validation errors, loading states, and success states.
-- Ensure full keyboard navigability (`Tab`, `Shift+Tab`, `Enter`, `Escape`).
-- Avoid layout shifts when error messages or status banners appear.
+## 4. UI/UX & Completeness Standard
+- **Zero dead controls or placeholders**: Every sidebar navigation item, tab, filter, search box (`Ctrl+K`), dropdown, form, pagination control, export button, and modal must work end-to-end.
+- **Complete keyboard accessibility**: Full `Tab`, `Shift+Tab`, `Enter`, and `Escape` support (including closing drawers/modals and returning focus).
+- **Immediate, human-readable feedback**: Show clear inline field errors, empty-state messages, confirmation feedback, and non-blocking toast notifications without layout shift.
 
-## 4. Mandatory Analysis, Debugging & Verification Workflow
-Before and after making any code change:
-1. **Analyze thoroughly**: Read all relevant HTML, CSS, and JS files to understand existing structure, selectors, IDs, shared styles, and cross-page dependencies.
-2. **Audit for bugs**: Actively check for broken links, mismatched IDs/classes, missing event handlers, form submission issues, z-index/overflow bugs, accessibility gaps, and broken edge cases.
-3. **Fix broken code**: Never leave dead links, empty stubs that break user flows, unused broken references, or silent JS errors behind.
-4. **Verify**: Validate syntax, trace every interactive user path (valid input, empty input, invalid input, keyboard-only navigation, mobile viewport), and confirm zero console errors.
+## 5. Mandatory Analysis, Bug-Check & Verification Gate
+Every code change MUST pass this 5-point audit before completion:
+1. **Cross-File Reference Audit**: Verify every `<link href>`, `<script src>`, `<img src>`, `<a href>`, and JS redirect resolves accurately from both root (`/`) and nested subdirectories (`/leadteach/`, `/dev/`).
+2. **DOM Contract Audit**: Verify every `getElementById`, `querySelector`, `data-module`, and `aria-controls` selector in JS matches an exact element in the corresponding HTML file.
+3. **Syntax & Static Verification**: Run syntax checks (`node --check`) on every `.js` file and verify HTML/CSS structural integrity (no unclosed tags, duplicate IDs, or broken CSS rules).
+4. **Functional & Edge-Case Testing**: Exercise every interactive path — empty/invalid/valid login, account creation, duplicate account prevention, role-based routing, switching across all Lead Tech and Dev Portal modules, ticket assignment/status updates, search/filtering, modals, CSV/report exports, and mobile drawer responsiveness.
+5. **Runtime Zero-Error Check**: Verify in a real browser environment that every page loads and operates with **zero uncaught exceptions, zero console errors, and zero broken asset/network requests**.
