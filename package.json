@@ -7,14 +7,21 @@
     "build:css": "tailwindcss -i ./frontend/css/input.css -o ./frontend/styles.css --minify",
     "watch:css": "tailwindcss -i ./frontend/css/input.css -o ./frontend/styles.css --watch",
     "server": "node backend/server.js",
-    "server:dev": "nodemon backend/server.js"
+    "server:dev": "nodemon backend/server.js",
+    "user:create": "node backend/scripts/create_user.js"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "connect-pg-simple": "^10.0.0",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
-    "node": "^27.0.0-alpha.0.3.0"
+    "express-session": "^1.19.0",
+    "jsonwebtoken": "^9.0.3",
+    "node": "^27.0.0-alpha.0.3.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
