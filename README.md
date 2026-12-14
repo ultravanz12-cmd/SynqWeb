@@ -9,7 +9,8 @@ Express-powered ticketing portal with role-based dashboards (`leadteach` and `de
 ├── .agents/skills/              # Engineering SOPs (system, frontend, backend)
 ├── backend/
 │   ├── config/env.js            # Centralized environment loading & validation
-│   ├── controllers/             # Request handlers & API/service integrations
+│   ├── controllers/             # Request handlers & service orchestration
+│   ├── integrations/            # External/third-party API clients (called by controllers)
 │   ├── database/
 │   │   ├── connection.js        # Database configuration & health check
 │   │   ├── migrations/builder_db/ # Database table migrations

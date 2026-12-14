@@ -15,6 +15,7 @@ Every change in this repository—regardless of how short the prompt is—MUST f
 ├── backend/
 │   ├── config/env.js            # Single source of truth for env vars
 │   ├── controllers/             # All API logic & external integrations
+│   ├── integrations/            # External/third-party API clients (called by controllers)
 │   ├── database/
 │   │   ├── connection.js        # DB configuration & health check
 │   │   ├── migrations/builder_db/ # ALL data table migrations live here
