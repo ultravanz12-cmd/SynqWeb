@@ -8,10 +8,19 @@
     "watch:css": "tailwindcss -i ./frontend/css/input.css -o ./frontend/styles.css --watch",
     "server": "node backend/server.js",
     "server:dev": "nodemon backend/server.js",
-    "user:create": "node backend/scripts/create_user.js"
+    "user:create": "node backend/scripts/create_user.js",
+    "db:migrate": "node backend/scripts/migrate.js",
+    "db:migrate:down": "node backend/scripts/migrate.js down",
+    "db:migrate:create": "node-pg-migrate create --migrations-dir backend/db/migrations",
+    "db:seed": "node backend/scripts/seed.js",
+    "migrate:up": "node-pg-migrate up",
+    "migrate:down": "node-pg-migrate down",
+    "migrate:create": "node-pg-migrate create",
+    "migrate:redo": "node-pg-migrate redo"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "bootstrap": "^5.3.9",
     "connect-pg-simple": "^10.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -21,11 +30,14 @@
     "express-session": "^1.19.0",
     "jsonwebtoken": "^9.0.3",
     "node": "^27.0.0-alpha.0.3.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "sequelize": "^6.37.8",
+    "tailwind": "^4.0.0"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
     "concurrently": "^9.2.1",
+    "node-pg-migrate": "^9.0.1",
     "nodemon": "^3.1.14",
     "tailwindcss": "^4.3.5"
   }

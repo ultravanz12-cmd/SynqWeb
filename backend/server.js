@@ -1,4 +1,4 @@
-require("dotenv").config({ path: "./backend/.env" });
+require("dotenv").config({ path: "./backend/.env", quiet: true });
 
 const app = require("./app");
 const config = require("./config/auth");

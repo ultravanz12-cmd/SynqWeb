@@ -3,7 +3,7 @@ const { Pool } = require("pg");
 
 // Load backend/.env regardless of the process working directory so scripts
 // (server, migrations, tests) all connect with the same settings.
-require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+require("dotenv").config({ path: path.join(__dirname, "..", ".env"), quiet: true });
 
 const useSsl = process.env.DB_SSL === "true";
 
