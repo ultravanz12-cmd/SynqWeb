@@ -42,14 +42,14 @@ jobs:
       - name: Smoke test Docker container
         run: |
           cp .env.example .env
-          docker run -d --name synqweb-ci-container --env-file .env -p 3000:3000 synqweb-ci:test
+          docker run -d --name synqweb-ci-container --env-file .env -p 3001:3001 synqweb-ci:test
           trap 'docker rm -f synqweb-ci-container >/dev/null 2>&1 || true' EXIT
 
           for i in $(seq 1 15); do
-            if curl -fsS http://127.0.0.1:3000/health >/dev/null; then
+            if curl -fsS http://127.0.0.1:3001/health >/dev/null; then
               echo "Healthcheck passed!"
-              curl -fsS http://127.0.0.1:3000/ready >/dev/null
-              curl -fsS http://127.0.0.1:3000/ >/dev/null
+              curl -fsS http://127.0.0.1:3001/ready >/dev/null
+              curl -fsS http://127.0.0.1:3001/ >/dev/null
               exit 0
             fi
             sleep 2
