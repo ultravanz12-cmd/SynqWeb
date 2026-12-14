@@ -23,7 +23,10 @@ These rules apply to all files in this workspace. Every change must reflect the 
 - Maintain WCAG 2.1 AA contrast ratios (at least 4.5:1 for normal text, 3:1 for large text and UI components).
 - Always provide visible `:focus-visible` states for keyboard users; never remove outlines without a clear replacement.
 - Respect `@media (prefers-reduced-motion: reduce)` for transitions and animations.
-- Build responsive layouts that adapt cleanly across desktop, tablet, and mobile viewports without horizontal overflow.
+- **Mandatory Responsive Design**: Every page, modal, form, grid, and table MUST adapt cleanly across desktop (`>= 1200px`), tablet (`768px–1180px`), and mobile (`<= 600px`) with zero horizontal page overflow:
+  - Use fluid CSS Grid (`minmax(0, 1fr)`), wrapping toolbars (`flex-wrap: wrap`), and stacking `.page-header` / `.card__header` on small screens.
+  - Wrap all data tables in horizontally scrollable `.table-wrap` containers (`overflow-x: auto`) and constrain modals with `max-height: 90dvh; overflow-y: auto`.
+  - Keep interactive controls touch-friendly (`>= 36px` target size) and use a collapsible mobile drawer sidebar below `900px`.
 
 ### JavaScript (Vanilla ES6+)
 - Always use `'use strict';` (or ES modules) and wrap page scripts in an IIFE or module scope to avoid polluting `window`.
@@ -65,7 +68,11 @@ Before and after making any code change:
    - Use connection pooling with timeouts, bounded retries with backoff, and response/asset caching headers (`ETag`, `Cache-Control`) for static assets.
    - On the frontend, debounce high-frequency search/filter handlers, batch DOM updates (`DocumentFragment`), and prevent layout thrashing.
 
-## 6. Automatic Skill Enforcement
+## 6. API Integrations Folder (`backend/integrations/`)
+- **All external/third-party API clients MUST live in `backend/integrations/`** (one module per provider, exported via `backend/integrations/index.js`).
+- **Controllers call integrations**: Routes never call external APIs directly; Controllers (`backend/controllers/`) invoke `backend/integrations/*` using `requestJson` with explicit `AbortController` timeouts, bounded retries, and zero N+1 loop calls.
+
+## 7. Automatic Skill Enforcement
 Every task MUST automatically apply the repository SOPs:
 - Master & Docker/Config SOP: `.agents/skills/system-sop/SKILL.md`
 - Backend, DB, Indexing & Load-Balancing SOP: `.agents/skills/backend-architecture/SKILL.md`

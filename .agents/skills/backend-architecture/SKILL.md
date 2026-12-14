@@ -14,9 +14,10 @@ All changes under `backend/` MUST follow this architecture.
 - Centralize connection config and health checks in `backend/database/connection.js`.
 - Keep seed data and seeder runners in `backend/database/seeders/` (`npm run db:seed`).
 
-## 2. Controller-First API Rule
+## 2. Controller-First & API Integrations Rule
 
 - **Always use Controllers (`backend/controllers/`) for any API connection, external integration, or business logic.**
+- **All external/third-party API clients MUST live in `backend/integrations/`** (one file per service/provider, sharing `requestJson` from `backend/integrations/index.js` with `AbortController` timeouts and bounded retries).
 - Route files (`backend/routes/*.routes.js`) MUST stay thin: only parse/bind paths and middleware, then delegate to controller functions.
 - Register all route modules in `backend/routes/index.js`; `backend/app.js` mounts only the central router.
 

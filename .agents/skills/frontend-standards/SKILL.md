@@ -28,7 +28,7 @@ All changes under `public/` and `frontend/` MUST follow these rules without exce
 - Maintain WCAG 2.1 AA contrast (`>= 4.5:1` normal text, `>= 3:1` large text/UI).
 - Provide visible `:focus-visible` states; never remove outlines without a replacement.
 - Respect `@media (prefers-reduced-motion: reduce)` for transitions and animations.
-- Ensure responsive behavior across desktop, tablet, and mobile with zero horizontal overflow.
+- **Mandatory Responsive Design**: Every view, grid, form, modal, and table MUST work across desktop (`>= 1200px`), tablet (`768px–1180px`), and mobile (`<= 600px`) with zero horizontal page overflow (`minmax(0, 1fr)`, `flex-wrap: wrap`, scrollable `.table-wrap`, `max-height: 90dvh` modals, collapsible mobile sidebar below `900px`).
 
 ## 4. Vanilla JavaScript (ES6+) Standards
 
