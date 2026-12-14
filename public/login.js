@@ -9,12 +9,20 @@
     // Role-based demo accounts: 1) leadtech -> leadteach/dashboard.html, 2) dev -> dev/dev-dashboard.html
     const DEMO_ACCOUNTS = [
         {
+            username: 'admin@gmail.com',
+            password: 'password',
+            displayName: 'Main Admin',
+            role: 'leadtech',
+            roleLabel: 'Admin',
+            redirectUrl: 'synqweb/dashboard.html'
+        },
+        {
             username: 'leadtech',
             password: 'lead123',
             displayName: 'Lead Engineer',
             role: 'leadtech',
             roleLabel: 'Lead Tech',
-            redirectUrl: 'leadteach/dashboard.html'
+            redirectUrl: 'synqweb/dashboard.html'
         },
         {
             username: 'admin',
@@ -22,7 +30,7 @@
             displayName: 'Lead Engineer',
             role: 'leadtech',
             roleLabel: 'Lead Tech',
-            redirectUrl: 'leadteach/dashboard.html'
+            redirectUrl: 'synqweb/dashboard.html'
         },
         {
             username: 'dev',
@@ -77,7 +85,6 @@
             !passwordError ||
             !statusBanner ||
             !togglePasswordBtn ||
-            !rememberCheckbox ||
             !submitBtn
         ) {
             return;
@@ -148,7 +155,9 @@
         const savedUsername = safeStorageGet(window.localStorage, STORAGE_KEYS.REMEMBERED_USER);
         if (savedUsername) {
             usernameInput.value = savedUsername;
-            rememberCheckbox.checked = true;
+            if (rememberCheckbox) {
+                rememberCheckbox.checked = true;
+            }
             passwordInput.focus();
         } else {
             usernameInput.focus();
@@ -179,7 +188,7 @@
         });
 
         // Handle login submission
-        form.addEventListener('submit', function (event) {
+        form.addEventListener('submit', async function (event) {
             event.preventDefault();
             setFormStatus('', '');
 
@@ -191,18 +200,47 @@
             submitBtn.disabled = true;
             submitBtn.textContent = 'SIGNING IN...';
 
-            const matchedAccount = authenticate(credentials.username, credentials.password);
+            let matchedAccount = null;
+            let apiError = '';
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: credentials.username,
+                        password: credentials.password
+                    })
+                });
+                const payload = await response.json().catch(function () { return {}; });
+                if (response.ok && payload.user) {
+                    matchedAccount = {
+                        username: payload.user.username,
+                        displayName: payload.user.displayName,
+                        role: payload.user.role,
+                        roleLabel: payload.user.roleLabel,
+                        isMain: Boolean(payload.user.isMain),
+                        allowedModules: Array.isArray(payload.user.allowedModules) ? payload.user.allowedModules : null,
+                        redirectUrl: payload.redirectUrl || (payload.user.role === 'dev' ? 'dev/dev-dashboard.html' : 'synqweb/dashboard.html')
+                    };
+                } else {
+                    apiError = payload.error || 'Invalid username or password. Please check your credentials and try again.';
+                }
+            } catch (_networkErr) {
+                // Static preview fallback when backend server is not running
+                matchedAccount = authenticate(credentials.username, credentials.password);
+            }
 
             if (!matchedAccount) {
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'LOGIN';
-                setFormStatus('error', 'Invalid username or password. Please check your credentials and try again.');
+                setFormStatus('error', apiError || 'Invalid username or password. Please check your credentials and try again.');
                 passwordInput.value = '';
                 passwordInput.focus();
                 return;
             }
 
-            if (rememberCheckbox.checked) {
+            if (rememberCheckbox && rememberCheckbox.checked) {
                 safeStorageSet(window.localStorage, STORAGE_KEYS.REMEMBERED_USER, matchedAccount.username);
             } else {
                 safeStorageRemove(window.localStorage, STORAGE_KEYS.REMEMBERED_USER);
@@ -213,6 +251,8 @@
                 displayName: matchedAccount.displayName,
                 role: matchedAccount.role,
                 roleLabel: matchedAccount.roleLabel,
+                isMain: Boolean(matchedAccount.isMain),
+                allowedModules: matchedAccount.allowedModules || null,
                 signedInAt: new Date().toISOString()
             });
 

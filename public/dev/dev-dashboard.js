@@ -3,42 +3,42 @@
 
     const SESSION_KEY = 'ticketing_active_session';
 
-    const MODULE_META = {
+    const DEV_MODULE_META = {
         dashboard: {
             section: 'Dashboard',
-            page: 'Overview',
-            searchPlaceholder: 'Search ticket ID, email, or keyword...',
-            title: 'Dashboard | Lead Engine'
+            page: 'Developer Overview',
+            searchPlaceholder: 'Search ticket ID, description, or logs...',
+            title: 'Dev Portal | SynqWeb'
         },
-        tickets: {
-            section: 'Tickets',
-            page: 'All Tickets',
-            searchPlaceholder: 'Search ticket ID, subject, or requester...',
-            title: 'Tickets | Lead Engine'
+        'my-queue': {
+            section: 'My Queue',
+            page: 'Active Work Queue',
+            searchPlaceholder: 'Search queued tickets or blockers...',
+            title: 'My Queue | Dev Portal'
         },
-        'triage-queue': {
-            section: 'Triage Queue',
-            page: 'Intake & Assignment',
-            searchPlaceholder: 'Search unassigned tickets or categories...',
-            title: 'Triage Queue | Lead Engine'
+        'all-assigned': {
+            section: 'All Assigned',
+            page: 'Assigned Tickets',
+            searchPlaceholder: 'Search assigned ticket ID or reporter...',
+            title: 'All Assigned | Dev Portal'
         },
-        'dev-team': {
-            section: 'Dev Team',
-            page: 'Engineers & Capacity',
-            searchPlaceholder: 'Search team member, specialty, or ticket...',
-            title: 'Dev Team | Lead Engine'
+        'resolved-history': {
+            section: 'Resolved History',
+            page: 'Completed Tickets',
+            searchPlaceholder: 'Search resolved tickets or fix notes...',
+            title: 'Resolved History | Dev Portal'
         },
-        'sla-analytics': {
-            section: 'SLA & Analytics',
-            page: 'Performance & Service Levels',
-            searchPlaceholder: 'Search analytics, metrics, or SLAs...',
-            title: 'SLA & Analytics | Lead Engine'
+        portfolio: {
+            section: 'Portfolio',
+            page: 'Verified Work Showcase',
+            searchPlaceholder: 'Search verified portfolio items...',
+            title: 'Portfolio | Dev Portal'
         },
-        'audit-logs': {
-            section: 'Audit Logs',
-            page: 'System Activity & Security',
-            searchPlaceholder: 'Search audit logs, actors, or tickets...',
-            title: 'Audit Logs | Lead Engine'
+        'profile-availability': {
+            section: 'Profile & Availability',
+            page: 'Duty Status & Preferences',
+            searchPlaceholder: 'Search profile settings or skills...',
+            title: 'Profile & Availability | Dev Portal'
         }
     };
 
@@ -59,8 +59,9 @@
         }
     }
 
-    function initDashboard() {
+    function initDevPortal() {
         const navButtons = Array.from(document.querySelectorAll('.nav-item[data-module]'));
+        const jumpButtons = Array.from(document.querySelectorAll('[data-module-jump]'));
         const moduleViews = Array.from(document.querySelectorAll('.module-view'));
         const breadcrumbSection = document.getElementById('breadcrumb-section');
         const breadcrumbPage = document.getElementById('breadcrumb-page');
@@ -69,13 +70,16 @@
         const backdrop = document.getElementById('sidebar-backdrop');
         const mobileMenuBtn = document.getElementById('mobile-menu-btn');
         const logoutBtn = document.getElementById('logout-btn');
+        const topbarLogoutBtn = document.getElementById('topbar-logout-btn');
         const sidebarUserName = document.getElementById('sidebar-user-name');
+        const sidebarUserRole = document.getElementById('sidebar-user-role');
+        const topbarUserName = document.getElementById('topbar-user-name');
         const contentPane = document.querySelector('.content');
 
-        // Enforce role-based routing when an active dev session visits the Lead Tech portal
+        // Enforce role-based routing when an active leadtech session visits the Dev Portal
         const session = getActiveSession();
-        if (session && session.role === 'dev') {
-            window.location.replace('../dev/dev-dashboard.html');
+        if (session && session.role === 'leadtech') {
+            window.location.replace('../synqweb/dashboard.html');
             return;
         }
 
@@ -93,10 +97,10 @@
         }
 
         function activateModule(moduleId, updateHash) {
-            const safeModuleId = Object.prototype.hasOwnProperty.call(MODULE_META, moduleId)
+            const safeModuleId = Object.prototype.hasOwnProperty.call(DEV_MODULE_META, moduleId)
                 ? moduleId
                 : 'dashboard';
-            const meta = MODULE_META[safeModuleId];
+            const meta = DEV_MODULE_META[safeModuleId];
 
             navButtons.forEach(function (button) {
                 const isActive = button.dataset.module === safeModuleId;
@@ -134,7 +138,6 @@
             setSidebarOpen(false);
         }
 
-        // Bind sidebar navigation clicks
         navButtons.forEach(function (button) {
             button.addEventListener('click', function () {
                 const targetModule = button.dataset.module;
@@ -144,13 +147,20 @@
             });
         });
 
-        // Support browser hash navigation
+        jumpButtons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                const targetModule = button.dataset.moduleJump;
+                if (targetModule) {
+                    activateModule(targetModule, true);
+                }
+            });
+        });
+
         window.addEventListener('hashchange', function () {
             const hashModule = window.location.hash.replace(/^#/, '');
             activateModule(hashModule || 'dashboard', false);
         });
 
-        // Mobile sidebar drawer controls
         if (mobileMenuBtn) {
             mobileMenuBtn.addEventListener('click', function () {
                 const currentlyOpen = sidebar ? sidebar.classList.contains('is-open') : false;
@@ -170,26 +180,38 @@
             }
         });
 
-        // Populate signed-in user name if session exists (still allows direct UI preview)
-        if (session && session.displayName && sidebarUserName) {
-            sidebarUserName.textContent = session.displayName;
+        if (session && session.displayName) {
+            if (sidebarUserName) {
+                sidebarUserName.textContent = session.displayName;
+            }
+            if (topbarUserName) {
+                topbarUserName.textContent = session.displayName;
+            }
+            if (session.roleLabel && sidebarUserRole) {
+                sidebarUserRole.textContent = session.roleLabel;
+            }
+        }
+
+        function performLogout() {
+            clearActiveSession();
+            window.location.href = '../login.html';
         }
 
         if (logoutBtn) {
-            logoutBtn.addEventListener('click', function () {
-                clearActiveSession();
-                window.location.href = '../login.html';
-            });
+            logoutBtn.addEventListener('click', performLogout);
         }
 
-        // Activate initial module from URL hash or default to dashboard
+        if (topbarLogoutBtn) {
+            topbarLogoutBtn.addEventListener('click', performLogout);
+        }
+
         const initialModule = window.location.hash.replace(/^#/, '') || 'dashboard';
         activateModule(initialModule, false);
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initDashboard);
+        document.addEventListener('DOMContentLoaded', initDevPortal);
     } else {
-        initDashboard();
+        initDevPortal();
     }
 })();
