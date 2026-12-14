@@ -10,6 +10,7 @@ if (!process.env.SESSION_SECRET) throw new Error('Set SESSION_SECRET in .env');
 
 const app = express();
 app.use(express.json());
+app.use(require('./tickets'));
 app.use(session({
   secret: process.env.SESSION_SECRET,
   resave: false,
