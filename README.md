@@ -14,7 +14,8 @@ Express-powered ticketing portal with role-based dashboards (`leadteach` and `de
 │   ├── database/
 │   │   ├── connection.js        # Database configuration & health check
 │   │   ├── migrations/builder_db/ # Database table migrations
-│   │   └── seeders/             # Database seeders (npm run db:seed)
+│   │   ├── seeders/             # Database seeders (npm run db:seed) & seed.sql
+│   │   └── synqweb.sql          # Generated full PostgreSQL setup (npm run db:build)
 │   ├── global/                  # Shared global helper functions
 │   ├── middleware/
 │   │   ├── errorHandler.js      # 404 & centralized JSON error handling
@@ -67,6 +68,23 @@ Open `http://localhost:3001` (or `http://localhost:3001/login.html`).
 npm install
 npm run dev
 ```
+
+## Database (PostgreSQL)
+
+[`backend/database/synqweb.sql`](backend/database/synqweb.sql) creates every table, index, and the demo data in one step.
+
+1. Create an empty database named `synqweb` (pgAdmin: right-click **Databases** > **Create** > **Database**, or `createdb -U postgres synqweb`).
+2. Run the file in that database:
+   - **psql:** `psql -U postgres -d synqweb -f backend/database/synqweb.sql`
+     (Windows: `"C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -d synqweb -f backend/database/synqweb.sql`)
+   - **pgAdmin:** right-click `synqweb` > **Query Tool** > open `synqweb.sql` > **Execute**.
+3. Add the connection to your `.env` (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`; see `.env.example`).
+
+Running it again is safe: tables use `IF NOT EXISTS` and seed rows are skipped when they already exist. The whole file runs in one transaction, so a failure changes nothing.
+
+Demo sign-ins: `admin@gmail.com` / `password`, `leadtech` / `lead123`, `admin` / `admin123`, `dev` / `dev123`.
+
+`synqweb.sql` is generated. To change the schema, add or edit a migration in `backend/database/migrations/builder_db/` (or the seed in `backend/database/seeders/seed.sql`), then run `npm run db:build` and commit both files. `npm run db:build -- --check` reports whether `synqweb.sql` is out of date.
 
 ## Health & Verification
 
