@@ -1,13 +1,25 @@
 {
-  "name": "ticketing",
+  "name": "synqweb-ticketing",
   "version": "1.0.0",
+  "description": "SynqWeb Ticketing System — Express backend and role-based web portal",
   "private": true,
+  "main": "backend/server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
+    "start": "node backend/server.js",
     "dev": "concurrently \"npm run watch:css\" \"npm run server:dev\"",
-    "build:css": "tailwindcss -i ./frontend/css/tailwind/input.css -o ./frontend/css/tailwind/output.css --minify",
-    "watch:css": "tailwindcss -i ./frontend/css/tailwind/input.css -o ./frontend/css/tailwind/output.css --watch",
+    "build:css": "tailwindcss -i ./frontend/css/input.css -o ./frontend/styles.css --minify",
+    "watch:css": "tailwindcss -i ./frontend/css/input.css -o ./frontend/styles.css --watch",
     "server": "node backend/server.js",
-    "server:dev": "nodemon backend/server.js"
+    "server:dev": "nodemon backend/server.js",
+    "check": "node scripts/sop-check.js",
+    "sop:check": "node scripts/sop-check.js",
+    "db:seed": "node backend/database/seeders/index.js",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
   },
   "dependencies": {
     "cors": "^2.8.6",

@@ -1,0 +1,299 @@
+"use strict";
+
+const crypto = require("crypto");
+const { asyncHandler, formatTimestamp } = require("../global");
+const {
+  ALL_MODULES,
+  getDefaultModulesForUser,
+  hashPassword,
+  readStore,
+  sanitizeUser,
+  writeStore,
+} = require("../database/userStore");
+
+const VALID_MODULES = new Set([
+  ...ALL_MODULES,
+  "my-queue",
+  "all-assigned",
+  "resolved-history",
+  "profile-availability",
+]);
+
+function normalizeAllowedModules(rawModules, fallbackUser) {
+  if (!Array.isArray(rawModules) || rawModules.length === 0) {
+    return getDefaultModulesForUser(fallbackUser);
+  }
+  const filtered = rawModules
+    .map((m) => String(m || "").trim())
+    .filter((m) => VALID_MODULES.has(m));
+  return filtered.length > 0 ? Array.from(new Set(filtered)) : getDefaultModulesForUser(fallbackUser);
+}
+
+const VALID_ROLES = new Set(["leadtech", "dev"]);
+const VALID_STATUSES = new Set(["active", "disabled"]);
+
+function validatePasswordStrength(password, requireStrong) {
+  if (typeof password !== "string" || password.length < 6) {
+    return "Password must be at least 6 characters.";
+  }
+  if (requireStrong && (!/[A-Z]/.test(password) || !/[0-9]/.test(password))) {
+    return "Strong password policy requires at least one uppercase letter and one number.";
+  }
+  return null;
+}
+
+const listUsers = asyncHandler(async (req, res) => {
+  const store = await readStore();
+  const search = String(req.query.search || "").trim().toLowerCase();
+  const roleFilter = String(req.query.role || "").trim().toLowerCase();
+  const page = Math.max(1, Number.parseInt(req.query.page || "1", 10) || 1);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit || "50", 10) || 50));
+
+  const filtered = store.users.filter((user) => {
+    if (roleFilter && roleFilter !== "all" && user.role !== roleFilter) {
+      return false;
+    }
+    if (!search) return true;
+    return (
+      user.username.toLowerCase().includes(search) ||
+      user.email.toLowerCase().includes(search) ||
+      user.displayName.toLowerCase().includes(search) ||
+      (user.specialty || "").toLowerCase().includes(search)
+    );
+  });
+
+  const total = filtered.length;
+  const start = (page - 1) * limit;
+  const items = filtered.slice(start, start + limit).map(sanitizeUser);
+
+  res.status(200).json({
+    users: items,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  });
+});
+
+const createUser = asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  const username = String(body.username || "").trim();
+  const email = String(body.email || "").trim().toLowerCase();
+  const displayName = String(body.displayName || "").trim();
+  const role = String(body.role || "dev").trim().toLowerCase();
+  const roleLabel = String(body.roleLabel || (role === "leadtech" ? "Lead Tech" : "Developer")).trim();
+  const specialty = String(body.specialty || "Fullstack").trim();
+  const status = VALID_STATUSES.has(String(body.status || "active").toLowerCase())
+    ? String(body.status || "active").toLowerCase()
+    : "active";
+  const password = String(body.password || "");
+
+  if (!username || !email || !displayName) {
+    return res.status(400).json({ error: "Username, email, and display name are required." });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: "Please enter a valid email address." });
+  }
+  if (!VALID_ROLES.has(role)) {
+    return res.status(400).json({ error: "Role must be either 'leadtech' or 'dev'." });
+  }
+
+  const store = await readStore();
+  const pwdError = validatePasswordStrength(password, Boolean(store.settings.requireStrongPasswords));
+  if (pwdError) {
+    return res.status(400).json({ error: pwdError });
+  }
+
+  const duplicate = store.users.find(
+    (u) =>
+      u.username.toLowerCase() === username.toLowerCase() ||
+      u.email.toLowerCase() === email
+  );
+  if (duplicate) {
+    return res.status(409).json({ error: "A user with that username or email already exists." });
+  }
+
+  const now = formatTimestamp();
+  const baseUser = {
+    id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+    username,
+    email,
+    displayName,
+    role,
+    roleLabel,
+    specialty,
+    status,
+    isMain: false,
+  };
+  const newUser = {
+    ...baseUser,
+    allowedModules: normalizeAllowedModules(body.allowedModules, baseUser),
+    passwordHash: await hashPassword(password),
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  store.users.unshift(newUser);
+  await writeStore(store);
+
+  res.status(201).json({ user: sanitizeUser(newUser) });
+});
+
+const updateUser = asyncHandler(async (req, res) => {
+  const userId = String(req.params.id || "").trim();
+  const body = req.body || {};
+  const store = await readStore();
+  const idx = store.users.findIndex((u) => u.id === userId);
+
+  if (idx === -1) {
+    return res.status(404).json({ error: "User account not found." });
+  }
+
+  const existing = store.users[idx];
+  const nextUsername = body.username !== undefined ? String(body.username).trim() : existing.username;
+  const nextEmail = body.email !== undefined ? String(body.email).trim().toLowerCase() : existing.email;
+  const nextDisplayName = body.displayName !== undefined ? String(body.displayName).trim() : existing.displayName;
+  const nextRole = body.role !== undefined ? String(body.role).trim().toLowerCase() : existing.role;
+  const nextRoleLabel = body.roleLabel !== undefined ? String(body.roleLabel).trim() : existing.roleLabel;
+  const nextSpecialty = body.specialty !== undefined ? String(body.specialty).trim() : existing.specialty;
+  const nextStatus = body.status !== undefined ? String(body.status).trim().toLowerCase() : existing.status;
+
+  if (!nextUsername || !nextEmail || !nextDisplayName) {
+    return res.status(400).json({ error: "Username, email, and display name cannot be empty." });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+    return res.status(400).json({ error: "Please enter a valid email address." });
+  }
+  if (!VALID_ROLES.has(nextRole)) {
+    return res.status(400).json({ error: "Role must be either 'leadtech' or 'dev'." });
+  }
+  if (!VALID_STATUSES.has(nextStatus)) {
+    return res.status(400).json({ error: "Status must be 'active' or 'disabled'." });
+  }
+  if (existing.isMain && nextStatus === "disabled") {
+    return res.status(400).json({ error: "The primary admin account cannot be disabled." });
+  }
+
+  const duplicate = store.users.find(
+    (u) =>
+      u.id !== userId &&
+      (u.username.toLowerCase() === nextUsername.toLowerCase() ||
+        u.email.toLowerCase() === nextEmail)
+  );
+  if (duplicate) {
+    return res.status(409).json({ error: "Another account already uses that username or email." });
+  }
+
+  let nextPasswordHash = existing.passwordHash;
+  if (body.password) {
+    const pwdError = validatePasswordStrength(String(body.password), Boolean(store.settings.requireStrongPasswords));
+    if (pwdError) {
+      return res.status(400).json({ error: pwdError });
+    }
+    nextPasswordHash = await hashPassword(String(body.password));
+  }
+
+  const updated = {
+    ...existing,
+    username: nextUsername,
+    email: nextEmail,
+    displayName: nextDisplayName,
+    role: nextRole,
+    roleLabel: nextRoleLabel || (nextRole === "leadtech" ? "Lead Tech" : "Developer"),
+    specialty: nextSpecialty || "Fullstack",
+    status: nextStatus,
+    allowedModules: body.allowedModules !== undefined
+      ? normalizeAllowedModules(body.allowedModules, { ...existing, role: nextRole, roleLabel: nextRoleLabel })
+      : (existing.allowedModules || getDefaultModulesForUser({ ...existing, role: nextRole, roleLabel: nextRoleLabel })),
+    passwordHash: nextPasswordHash,
+    updatedAt: formatTimestamp(),
+  };
+
+  store.users[idx] = updated;
+  await writeStore(store);
+
+  res.status(200).json({ user: sanitizeUser(updated) });
+});
+
+const deleteUser = asyncHandler(async (req, res) => {
+  const userId = String(req.params.id || "").trim();
+  const store = await readStore();
+  const idx = store.users.findIndex((u) => u.id === userId);
+
+  if (idx === -1) {
+    return res.status(404).json({ error: "User account not found." });
+  }
+  if (store.users[idx].isMain) {
+    return res.status(400).json({ error: "The primary admin account cannot be removed." });
+  }
+
+  const [removed] = store.users.splice(idx, 1);
+  await writeStore(store);
+
+  res.status(200).json({ deletedId: removed.id });
+});
+
+const getAppSettings = asyncHandler(async (_req, res) => {
+  const store = await readStore();
+  res.status(200).json({ settings: store.settings });
+});
+
+const updateAppSettings = asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  const store = await readStore();
+  const current = store.settings;
+
+  const appName = body.appName !== undefined ? String(body.appName).trim() : current.appName;
+  const defaultSlaHours =
+    body.defaultSlaHours !== undefined
+      ? Number.parseInt(body.defaultSlaHours, 10)
+      : current.defaultSlaHours;
+  const sessionTimeoutMinutes =
+    body.sessionTimeoutMinutes !== undefined
+      ? Number.parseInt(body.sessionTimeoutMinutes, 10)
+      : current.sessionTimeoutMinutes;
+
+  if (!appName) {
+    return res.status(400).json({ error: "Application name is required." });
+  }
+  if (Number.isNaN(defaultSlaHours) || defaultSlaHours < 1 || defaultSlaHours > 168) {
+    return res.status(400).json({ error: "Default SLA hours must be between 1 and 168." });
+  }
+  if (Number.isNaN(sessionTimeoutMinutes) || sessionTimeoutMinutes < 5 || sessionTimeoutMinutes > 1440) {
+    return res.status(400).json({ error: "Session timeout must be between 5 and 1440 minutes." });
+  }
+
+  store.settings = {
+    appName,
+    defaultSlaHours,
+    sessionTimeoutMinutes,
+    requireStrongPasswords:
+      body.requireStrongPasswords !== undefined
+        ? Boolean(body.requireStrongPasswords)
+        : current.requireStrongPasswords,
+    allowSelfRegistration:
+      body.allowSelfRegistration !== undefined
+        ? Boolean(body.allowSelfRegistration)
+        : current.allowSelfRegistration,
+    maintenanceMode:
+      body.maintenanceMode !== undefined
+        ? Boolean(body.maintenanceMode)
+        : current.maintenanceMode,
+    updatedAt: formatTimestamp(),
+  };
+
+  await writeStore(store);
+  res.status(200).json({ settings: store.settings });
+});
+
+module.exports = {
+  listUsers,
+  createUser,
+  updateUser,
+  deleteUser,
+  getAppSettings,
+  updateAppSettings,
+};
+

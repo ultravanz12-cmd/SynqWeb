@@ -1,58 +1,57 @@
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
-const loginRoutes = require("./routes/login_routes");
+
+const config = require("./config/env");
+const securityHeaders = require("./middleware/security");
+const requestLogger = require("./middleware/requestLogger");
+const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
+const routes = require("./routes");
 
 const app = express();
 
-// Everything the browser may load lives in frontend/. Only that folder is
-// served, so backend/, .env, package.json and node_modules stay private.
-const PUBLIC_DIR = path.join(__dirname, "..", "frontend");
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.use(securityHeaders);
+app.use(cors({ origin: config.corsOrigin }));
+app.use(express.json({ limit: "1mb" }));
+app.use(requestLogger);
 
-// Friendly URLs (no ".html") redirect to the real page, so relative links
-// inside each page (../css, dashboard.js, ...) keep resolving correctly.
-const PAGE_REDIRECTS = {
-  "/index": "/",
-  "/login": "/",
-  "/dashboard": "/leadtech/dashboard.html",
-  "/leadtech": "/leadtech/dashboard.html",
-  "/dev": "/dev/dev-dashboard.html",
+// Prevent stale browser caching on API responses
+app.use("/api", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
+// Application & API routes
+app.use(routes);
+
+// Primary entry point serves the Ticketing System login page
+app.get("/", (_req, res) => {
+  res.setHeader("Cache-Control", "no-cache, must-revalidate");
+  res.sendFile(path.join(config.rootDir, "public", "login.html"));
+});
+
+app.get("/login", (_req, res) => {
+  res.setHeader("Cache-Control", "no-cache, must-revalidate");
+  res.sendFile(path.join(config.rootDir, "public", "login.html"));
+});
+
+const staticOptions = {
+  etag: true,
+  setHeaders(res, filePath) {
+    if (/\.(html|js|css)$/i.test(filePath)) {
+      res.setHeader("Cache-Control", "no-cache, must-revalidate");
+    }
+  },
 };
 
-app.use(cors());
-app.use(express.json());
+// Static assets
+app.use(express.static(path.join(config.rootDir, "public"), staticOptions));
+app.use("/frontend", express.static(path.join(config.rootDir, "frontend"), staticOptions));
 
-// Browsers request /favicon.ico on every page; the app has no favicon yet,
-// so answer "No Content" instead of logging a 404 in the console.
-app.get("/favicon.ico", (req, res) => {
-  res.status(204).end();
-});
-
-Object.entries(PAGE_REDIRECTS).forEach(([from, to]) => {
-  app.get([from, `${from}/`], (req, res) => {
-    res.redirect(to);
-  });
-});
-
-// The Lead Tech folder used to be named "leadteach". Accounts saved in
-// localStorage before the rename still point there, so forward them.
-app.get(["/leadteach", "/leadteach/{*rest}"], (req, res) => {
-  const rest = req.params.rest ? req.params.rest.join("/") : "";
-  res.redirect(301, rest ? `/leadtech/${rest}` : "/leadtech/dashboard.html");
-});
-
-app.use(express.static(PUBLIC_DIR));
-
-app.use("/login_routes", loginRoutes);
-
-// Anything still unmatched gets a clear 404 instead of Express's bare
-// "Cannot GET" text.
-app.use((req, res) => {
-  res
-    .status(404)
-    .set("X-Content-Type-Options", "nosniff")
-    .type("text/plain")
-    .send(`Page not found: ${req.path}`);
-});
+// 404 & centralized error handling
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 module.exports = app;

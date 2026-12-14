@@ -1,0 +1,3 @@
+-- Initial builder_db migration placeholder for SynqWeb Ticketing System
+-- All data tables must reside in database/migrations/builder_db
+
