@@ -6,11 +6,19 @@ const path = require("path");
 const config = require("./config/auth");
 const sessionMiddleware = require("./config/session");
 const loginRoutes = require("./routes/login_routes");
+const pageRoutes = require("./routes/page_routes");
 const { notFound, errorHandler } = require("./middleware/error_handler");
 
 const app = express();
+const frontendDir = path.join(__dirname, "..", "frontend");
+const viewsDir = path.join(__dirname, "..", "views");
 
 app.disable("x-powered-by");
+
+// EJS templates live outside frontend/ so express.static() can never expose
+// raw template source. Pages keep their original URLs via routes/page_routes.
+app.set("views", viewsDir);
+app.set("view engine", "ejs");
 
 // Behind a reverse proxy (nginx, Render, Fly, ...) the real client IP comes
 // from X-Forwarded-For. Only trust it in production; in development it would
@@ -38,11 +46,23 @@ app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 app.use(cookieParser());
 app.use(sessionMiddleware);
 
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "..", "index.html"));
-});
+// Static UI assets (CSS, client JS, images, fonts) are served from the site
+// root, so page-relative URLs like css/style.css work unchanged.
+app.use(express.static(frontendDir));
 
-app.use("/frontend", express.static(path.join(__dirname, "..", "frontend")));
+// Server-rendered pages: gets, portals and the legacy redirect shims.
+app.use(pageRoutes);
+
+// Backwards-compatible alias for asset links that still use /frontend/... .
+app.use("/frontend", express.static(frontendDir));
+
+// The pages themselves used to be static files under /frontend. Send those old
+// HTML URLs to the template routes instead of returning a 404.
+app.use("/frontend", (req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+  if (req.path !== "/" && !req.path.endsWith(".html")) return next();
+  return res.redirect(301, req.originalUrl.slice("/frontend".length) || "/");
+});
 
 // Canonical auth API plus the original mount for backwards compatibility.
 app.use("/api/auth", loginRoutes);

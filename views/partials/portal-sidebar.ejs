@@ -1,0 +1,93 @@
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+        <!-- Left Navigation Sidebar -->
+        <aside id="app-sidebar" class="sidebar" aria-label="<%= sidebar.label %>">
+            <div class="sidebar__brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg class="icon icon--brand" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-text__name">Lead Engine</span>
+                    <span class="brand-text__sub"><%= sidebar.brandSub %></span>
+                </div>
+            </div>
+
+            <nav class="sidebar__nav" aria-label="<%= sidebar.navLabel %>">
+                <ul class="nav-list">
+                    <% sidebar.items.forEach(function (item) { %>
+                    <li>
+                        <button type="button" class="nav-item<%= item.module === sidebar.activeModule ? ' is-active' : '' %>"
+                            data-module="<%= item.module %>"<% if (item.module === sidebar.activeModule) { %>
+                            aria-current="page"<% } %>>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="<%= item.icon %>" />
+                            </svg>
+                            <span><%= item.label %></span>
+                            <% if (item.badge) { %>
+                            <span id="<%= item.badge.id %>" class="nav-badge"><%= item.badge.count %></span>
+                            <% } %>
+                        </button>
+                    </li>
+                    <% }); %>
+                </ul>
+            </nav>
+
+            <div class="sidebar__footer">
+                <button type="button" id="sidebar-user-btn" class="sidebar-user-btn" aria-haspopup="menu"
+                    aria-expanded="false" aria-controls="account-menu-popover">
+                    <span class="sidebar-user">
+                        <span id="sidebar-user-avatar" class="avatar <%= sidebar.user.avatarClass %>"
+                            aria-hidden="true"><%= sidebar.user.initials %></span>
+                        <% if (sidebar.user.role) { %>
+                        <span class="sidebar-user__meta">
+                            <span id="sidebar-user-name" class="sidebar-user__name"><%= sidebar.user.name %></span>
+                            <span id="sidebar-user-role" class="sidebar-user__role"><%= sidebar.user.role %></span>
+                        </span>
+                        <% } else { %>
+                        <span id="sidebar-user-name" class="sidebar-user__name"><%= sidebar.user.name %></span>
+                        <% } %>
+                    </span>
+                    <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M8.25 15 12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9" />
+                    </svg>
+                </button>
+                <button type="button" id="logout-btn" class="sidebar-logout"
+                    aria-label="Sign out and return to login">
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+                    </svg>
+                </button>
+
+                <div id="account-menu-popover" class="popover-menu popover-menu--sidebar" role="menu" hidden>
+                    <div class="popover-menu__header">
+                        <span>Portal Switcher</span>
+                    </div>
+                    <div class="popover-menu__list">
+                        <button type="button" id="<%= sidebar.menu.switchId %>" class="popover-menu__item"
+                            role="menuitem">
+                            <span class="popover-menu__item-title"><%= sidebar.menu.switchTitle %></span>
+                            <span class="popover-menu__item-sub"><%= sidebar.menu.switchSub %></span>
+                        </button>
+                        <button type="button" id="reset-demo-btn" class="popover-menu__item" role="menuitem">
+                            <span class="popover-menu__item-title">Reset Demo Data</span>
+                            <span class="popover-menu__item-sub"><%= sidebar.menu.resetSub %></span>
+                        </button>
+                        <button type="button" id="menu-signout-btn" class="popover-menu__item" role="menuitem">
+                            <span class="popover-menu__item-title">Sign Out</span>
+                            <span class="popover-menu__item-sub">Return to Sign In / Create Account</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>

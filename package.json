@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "concurrently \"npm run watch:css\" \"npm run server:dev\"",
-    "build:css": "tailwindcss -i ./frontend/css/input.css -o ./frontend/styles.css --minify",
-    "watch:css": "tailwindcss -i ./frontend/css/input.css -o ./frontend/styles.css --watch",
+    "build:css": "tailwindcss -i ./frontend/legacy/tailwind/input.css -o ./frontend/legacy/tailwind/styles.css --minify",
+    "watch:css": "tailwindcss -i ./frontend/legacy/tailwind/input.css -o ./frontend/legacy/tailwind/styles.css --watch",
     "server": "node backend/server.js",
     "server:dev": "nodemon backend/server.js",
     "user:create": "node backend/scripts/create_user.js",
@@ -39,6 +39,6 @@
     "concurrently": "^9.2.1",
     "node-pg-migrate": "^9.0.1",
     "nodemon": "^3.1.14",
-    "tailwindcss": "^4.3.5"
+      "tailwindcss": "^4.3.5"
   }
 }

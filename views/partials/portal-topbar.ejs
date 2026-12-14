@@ -1,0 +1,105 @@
+            <header class="topbar">
+                <div class="topbar__left">
+                    <button type="button" id="mobile-menu-btn" class="icon-btn mobile-only"
+                        aria-label="Open navigation menu" aria-controls="app-sidebar" aria-expanded="false">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                            aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                        </svg>
+                    </button>
+
+                    <div class="topbar__context">
+                        <nav class="breadcrumb" aria-label="Breadcrumb">
+                            <span id="breadcrumb-section" class="breadcrumb__section"><%= topbar.section %></span>
+                            <span class="breadcrumb__sep" aria-hidden="true">/</span>
+                            <span id="breadcrumb-page" class="breadcrumb__page"><%= topbar.page %></span>
+                        </nav>
+
+                        <div class="global-search popover-anchor">
+                            <label for="global-search-input" class="visually-hidden"><%= topbar.searchLabel %></label>
+                            <svg class="icon icon--sm global-search__icon" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                            </svg>
+                            <input type="search" id="global-search-input" class="global-search__input"
+                                placeholder="<%= topbar.searchPlaceholder %>" autocomplete="off">
+                            <kbd class="kbd-hint">Ctrl + K</kbd>
+
+                            <div id="search-results-popover" class="popover-menu" hidden>
+                                <div class="popover-menu__header">
+                                    <span>Quick Jump Results</span>
+                                </div>
+                                <div id="search-results-list" class="popover-menu__list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="topbar__right">
+                    <% if (topbar.filterButton) { %>
+                    <button type="button" id="topbar-filter-btn" class="icon-btn" aria-label="Open ticket registry"
+                        title="Open all tickets">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                            aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z" />
+                        </svg>
+                    </button>
+                    <% } %>
+
+                    <% if (topbar.primaryButton) { %>
+                    <button type="button" id="topbar-primary-btn" class="btn btn--outline btn--sm"><%= topbar.primaryButton.label %></button>
+                    <% } %>
+
+                    <% if (topbar.statusPill) { %>
+                    <button type="button" id="topbar-status-pill"
+                        class="status-pill status-pill--success status-toggle-btn" title="Click to toggle duty status">
+                        <%= topbar.statusPill.label %>
+                    </button>
+                    <% } %>
+
+                    <div class="popover-anchor">
+                        <button type="button" id="notify-btn" class="icon-btn icon-btn--notify"
+                            aria-label="Notifications" aria-expanded="false" aria-controls="notify-popover">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                            </svg>
+                            <span id="notify-dot" class="notify-dot" aria-hidden="true"></span>
+                        </button>
+
+                        <div id="notify-popover" class="popover-menu" hidden>
+                            <div class="popover-menu__header">
+                                <span><%= topbar.alertsTitle %></span>
+                                <button type="button" id="mark-alerts-read-btn" class="link-btn link-btn--sm">
+                                    Mark read
+                                </button>
+                            </div>
+                            <div id="notify-list" class="popover-menu__list"></div>
+                        </div>
+                    </div>
+
+                    <% if (topbar.searchButton) { %>
+                    <button type="button" id="topbar-search-btn" class="icon-btn" aria-label="Focus search">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                            aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                        </svg>
+                    </button>
+                    <% } %>
+
+                    <div class="topbar-profile">
+                        <span id="topbar-user-avatar" class="avatar <%= topbar.profile.avatarClass %>"
+                            aria-hidden="true"><%= topbar.profile.initials %></span>
+                        <% if (topbar.profile.roleBadge) { %>
+                        <span id="topbar-role-badge" class="role-badge"><%= topbar.profile.roleBadge %></span>
+                        <% } else { %>
+                        <span id="topbar-user-name" class="topbar-user-name"><%= topbar.profile.name %></span>
+                        <% } %>
+                    </div>
+                </div>
+            </header>

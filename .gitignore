@@ -1,5 +1,8 @@
 /backend/.env
 node_modules
+
+# Generated Tailwind output (legacy, not referenced by any page)
+/frontend/legacy/tailwind/styles.css
 .env
 .env.*
 !.env.example

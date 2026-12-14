@@ -1,0 +1,18 @@
+    <!-- Shared Accessible Modal -->
+    <div id="<%= modal.prefix %>-modal-backdrop" class="modal-backdrop" hidden>
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="<%= modal.prefix %>-modal-title">
+            <div class="modal-header">
+                <h2 id="<%= modal.prefix %>-modal-title" class="modal-title">Details</h2>
+                <button type="button" id="<%= modal.prefix %>-modal-close" class="icon-btn" aria-label="Close dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="<%= modal.prefix %>-modal-body" class="modal-body"></div>
+            <div id="<%= modal.prefix %>-modal-footer" class="modal-footer"></div>
+        </div>
+    </div>
+
+    <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<%- include("partials/head", { title: title, description: null, stylesheet: stylesheet, fontLinks: fontLinks, refresh: refresh, scripts: [] }) %>
+
+<body class="auth-page">
+    <main class="auth-panel auth-panel--form auth-redirect-panel">
+        <div class="auth-card">
+            <h1 class="auth-brand__name">Redirecting to Lead Engine Sign In&hellip;</h1>
+            <p class="demo-box__creds">
+                If you are not redirected automatically, <a href="<%= refresh.url %>" class="text-link-btn">open the
+                    Sign In page</a>.
+            </p>
+        </div>
+    </main>
+    <script>
+        window.location.replace("<%= refresh.url %>");
+    </script>
+</body>
+
+</html>
