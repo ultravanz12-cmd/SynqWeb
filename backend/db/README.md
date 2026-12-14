@@ -2,18 +2,21 @@
 
 PostgreSQL schema for the SynqWeb issue & ticket management domain. It is
 managed with [node-pg-migrate](https://github.com/salsita/node-pg-migrate) and
-runs alongside the existing authentication tables.
+runs alongside the existing authentication tables. Application queries go
+through Sequelize (see [Sequelize ORM](#sequelize-orm) below).
 
 ```
 backend/db/
 ├── migrations/
 │   └── 1797000000000_initial_ticketing_schema.sql
 ├── seed.sql                 # development data (7 users, 7 tickets, ...)
+├── schema.sql               # auth tables, applied manually (not on boot)
 └── README.md
 
 backend/scripts/
 ├── migrate.js               # node-pg-migrate runner using backend/.env
-└── seed.js                  # guarded seed loader
+├── seed.js                  # guarded seed loader
+└── verify_sequelize.js      # non-destructive ORM verification
 ```
 
 ## Running
@@ -25,11 +28,19 @@ npm run db:migrate -- down 2       # roll back the last 2
 npm run db:migrate:create -- add_attachments
 npm run db:seed                    # only on an empty ticketing database
 npm run db:seed -- --force         # truncate + reseed (development only)
+npm run db:verify                  # models, associations, CRUD, constraints
 ```
 
 The scripts read the same `DB_*` / `DATABASE_URL` settings as the Express app
 (`backend/.env`). The seed never touches `users`, `user_sessions`, or
 `revoked_tokens`.
+
+Auth tables (`users`, `user_sessions`, `revoked_tokens`) are created once with
+`backend/db/schema.sql`, not automatically on server start:
+
+```bash
+psql -d synqweb -f backend/db/schema.sql
+```
 
 Seeded accounts all use the password `Password123!`:
 
@@ -124,6 +135,40 @@ Activity: `ticket_assignments(ticket_id, assigned_to, assigned_by)`,
 `ticket_comments(comment_type)`, and
 `ticket_status_history(ticket_id, changed_at)` plus actor/status indexes.
 
+## Sequelize ORM
+
+`backend/config/database.js` owns the single `Sequelize` instance (PostgreSQL
+dialect, `pg` driver) plus the raw `pg` pool that connect-pg-simple still
+requires. Models live in `backend/models/` and map 1:1 to the existing tables
+with explicit `tableName` and `field` mappings:
+
+| Model | Table |
+|---|---|
+| `AuthUser` | `users` |
+| `AppUser` | `app_users` |
+| `Project` | `projects` |
+| `Ticket` | `tickets` |
+| `TicketAssignment` | `ticket_assignments` |
+| `TicketComment` | `ticket_comments` |
+| `TicketStatusHistory` | `ticket_status_history` |
+| `RevokedToken` | `revoked_tokens` |
+
+Associations mirror the real foreign keys: projects belong to a creator and
+have many tickets; tickets belong to a project, reporter, assignee and assigner,
+and have many assignments/comments/status-history rows. The auth `users` table
+intentionally has no associations (separate identity space), and
+`user_sessions` stays owned by express-session/connect-pg-simple.
+
+- No `sequelize.sync()` is used. The existing database is the source of truth;
+  node-pg-migrate remains the only schema-change mechanism.
+- Raw SQL is retained only for the bulk transactional seed
+  (`backend/scripts/seed.js`, which disables triggers), `schema.sql`, the
+  migration files, and the startup health query.
+- `npm run db:verify` checks the connection, column mappings, associations,
+  CRUD, triggers, pagination, unique/foreign-key constraints, and JWT revocation.
+  CRUD and constraint writes run in transactions that are rolled back; the
+  revocation check deletes its own probe row and prunes expired entries.
+
 ## What the backend still owns
 
 The database enforces data integrity and auditability; authorization needs the
@@ -140,28 +185,37 @@ authenticated request context and stays in Express.
 3. **Transactions** for any write that touches more than one table, e.g.:
 
 ```js
-await client.query("BEGIN");
-try {
-  await client.query(
-    `UPDATE tickets SET status = $1, resolution_summary = $2 WHERE ticket_id = $3`,
-    ["resolved", summary, ticketId]
+const { Ticket, TicketComment, TicketStatusHistory } = require("../models");
+
+await sequelize.transaction(async (transaction) => {
+  const ticket = await Ticket.findByPk(ticketId, { transaction });
+
+  await ticket.update(
+    { status: "resolved", resolutionSummary: summary },
+    { transaction }
   );
-  await client.query(
-    `INSERT INTO ticket_status_history
-       (ticket_id, changed_by, previous_status, new_status, change_note)
-     VALUES ($1, $2, $3, $4, $5)`,
-    [ticketId, userId, "in_progress", "resolved", note]
+
+  await TicketStatusHistory.create(
+    {
+      ticketId,
+      changedBy: userId,
+      previousStatus: "in_progress",
+      newStatus: "resolved",
+      changeNote: note,
+    },
+    { transaction }
   );
-  await client.query(
-    `INSERT INTO ticket_comments (ticket_id, user_id, comment_type, content)
-     VALUES ($1, $2, 'resolution', $3)`,
-    [ticketId, userId, summary]
+
+  await TicketComment.create(
+    {
+      ticketId,
+      userId,
+      commentType: "resolution",
+      content: summary,
+    },
+    { transaction }
   );
-  await client.query("COMMIT");
-} catch (error) {
-  await client.query("ROLLBACK");
-  throw error;
-}
+});
 ```
 
 4. **Password hashing** with bcrypt/argon2 before inserting `app_users`;

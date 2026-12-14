@@ -11,7 +11,7 @@ const path = require("path");
 
 require("dotenv").config({ path: path.join(__dirname, "..", ".env"), quiet: true });
 
-const { pool } = require("../config/database");
+const { closeDatabase } = require("../config/database");
 const users = require("../models/user_model");
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -56,9 +56,13 @@ async function main() {
   );
 }
 
-main()
-  .catch((error) => {
+(async () => {
+  try {
+    await main();
+  } catch (error) {
     console.error("Failed to create user:", error.message);
     process.exitCode = 1;
-  })
-  .finally(() => pool.end());
+  } finally {
+    await closeDatabase();
+  }
+})();

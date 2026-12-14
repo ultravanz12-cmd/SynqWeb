@@ -1,6 +1,6 @@
 -- Users table for the SynqWeb auth backend.
--- Run automatically by models/user_model.js#init() on server start, or
--- manually with: psql -d synqweb -f backend/db/schema.sql
+-- Applied once per environment, never on server start:
+--   psql -d synqweb -f backend/db/schema.sql
 
 CREATE TABLE IF NOT EXISTS users (
   id            UUID PRIMARY KEY,

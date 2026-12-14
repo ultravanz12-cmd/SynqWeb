@@ -1,4 +1,6 @@
-const { pool } = require("../config/database");
+const { Op } = require("sequelize");
+
+const { RevokedToken } = require("../models");
 
 /**
  * PostgreSQL-backed JWT revocation list.
@@ -13,7 +15,9 @@ const { pool } = require("../config/database");
  * infrequent enough to keep the table bounded.
  */
 async function pruneExpiredTokens() {
-  await pool.query("DELETE FROM revoked_tokens WHERE expires_at <= NOW()");
+  await RevokedToken.destroy({
+    where: { expiresAt: { [Op.lte]: new Date() } },
+  });
 }
 
 /**
@@ -25,27 +29,32 @@ async function revokeToken(jti, expiresAt) {
   if (!jti || !expiresAt || expiresAt <= Date.now()) return;
 
   await pruneExpiredTokens();
-  await pool.query(
-    `INSERT INTO revoked_tokens (jti, expires_at)
-     VALUES ($1, $2)
-     ON CONFLICT (jti) DO NOTHING`,
-    [jti, new Date(expiresAt)]
-  );
+
+  try {
+    // Equivalent to INSERT ... ON CONFLICT (jti) DO NOTHING.
+    await RevokedToken.findOrCreate({
+      where: { jti },
+      defaults: { expiresAt: new Date(expiresAt) },
+    });
+  } catch (error) {
+    // Concurrent revocation of the same token is harmless.
+    if (error.name !== "SequelizeUniqueConstraintError") throw error;
+  }
 }
 
 /** @param {string|undefined} jti */
 async function isTokenRevoked(jti) {
   if (!jti) return false;
 
-  const { rows } = await pool.query(
-    `SELECT 1
-     FROM revoked_tokens
-     WHERE jti = $1 AND expires_at > NOW()
-     LIMIT 1`,
-    [jti]
-  );
+  const match = await RevokedToken.findOne({
+    where: {
+      jti,
+      expiresAt: { [Op.gt]: new Date() },
+    },
+    attributes: ["jti"],
+  });
 
-  return rows.length > 0;
+  return Boolean(match);
 }
 
 module.exports = { revokeToken, isTokenRevoked };

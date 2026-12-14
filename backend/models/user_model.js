@@ -1,20 +1,15 @@
-const crypto = require("crypto");
-const fs = require("fs/promises");
-const path = require("path");
-
-const { pool } = require("../config/database");
+const { AuthUser, sequelize } = require("./index");
 const { hashPassword } = require("../utils/password");
 
 /**
- * PostgreSQL user repository.
+ * PostgreSQL user repository backed by Sequelize.
  *
  * The rest of the app only depends on the async functions exported below, so
- * the storage layer can be swapped again without touching controllers.
+ * controllers never build queries themselves. The previous raw-SQL version of
+ * this module has been replaced; the public API is unchanged.
  */
 
 const ROLES = new Set(["admin", "agent", "user"]);
-
-const SCHEMA_PATH = path.join(__dirname, "..", "db", "schema.sql");
 
 let initPromise = null;
 
@@ -28,22 +23,6 @@ function isUuid(value) {
   );
 }
 
-/** Map a snake_case row to the camelCase shape used by the app. */
-function mapRow(row) {
-  if (!row) return null;
-  return {
-    id: row.id,
-    username: row.username,
-    displayName: row.display_name,
-    role: row.role,
-    passwordHash: row.password_hash,
-    createdAt:
-      row.created_at instanceof Date
-        ? row.created_at.toISOString()
-        : row.created_at,
-  };
-}
-
 /** Strip secrets before a user record leaves the backend. */
 function toPublicUser(user) {
   if (!user) return null;
@@ -52,13 +31,32 @@ function toPublicUser(user) {
     username: user.username,
     displayName: user.displayName,
     role: user.role,
-    createdAt: user.createdAt,
+    createdAt:
+      user.createdAt instanceof Date
+        ? user.createdAt.toISOString()
+        : user.createdAt,
   };
 }
 
-async function migrate() {
-  const schema = await fs.readFile(SCHEMA_PATH, "utf8");
-  await pool.query(schema);
+/**
+ * The auth tables are created once with backend/db/schema.sql, not on every
+ * boot. Fail with an actionable message if a deployment skipped that step.
+ */
+async function verifySchema() {
+  const tables = await sequelize.getQueryInterface().showAllTables();
+  const names = tables.map((table) =>
+    typeof table === "string" ? table : table.tableName
+  );
+
+  if (!names.includes("users")) {
+    const error = new Error(
+      'Authentication schema is missing the "users" table. Apply ' +
+        "backend/db/schema.sql (psql -d synqweb -f backend/db/schema.sql) " +
+        "before starting the server."
+    );
+    error.code = "AUTH_SCHEMA_MISSING";
+    throw error;
+  }
 }
 
 async function seedAdmin() {
@@ -67,20 +65,31 @@ async function seedAdmin() {
   );
   const password = process.env.SEED_ADMIN_PASSWORD || "admin123";
 
+  const existing = await AuthUser.findOne({
+    where: { username },
+    attributes: ["id"],
+  });
+  if (existing) return;
+
   const passwordHash = await hashPassword(password);
 
-  await pool.query(
-    `INSERT INTO users (id, username, display_name, role, password_hash)
-     VALUES ($1, $2, $3, 'admin', $4)
-     ON CONFLICT (username) DO NOTHING`,
-    [crypto.randomUUID(), username, "Administrator", passwordHash]
-  );
+  try {
+    await AuthUser.create({
+      username,
+      displayName: "Administrator",
+      role: "admin",
+      passwordHash,
+    });
+  } catch (error) {
+    // Another process may have seeded the same account concurrently.
+    if (error.name !== "SequelizeUniqueConstraintError") throw error;
+  }
 }
 
-/** Create the schema and seed the admin. Await before listening. */
+/** Verify the schema and seed the admin. Await before listening. */
 function init() {
   if (!initPromise) {
-    initPromise = migrate()
+    initPromise = verifySchema()
       .then(seedAdmin)
       .catch((error) => {
         initPromise = null;
@@ -95,30 +104,14 @@ async function findByUsername(username) {
   const normalized = normalizeUsername(username);
   if (!normalized) return null;
 
-  const { rows } = await pool.query(
-    `SELECT id, username, display_name, role, password_hash, created_at
-     FROM users
-     WHERE username = $1
-     LIMIT 1`,
-    [normalized]
-  );
-
-  return mapRow(rows[0]);
+  return AuthUser.findOne({ where: { username: normalized } });
 }
 
 /** Returns the full record (including passwordHash) or null. */
 async function findById(id) {
   if (!isUuid(id)) return null;
 
-  const { rows } = await pool.query(
-    `SELECT id, username, display_name, role, password_hash, created_at
-     FROM users
-     WHERE id = $1
-     LIMIT 1`,
-    [id]
-  );
-
-  return mapRow(rows[0]);
+  return AuthUser.findByPk(id);
 }
 
 /**
@@ -138,27 +131,27 @@ async function createUser({ username, password, displayName, role = "user" }) {
   const hash = await hashPassword(password);
 
   try {
-    const { rows } = await pool.query(
-      `INSERT INTO users (id, username, display_name, role, password_hash)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, username, display_name, role, password_hash, created_at`,
-      [
-        crypto.randomUUID(),
-        normalized,
-        String(displayName ?? "").trim() || normalized,
-        safeRole,
-        hash,
-      ]
-    );
-
-    return mapRow(rows[0]);
+    return await AuthUser.create({
+      username: normalized,
+      displayName: String(displayName ?? "").trim() || normalized,
+      role: safeRole,
+      passwordHash: hash,
+    });
   } catch (error) {
-    // 23505 = unique_violation
-    if (error.code === "23505") {
+    if (error.name === "SequelizeUniqueConstraintError") {
       const conflict = new Error("Username is already taken");
       conflict.status = 409;
       throw conflict;
     }
+
+    if (error.name === "SequelizeValidationError") {
+      const invalid = new Error(
+        error.errors?.[0]?.message || "Invalid user data"
+      );
+      invalid.status = 400;
+      throw invalid;
+    }
+
     throw error;
   }
 }

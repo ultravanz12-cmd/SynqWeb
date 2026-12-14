@@ -13,7 +13,7 @@ const path = require("path");
 
 require("dotenv").config({ path: path.join(__dirname, "..", ".env"), quiet: true });
 
-const { pool } = require("../config/database");
+const { pool, closeDatabase } = require("../config/database");
 
 const SEED_PATH = path.join(__dirname, "..", "db", "seed.sql");
 
@@ -82,4 +82,4 @@ main()
     console.error("Seeding failed:", error.message);
     process.exitCode = 1;
   })
-  .finally(() => pool.end());
+  .finally(() => closeDatabase());
