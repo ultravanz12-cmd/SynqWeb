@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lead Engine - Dev Portal</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script>tailwind.config = { theme: { extend: { boxShadow: { card: '0 1px 3px rgba(15,23,42,.08)', 'card-hover': '0 8px 20px rgba(15,23,42,.10)' } } } };</script>
+</head>
+
+<body class="bg-slate-50 text-slate-900 font-sans antialiased text-sm lg:flex min-h-screen">
+    <aside
+        class="lg:w-64 lg:h-screen lg:sticky top-0 bg-[#0f172a] text-slate-300 flex flex-col border-r border-slate-800/80 shrink-0">
+        <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-800/80">
+            <div
+                class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white">
+                <i data-lucide="box" class="w-4 h-4"></i></div>
+            <div>
+                <div class="text-white font-semibold text-base leading-none">Lead Engine</div>
+                <div class="text-[10px] font-mono font-semibold tracking-widest text-slate-400 mt-1">DEV PORTAL</div>
+            </div>
+        </div>
+        <nav id="nav" class="p-3 space-y-1 mt-2"></nav>
+        <div class="mt-auto p-3 border-t border-slate-800/80 bg-slate-950/30">
+            <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center gap-2.5">
+                <div
+                    class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-semibold text-blue-400">
+                    AR</div>
+                <div class="flex-1">
+                    <p class="font-medium text-white">Alex Rivera</p>
+                    <p class="text-[11px] text-slate-400">Backend Dev</p>
+                </div>
+                <form action="/logout" method="post"><button title="Log out"
+                        class="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800"><i
+                            data-lucide="log-out" class="w-4 h-4"></i></button></form>
+            </div>
+        </div>
+    </aside>
+    <div class="flex-1 min-w-0">
+        <header
+            class="sticky top-0 z-20 min-h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <h1 id="page-title" class="text-xl font-bold tracking-tight"></h1>
+                <span
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/70"><span
+                        class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Live Queue</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="relative"><i data-lucide="search"
+                        class="w-4 h-4 text-slate-400 absolute left-3 top-2"></i><input id="search" type="search"
+                        placeholder="Search this page..." aria-label="Search this page"
+                        class="w-64 max-w-full pl-9 pr-3 py-1.5 bg-slate-100/80 rounded-lg border border-slate-200/80 focus:bg-white focus:border-blue-500 outline-none">
+                </div>
+                <span id="status"
+                    class="px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/80"></span>
+            </div>
+        </header>
+        <main id="view" class="p-4 lg:p-8 max-w-[1440px] mx-auto space-y-6"></main>
+    </div>
+    <script>
+        // Sample data only; resets on refresh.
+        const ME = 'Alex Rivera';
+        const tickets = [
+            [1042, 'Login Error on Checkout', 'user@email.com', 'Auth', 'Critical', ME, 'In Progress', '24m left'],
+            [1041, 'DB Timeout on API /checkout-v2', 'dev@example.com', 'Backend', 'High', ME, 'In Progress', '1h 15m left'],
+            [1039, 'CSS Broken on Mobile Checkout', 'buyer@gmail.com', 'Frontend', 'Medium', ME, 'Awaiting Review', '3h 40m left'],
+            [1035, 'Stripe Webhook Verification Failing', 'billing-bot@app.com', 'Billing', 'High', 'Maya Lin', 'In Progress', '1h 48m left'],
+            [1033, 'Analytics dashboard not loading charts', 'manager@corp.com', 'Frontend', 'Low', 'Jordan K.', 'In Progress', '2h 10m left'],
+            [1031, 'Memory spike on background workers', 'ops@firm.com', 'Infrastructure', 'High', 'Sarah Chen', 'In Progress', '2h 35m'],
+            [1029, 'OAuth session timeout error', 'auth-user@biz.com', 'Auth', 'Medium', ME, 'Pending User', 'Paused']
+        ].map(([id, title, email, cat, pri, who, status, sla]) => ({ id: 'TCK-' + id, title, email, cat, pri, who, status, sla, pr: '', note: '' }));
+        const resolved = [
+            ['TCK-1021', 'Database Deadlocks on Batch Order Creation', 'Backend', 'High', 'May 28', 'Met (2.5h)', true, 'Refactored transaction locking and added partial indexes.'],
+            ['TCK-0988', 'OAuth2 Token Expiry & Silent Refresh', 'Auth', 'Medium', 'May 14', 'Met (3.1h)', true, 'Secure token rotation with a Redis-backed store.'],
+            ['TCK-0962', 'Stripe Webhook Verification Fix', 'Billing', 'High', 'May 10', 'Met (1.2h)', false, 'Fixed signature check after key rotation.'],
+            ['TCK-0955', 'User Profile Photo Upload Error', 'Frontend', 'Medium', 'May 6', 'Met (1.9h)', false, 'Fixed upload size validation.'],
+            ['TCK-0934', 'Slow query on order history fetch', 'Database', 'Low', 'Apr 29', 'Met (3.8h)', false, 'Added a composite index.']
+        ].map(([id, title, cat, pri, date, sla, shown, fix]) => ({ id, title, cat, pri, date, sla, shown, fix }));
+        const profile = { duty: 'Available', cap: 5, focus: 'Backend / API Engineering', skills: 'Node.js, TypeScript, Express, PostgreSQL, Redis, Docker, JWT, Stripe API', hours: 'Mon - Fri, 9:00 AM - 5:30 PM' };
+        let tab = 0, picked = null, total = 38, shownCount = 12;
+
+        const $ = s => document.querySelector(s);
+        const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+        const colors = { Critical: 'bg-rose-50 text-rose-700', High: 'bg-orange-50 text-orange-700', Medium: 'bg-amber-50 text-amber-700', Low: 'bg-slate-100 text-slate-600' };
+        const tag = (t, c = 'bg-blue-50 text-blue-700') => `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border border-current/10 whitespace-nowrap ${c}"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>${esc(t)}</span>`;
+        const card = (title, body) => `<section class="bg-white border border-slate-200/90 rounded-xl shadow-card p-5 overflow-x-auto"><h2 class="text-base font-bold mb-4">${title}</h2>${body}</section>`;
+        const kpiIcons = ['inbox', 'flame', 'clock', 'check-circle-2'];
+        const kpis = list => `<div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">${list.map(([l, v, n, c = 'text-blue-600'], i) => { const k = c.split('-')[1]; return `<div class="bg-white rounded-xl p-5 border border-slate-200/90 shadow-card hover:shadow-card-hover transition-all relative overflow-hidden"><div class="absolute top-0 left-0 w-1 h-full bg-${k === 'slate' ? 'blue' : k}-600"></div><div class="flex items-center justify-between"><span class="font-medium text-slate-600">${l}</span><div class="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center ${c}"><i data-lucide="${kpiIcons[i]}" class="w-4 h-4"></i></div></div><div class="mt-3 text-3xl font-bold tracking-tight font-mono ${c}">${esc(v)}</div><p class="mt-1.5 text-xs text-slate-500">${n}</p></div>`; }).join('')}</div>`;
+        const btn = (label, attr, on) => `<button ${attr} class="px-3 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-all ${on ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${label}</button>`;
+        const tabs = list => `<div class="flex flex-wrap gap-2 mb-3">${list.map((l, i) => btn(l, `data-tab="${i}"`, i === tab)).join('')}</div>`;
+        const table = (heads, rows) => `<table class="w-full text-left text-xs"><thead><tr class="border-b border-slate-200/80 bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500">${heads.map(h => `<th class="py-3 px-3">${h}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-100">${rows.map(r => `<tr data-row class="hover:bg-slate-50/90">${r.map(c => `<td class="py-3.5 px-3">${c}</td>`).join('')}</tr>`).join('') || `<tr><td class="p-4 text-slate-500" colspan="${heads.length}">No tickets here.</td></tr>`}</tbody></table>`;
+        const split = (a, b) => `<div class="grid xl:grid-cols-3 gap-4 items-start"><div class="xl:col-span-2 min-w-0">${a}</div><div class="space-y-4">${b}</div></div>`;
+        const title = t => `<b>${t.title}</b><div class="text-slate-500">${t.email}</div>`;
+        const mine = () => tickets.filter(t => t.who === ME && t.status !== 'Pending User');
+
+        function workspace() {
+            const t = mine().find(x => x.id === picked) || mine()[0];
+            if (!t) return card('Active Ticket Workspace', 'Queue is clear.');
+            return card(`Active Ticket Workspace • ${t.id}`, `<div class="space-y-2">${tag(t.status)} ${tag(t.pri, colors[t.pri])}<p class="font-bold">${t.title}</p>
+   <div class="p-3 rounded-lg bg-amber-50 text-xs"><b>Lead Tech (Jay Cee)</b><p>Check auth token expiration on the payment gateway webhook.</p></div>
+   <input id="note" maxlength="200" placeholder="Update progress note" value="${esc(t.note)}" class="w-full border rounded-lg p-2">
+   <input id="pr" maxlength="200" placeholder="Pull request link" value="${esc(t.pr)}" class="w-full border rounded-lg p-2">
+   <div class="flex flex-wrap gap-2">${btn('Mark Resolved & Add to Portfolio', `data-resolve="${t.id}"`, true)}${btn('Flag Blocker / Need Lead', `data-block="${t.id}"`)}${btn('Save Note', `data-save="${t.id}"`)}</div></div>`);
+        }
+
+        const pages = {
+            dashboard: ['Dashboard', 'layout-grid', () => {
+                const list = mine().filter(t => tab === 0 || t.status === ['', 'In Progress', 'Awaiting Review'][tab]);
+                return kpis([['Active Assigned', mine().length, 'Assigned to me'], ['Critical Issues', mine().filter(t => t.pri === 'Critical').length, 'Needs immediate fix', 'text-rose-700'], ['Due Soon', mine().some(t => t.id === 'TCK-1042') ? 1 : 0, 'SLA &lt; 2 hours', 'text-amber-700'], ['Portfolio Items', shownCount, 'Verified completed jobs', 'text-emerald-700']]) +
+                    split(card('Recent Assigned & Active Tickets', tabs(['All Active', 'In Progress', 'Awaiting Review']) + table(['Ticket', 'Issue & Reporter', 'Category', 'Priority', 'Status', 'SLA', ''], list.map(t => [t.id, title(t), t.cat, tag(t.pri, colors[t.pri]), tag(t.status), t.sla, btn('Open', `data-open="${t.id}"`)]))),
+                        card('Portfolio & Work Showcase', `<p><b>${shownCount}</b> finished jobs verified</p>${resolved.filter(r => r.shown).slice(0, 2).map(r => `<div data-row class="py-2 border-b"><b>${r.id}</b> ${r.title}</div>`).join('')}<a href="#portfolio" class="text-blue-600">View Full Portfolio →</a>`) +
+                        card('Quick Developer Stats', `<p>Avg. turnaround: <b>2.1 hours</b></p><p>Duty status: <b>${profile.duty}</b></p><p>1 unread note from Jay Cee (Lead Tech)</p>`))
+            }],
+            queue: ['My Queue', 'users', () => {
+                const list = mine().filter(t => tab === 0 || t.status === ['', 'In Progress', 'Blocked', 'Awaiting Review'][tab]);
+                return kpis([['Total Assigned', mine().length, 'In my active queue'], ['Highest Urgency', mine().filter(t => t.pri === 'Critical').length, 'Critical SLA priority', 'text-rose-700'], ['Time Remaining', mine()[0]?.sla.replace(' left', '') || '—', 'Shortest SLA countdown', 'text-amber-600'], ['Ready to Close', mine().filter(t => t.status === 'Awaiting Review').length, 'Awaiting review', 'text-emerald-700']]) +
+                    split(card('Active Assignments', tabs(['All Tickets', 'In Progress', 'Blocked', 'Awaiting Review']) + table(['Ticket', 'Subject & Reporter', 'Priority', 'Status', 'SLA', ''], list.map(t => [t.id, title(t), tag(t.pri, colors[t.pri]), `<select data-status="${t.id}" class="border rounded p-1">${['In Progress', 'Blocked', 'Awaiting Review'].map(s => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select>`, t.sla, btn('Open Workspace', `data-open="${t.id}"`)]))), workspace())
+            }],
+            assigned: ['All Assigned', 'ticket', () => {
+                const list = tickets.filter([() => true, t => t.who === ME, t => ['High', 'Critical'].includes(t.pri), t => t.status === 'Awaiting Review', t => t.status === 'Blocked'][tab]);
+                return kpis([['Total Assigned to Me', mine().length, 'Active in my queue'], ['Team Assigned', 26, 'Across all developers', 'text-indigo-600'], ['At Risk / Overdue', 4, 'Approaching SLA breach', 'text-amber-600'], ['Closed (Week)', 34, 'Completed by team', 'text-emerald-600']]) +
+                    card('All Assigned Tickets', tabs(['All Team Assigned', 'Assigned to Me', 'High / Critical', 'Pending Review', 'Stuck / Blocked']) + btn('Export List', 'data-export="list"') + table(['Ticket', 'Subject & Requester', 'Category', 'Priority', 'Assignee', 'Status', 'SLA', ''], list.map(t => [t.id, title(t), t.cat, tag(t.pri, colors[t.pri]), t.who, tag(t.status), t.sla, mine().includes(t) ? btn('View Workspace', `data-open="${t.id}"`) : '—'])))
+            }],
+            history: ['Resolved History', 'check-circle-2', () => {
+                const list = resolved.filter(r => tab === 0 || r.shown === (tab === 1));
+                const r = resolved.find(x => x.id === picked) || resolved[0];
+                return kpis([['My Resolved Tickets', total, 'Lifetime resolved by me', 'text-emerald-600'], ['SLA Target Met', '96.4%', 'On-time resolution rate'], ['Added to Portfolio', `${shownCount} / ${total}`, 'Curated showcase items', 'text-violet-600'], ['Avg. Resolve Time', '2.1h', 'Average speed', 'text-teal-600']]) +
+                    split(card('Resolved Tickets Archive', tabs(['All Resolved', 'Showcased', 'Not Showcased']) + table(['Ticket', 'Issue', 'Category', 'Priority', 'Resolved', 'SLA', 'Portfolio', ''], list.map(x => [x.id, x.title, x.cat, tag(x.pri, colors[x.pri]), x.date, x.sla, x.shown ? tag('Showcased', 'bg-emerald-50 text-emerald-700') : btn('+ Add to Portfolio', `data-add="${x.id}"`), btn('View Solution', `data-pick="${x.id}"`)]))),
+                        card(`Solution Overview • ${r.id}`, `<p class="font-bold">${r.title}</p><p class="text-xs text-slate-500">Resolved ${r.date} • ${r.sla}</p><p class="mt-3"><b>Summary of Fix</b></p><p>${esc(r.fix)}</p>${r.pr ? `<p class="break-all">PR: ${esc(r.pr)}</p>` : ''}`))
+            }],
+            portfolio: ['Portfolio', 'briefcase', () => kpis([['Showcase Items', shownCount, 'Verified resolved tickets'], ['Total Resolved', total, 'Lifetime closed issues', 'text-emerald-600'], ['Key Core Stacks', 'Node.js • PostgreSQL • Redis', 'Primary technical focus', 'text-slate-900 !text-base'], ['Average SLA Rate', '96.4%', 'On-time resolution', 'text-teal-600']]) +
+                split(card('Portfolio Showcase & Finished Jobs', `<a href="#history" class="text-blue-600 font-semibold">+ Add Completed Job</a>${resolved.filter(r => r.shown).map(r => `<article data-row class="border rounded-lg p-3 mt-3"><b>${r.id} • ${r.title}</b><div class="my-1">${tag(r.cat)} ${tag(r.pri, colors[r.pri])}</div><p>${esc(r.fix)}</p><p class="text-xs text-slate-500">Resolved ${r.date}</p></article>`).join('')}`),
+                    card('Portfolio Insights', `<p>${shownCount}/${total} tickets showcased</p><p>Most used: Node.js (58%)</p><p class="mb-3">Verified SLA: <b>96.4%</b></p>${btn('Download Portfolio Report', 'data-export="report"', true)}`))],
+            profile: ['Profile & Availability', 'user-cog', () => {
+                const f = 'block w-full border rounded-lg p-2 mt-1';
+                return kpis([['Work Status', profile.duty, 'Current duty status', 'text-emerald-600'], ['Max Capacity', `${mine().length} / ${profile.cap} Active`, 'Ticket slots'], ['Primary Domain', 'Backend Engine', 'Node.js • Postgres • Auth', 'text-violet-600'], ['On-Time SLA', '96.4%', `${total} total resolutions`, 'text-teal-600']]) +
+                    split(card('Profile & Work Preferences', `<p class="mb-3"><b>Alex Rivera</b> • Backend Developer (Senior) • alex.r@leadtech.com</p><form id="profile" class="space-y-3">
+     <label class="block">Duty Status<select name="duty" class="${f}">${['Available', 'Busy / Focused', 'Out of Office'].map(s => `<option ${s === profile.duty ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+     <label class="block">Ticket Cap<input name="cap" type="number" min="1" max="10" value="${profile.cap}" class="${f}"></label>
+     <label class="block">Working Hours<input name="hours" value="${esc(profile.hours)}" class="${f}"></label>
+     <label class="block">Primary Focus<input name="focus" value="${esc(profile.focus)}" class="${f}"></label>
+     <label class="block">Stack Tags (comma separated)<input name="skills" value="${esc(profile.skills)}" class="${f}"></label>
+     ${btn('Save Changes', 'type="submit"', true)}</form>`),
+                        card('Availability Schedule', `<div class="grid grid-cols-7 gap-1 text-center text-xs">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => `<div class="rounded p-1 ${i < 5 ? 'bg-blue-50' : 'bg-slate-100'}">${d}<br>${i < 5 ? '9-5:30' : 'Off'}</div>`).join('')}</div><p class="mt-3">Reporting Lead: <b>Jay Cee</b></p><p>SLA target: 2h critical / 4h high</p>`))
+            }]
+        };
+
+        const key = () => pages[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard';
+        const filterRows = () => document.querySelectorAll('[data-row]').forEach(r => r.hidden = !r.textContent.toLowerCase().includes($('#search').value.toLowerCase()));
+        function render() {
+            $('#nav').innerHTML = '<div class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Workspace</div>' + Object.entries(pages).map(([k, [n, icon]]) => `${k === 'history' ? '<div class="pt-4 pb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">My Work</div>' : ''}<a href="#${k}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${k === key() ? 'bg-slate-800/90 text-white ring-1 ring-white/10' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'}"><i data-lucide="${icon}" class="w-4 h-4 ${k === key() ? 'text-blue-400' : ''}"></i>${n}</a>`).join('');
+            $('#page-title').textContent = pages[key()][0];
+            $('#status').textContent = 'Status: ' + profile.duty;
+            $('#view').innerHTML = pages[key()][2]();
+            filterRows();
+            lucide.createIcons();
+        }
+        function download(name, text) {
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text])); a.download = name; a.click();
+        }
+        addEventListener('hashchange', () => { tab = 0; $('#search').value = ''; render(); });
+        $('#search').addEventListener('input', filterRows);
+        $('#view').addEventListener('change', e => { const id = e.target.dataset.status; if (id) { tickets.find(t => t.id === id).status = e.target.value; render(); } });
+        $('#view').addEventListener('click', e => {
+            const b = e.target.closest('button'); if (!b) return;
+            const d = b.dataset, id = d.save || d.block || d.resolve, t = tickets.find(x => x.id === id);
+            if (d.tab) tab = +d.tab;
+            if (d.pick) picked = d.pick;
+            if (d.open) { picked = d.open; if (key() !== 'queue') return void (location.hash = 'queue'); }
+            if (t) { t.note = $('#note').value; t.pr = $('#pr').value; }
+            if (d.block) t.status = 'Blocked';
+            if (d.resolve) {
+                resolved.unshift({ id: t.id, title: t.title, cat: t.cat, pri: t.pri, date: 'Today', sla: 'Met', shown: true, fix: t.note || 'Resolved.', pr: t.pr });
+                tickets.splice(tickets.indexOf(t), 1); total++; shownCount++; picked = null;
+            }
+            if (d.add) { resolved.find(r => r.id === d.add).shown = true; shownCount++; }
+            if (d.export === 'list') download('tickets.csv', tickets.map(x => [x.id, x.title, x.cat, x.pri, x.who, x.status].map(v => `"${v}"`).join(',')).join('\n'));
+            if (d.export === 'report') download('portfolio.md', '# Alex Rivera: Portfolio\n\n' + resolved.filter(r => r.shown).map(r => `## ${r.id} ${r.title}\n${r.fix}\n`).join('\n'));
+            if (!b.form) render();
+        });
+        $('#view').addEventListener('submit', e => { e.preventDefault(); Object.assign(profile, Object.fromEntries(new FormData(e.target))); render(); });
+        render();
+    </script>
+</body>
+
+</html>
