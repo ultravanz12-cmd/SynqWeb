@@ -19,7 +19,7 @@
             specialty: 'Engineering Lead',
             avatarClass: 'avatar--lead',
             initials: 'LE',
-            redirectUrl: 'leadteach/dashboard.html'
+            redirectUrl: 'leadtech/dashboard.html'
         },
         {
             id: 'acct-admin',
@@ -32,7 +32,7 @@
             specialty: 'Engineering Lead',
             avatarClass: 'avatar--lead',
             initials: 'JC',
-            redirectUrl: 'leadteach/dashboard.html'
+            redirectUrl: 'leadtech/dashboard.html'
         },
         {
             id: 'acct-dev',
@@ -947,7 +947,7 @@
             specialty: isLead ? 'Engineering Lead' : specialty,
             avatarClass: isLead ? 'avatar--lead' : 'avatar--teal',
             initials: initials,
-            redirectUrl: isLead ? 'leadteach/dashboard.html' : 'dev/dev-dashboard.html'
+            redirectUrl: isLead ? 'leadtech/dashboard.html' : 'dev/dev-dashboard.html'
         };
 
         state.accounts.push(newAccount);

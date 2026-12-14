@@ -110,7 +110,7 @@
 
         const session = Store.getSession();
         if (session && session.role === 'leadtech') {
-            window.location.replace('../leadteach/dashboard.html');
+            window.location.replace('../leadtech/dashboard.html');
             return;
         }
 
@@ -2288,7 +2288,7 @@
                     avatarClass: 'avatar--lead',
                     signedInAt: new Date().toISOString()
                 });
-                window.location.href = '../leadteach/dashboard.html';
+                window.location.href = '../leadtech/dashboard.html';
             });
         }
 

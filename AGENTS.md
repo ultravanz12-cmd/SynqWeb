@@ -48,7 +48,7 @@ These rules govern the entire Ticketing System workspace. Every file and modific
 
 ## 5. Mandatory Analysis, Bug-Check & Verification Gate
 Every code change MUST pass this 5-point audit before completion:
-1. **Cross-File Reference Audit**: Verify every `<link href>`, `<script src>`, `<img src>`, `<a href>`, and JS redirect resolves accurately from both root (`/`) and nested subdirectories (`/leadteach/`, `/dev/`).
+1. **Cross-File Reference Audit**: Verify every `<link href>`, `<script src>`, `<img src>`, `<a href>`, and JS redirect resolves accurately from both root (`/`) and nested subdirectories (`/leadtech/`, `/dev/`).
 2. **DOM Contract Audit**: Verify every `getElementById`, `querySelector`, `data-module`, and `aria-controls` selector in JS matches an exact element in the corresponding HTML file.
 3. **Syntax & Static Verification**: Run syntax checks (`node --check`) on every `.js` file and verify HTML/CSS structural integrity (no unclosed tags, duplicate IDs, or broken CSS rules).
 4. **Functional & Edge-Case Testing**: Exercise every interactive path — empty/invalid/valid login, account creation, duplicate account prevention, role-based routing, switching across all Lead Tech and Dev Portal modules, ticket assignment/status updates, search/filtering, modals, CSV/report exports, and mobile drawer responsiveness.
