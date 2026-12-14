@@ -6,13 +6,13 @@
       "name": "Checkout Auth & SSO Hardening",
       "clientName": "FinPay Core",
       "leadName": "Alex Rivera",
-      "status": "active",
+      "status": "completed",
       "priority": "critical",
-      "progressPct": 72,
+      "progressPct": 100,
       "dueDate": "2026-12-22",
       "description": "Resolve checkout token refresh race conditions and enforce strict CSRF/session rotation.",
       "createdAt": "2026-12-14T05:42:06.546Z",
-      "updatedAt": "2026-12-14T05:42:06.546Z"
+      "updatedAt": "2026-12-14T06:47:39.062Z"
     },
     {
       "id": "prj-synq-02",
@@ -20,13 +20,13 @@
       "name": "Mobile Responsive Portal Redesign",
       "clientName": "SynqWeb Internal",
       "leadName": "Maya Lin",
-      "status": "in_review",
+      "status": "completed",
       "priority": "high",
-      "progressPct": 90,
+      "progressPct": 100,
       "dueDate": "2026-12-18",
       "description": "Upgrade dashboard tables, drawers, and WCAG AA contrast across mobile viewports.",
       "createdAt": "2026-12-14T05:42:06.546Z",
-      "updatedAt": "2026-12-14T05:42:06.546Z"
+      "updatedAt": "2026-12-14T06:47:43.012Z"
     },
     {
       "id": "prj-synq-03",
@@ -67,18 +67,22 @@
       "status": "verified",
       "publishedAt": "2026-12-14T05:42:06.546Z",
       "createdAt": "2026-12-14T05:42:06.546Z"
-    },
-    {
-      "id": "prt-synq-03",
-      "projectId": "prj-synq-01",
-      "title": "Scrypt Credential Hashing & Stateless Health Probes",
-      "category": "Security",
-      "ownerName": "Alex Rivera",
-      "ticketRef": "TCK-1012",
-      "impactSummary": "Non-blocking async scrypt auth with graceful SIGTERM load-balancer drain.",
-      "status": "verified",
-      "publishedAt": "2026-12-14T05:42:06.546Z",
-      "createdAt": "2026-12-14T05:42:06.546Z"
     }
-  ]
+  ],
+  "teamProfiles": [
+    {
+      "userId": "usr-dev-alex",
+      "capacity": 5,
+      "availability": "available",
+      "availabilityNote": "",
+      "activeTickets": 0,
+      "criticalTickets": 0,
+      "slaOnTimePct": null,
+      "addedBy": "",
+      "joinedAt": "2026-12-14T07:23:38.051Z",
+      "updatedAt": "2026-12-14T07:23:38.051Z"
+    }
+  ],
+  "specialtyRequests": [],
+  "teamSeeded": true
 }
