@@ -94,29 +94,16 @@
         const notificationsBtn = document.getElementById('notifications-btn');
         const notificationsPopover = document.getElementById('notifications-popover');
         const notifyDot = document.getElementById('notify-dot');
-        const queueTabs = Array.from(document.querySelectorAll('#view-dashboard .pill-tab[data-queue-filter]'));
-        const queueBody = document.getElementById('dashboard-queue-body');
-        const ticketModal = document.getElementById('ticket-modal');
-        const ticketModalClose = document.getElementById('ticket-modal-close');
-        const ticketModalCancel = document.getElementById('ticket-modal-cancel');
-        const ticketAssignForm = document.getElementById('ticket-assign-form');
-        const ticketAssigneeSelect = document.getElementById('ticket-assignee-select');
-        const addDevBtn = document.getElementById('add-dev-btn');
-        const addDevModal = document.getElementById('add-dev-modal');
-        const addDevModalClose = document.getElementById('add-dev-modal-close');
-        const addDevModalCancel = document.getElementById('add-dev-modal-cancel');
-        const addDevForm = document.getElementById('add-dev-form');
-        const newDevNameInput = document.getElementById('new-dev-name');
-        const newDevSpecialtySelect = document.getElementById('new-dev-specialty');
-        const newDevError = document.getElementById('new-dev-error');
-        const devCapacityList = document.getElementById('dev-capacity-list');
-        let activeTicketRow = null;
-        let activeQueueFilter = 'all';
+        const firstQueueTab = document.querySelector('#view-dashboard .pill-tab[data-queue-filter]');
 
-        // Enforce role-based routing when an active dev session visits the Lead Tech portal
+        // Each account type has its own portal; send Developers and End Users there
         const session = getActiveSession();
         if (session && session.role === 'dev') {
             window.location.replace('../dev/dev-dashboard.html');
+            return;
+        }
+        if (session && session.role === 'enduser') {
+            window.location.replace('../enduser/portal.html');
             return;
         }
 
@@ -264,12 +251,6 @@
                         notificationsBtn.setAttribute('aria-expanded', 'false');
                     }
                 }
-                if (ticketModal && !ticketModal.hidden) {
-                    closeTicketModal();
-                }
-                if (addDevModal && !addDevModal.hidden) {
-                    closeAddDevModal();
-                }
                 if (accountModal && !accountModal.hidden) {
                     closeAccountModal();
                 }
@@ -303,63 +284,10 @@
             topbarLogoutBtn.addEventListener('click', performLogout);
         }
 
-        function applyDashboardQueueFilters() {
-            if (!queueBody) {
-                return;
-            }
-            const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
-            const rows = Array.from(queueBody.querySelectorAll('tr[data-ticket-id]'));
-            let visibleCount = 0;
-
-            rows.forEach(function (row) {
-                const tags = (row.dataset.queueTags || '').split(/\s+/);
-                const matchesFilter = activeQueueFilter === 'all' || tags.indexOf(activeQueueFilter) !== -1;
-                const rowText = row.textContent ? row.textContent.toLowerCase() : '';
-                const matchesSearch = !query || rowText.indexOf(query) !== -1;
-                const show = matchesFilter && matchesSearch;
-                row.hidden = !show;
-                if (show) {
-                    visibleCount += 1;
-                }
-            });
-
-            let emptyRow = queueBody.querySelector('.empty-state-row');
-            if (visibleCount === 0) {
-                if (!emptyRow) {
-                    emptyRow = document.createElement('tr');
-                    emptyRow.className = 'empty-state-row';
-                    const cell = document.createElement('td');
-                    cell.colSpan = 7;
-                    cell.textContent = 'No matching tickets in this queue.';
-                    emptyRow.appendChild(cell);
-                    queueBody.appendChild(emptyRow);
-                }
-                emptyRow.hidden = false;
-            } else if (emptyRow) {
-                emptyRow.hidden = true;
-            }
-        }
-
-        queueTabs.forEach(function (tab) {
-            tab.addEventListener('click', function () {
-                activeQueueFilter = tab.dataset.queueFilter || 'all';
-                queueTabs.forEach(function (item) {
-                    const isSelected = item === tab;
-                    item.classList.toggle('is-active', isSelected);
-                    item.setAttribute('aria-selected', String(isSelected));
-                });
-                applyDashboardQueueFilters();
-            });
-        });
-
-        if (searchInput) {
-            searchInput.addEventListener('input', applyDashboardQueueFilters);
-        }
-
-        if (filterViewBtn && queueTabs.length) {
+        if (filterViewBtn && firstQueueTab) {
             filterViewBtn.addEventListener('click', function () {
                 activateModule('dashboard', true);
-                queueTabs[0].focus();
+                firstQueueTab.focus();
             });
         }
 
@@ -379,197 +307,6 @@
                     notificationsPopover.hidden = true;
                     notificationsBtn.setAttribute('aria-expanded', 'false');
                 }
-            });
-        }
-
-        function openTicketModal(row, focusAssignee) {
-            if (!ticketModal || !row) {
-                return;
-            }
-            activeTicketRow = row;
-            const modalId = document.getElementById('ticket-modal-id');
-            const modalTitle = document.getElementById('ticket-modal-title');
-            const modalReq = document.getElementById('ticket-modal-requester');
-            const modalCat = document.getElementById('ticket-modal-category');
-            const modalPrio = document.getElementById('ticket-modal-priority');
-            const modalSla = document.getElementById('ticket-modal-sla');
-
-            if (modalId) modalId.textContent = row.dataset.ticketId || '';
-            if (modalTitle) modalTitle.textContent = row.dataset.ticketTitle || 'Ticket Details';
-            if (modalReq) modalReq.textContent = row.dataset.ticketRequester || '-';
-            if (modalCat) modalCat.textContent = row.dataset.ticketCategory || '-';
-            if (modalPrio) modalPrio.textContent = row.dataset.ticketPriority || '-';
-            if (modalSla) modalSla.textContent = row.dataset.ticketSla || '-';
-            if (ticketAssigneeSelect) {
-                ticketAssigneeSelect.value = row.dataset.ticketAssignee || 'Unassigned';
-            }
-
-            ticketModal.hidden = false;
-            if (focusAssignee && ticketAssigneeSelect) {
-                ticketAssigneeSelect.focus();
-            } else if (ticketModalClose) {
-                ticketModalClose.focus();
-            }
-        }
-
-        function closeTicketModal() {
-            if (ticketModal) {
-                ticketModal.hidden = true;
-            }
-            activeTicketRow = null;
-        }
-
-        if (queueBody) {
-            queueBody.addEventListener('click', function (event) {
-                const viewBtn = event.target.closest('.js-view-ticket');
-                const assignBtn = event.target.closest('.js-assign-ticket');
-                if (viewBtn) {
-                    openTicketModal(viewBtn.closest('tr[data-ticket-id]'), false);
-                } else if (assignBtn) {
-                    openTicketModal(assignBtn.closest('tr[data-ticket-id]'), true);
-                }
-            });
-        }
-
-        if (ticketModalClose) ticketModalClose.addEventListener('click', closeTicketModal);
-        if (ticketModalCancel) ticketModalCancel.addEventListener('click', closeTicketModal);
-        if (ticketModal) {
-            ticketModal.addEventListener('click', function (event) {
-                if (event.target === ticketModal) {
-                    closeTicketModal();
-                }
-            });
-        }
-
-        if (ticketAssignForm) {
-            ticketAssignForm.addEventListener('submit', function (event) {
-                event.preventDefault();
-                if (!activeTicketRow || !ticketAssigneeSelect) {
-                    closeTicketModal();
-                    return;
-                }
-                const assignee = ticketAssigneeSelect.value;
-                activeTicketRow.dataset.ticketAssignee = assignee;
-                const assignBtn = activeTicketRow.querySelector('.js-assign-ticket');
-                if (assignBtn) {
-                    assignBtn.textContent = assignee;
-                    assignBtn.classList.toggle('chip-btn--assigned', assignee !== 'Unassigned');
-                }
-                closeTicketModal();
-            });
-        }
-
-        function openAddDevModal() {
-            if (!addDevModal) {
-                return;
-            }
-            if (newDevError) {
-                newDevError.hidden = true;
-                newDevError.textContent = '';
-            }
-            if (newDevNameInput) {
-                newDevNameInput.value = '';
-                newDevNameInput.setAttribute('aria-invalid', 'false');
-            }
-            addDevModal.hidden = false;
-            if (newDevNameInput) {
-                newDevNameInput.focus();
-            }
-        }
-
-        function closeAddDevModal() {
-            if (addDevModal) {
-                addDevModal.hidden = true;
-            }
-        }
-
-        if (addDevBtn) addDevBtn.addEventListener('click', openAddDevModal);
-        if (addDevModalClose) addDevModalClose.addEventListener('click', closeAddDevModal);
-        if (addDevModalCancel) addDevModalCancel.addEventListener('click', closeAddDevModal);
-        if (addDevModal) {
-            addDevModal.addEventListener('click', function (event) {
-                if (event.target === addDevModal) {
-                    closeAddDevModal();
-                }
-            });
-        }
-
-        if (addDevForm) {
-            addDevForm.addEventListener('submit', function (event) {
-                event.preventDefault();
-                const name = newDevNameInput ? newDevNameInput.value.trim() : '';
-                const specialty = newDevSpecialtySelect ? newDevSpecialtySelect.value : 'Fullstack';
-                if (!name) {
-                    if (newDevError) {
-                        newDevError.textContent = 'Please enter a developer name.';
-                        newDevError.hidden = false;
-                    }
-                    if (newDevNameInput) {
-                        newDevNameInput.setAttribute('aria-invalid', 'true');
-                        newDevNameInput.focus();
-                    }
-                    return;
-                }
-
-                if (devCapacityList) {
-                    const initials = name
-                        .split(/\s+/)
-                        .slice(0, 2)
-                        .map(function (part) { return part.charAt(0).toUpperCase(); })
-                        .join('');
-
-                    const li = document.createElement('li');
-                    li.className = 'capacity-item';
-
-                    const userDiv = document.createElement('div');
-                    userDiv.className = 'capacity-item__user';
-                    const avatar = document.createElement('span');
-                    avatar.className = 'avatar avatar--blue';
-                    avatar.setAttribute('aria-hidden', 'true');
-                    avatar.textContent = initials || 'DV';
-                    const metaDiv = document.createElement('div');
-                    const nameDiv = document.createElement('div');
-                    nameDiv.className = 'cell-primary';
-                    nameDiv.textContent = name;
-                    const specDiv = document.createElement('div');
-                    specDiv.className = 'cell-secondary';
-                    specDiv.textContent = specialty;
-                    metaDiv.appendChild(nameDiv);
-                    metaDiv.appendChild(specDiv);
-                    userDiv.appendChild(avatar);
-                    userDiv.appendChild(metaDiv);
-
-                    const meterDiv = document.createElement('div');
-                    meterDiv.className = 'capacity-item__meter';
-                    const meterLabel = document.createElement('span');
-                    meterLabel.className = 'meter-label';
-                    meterLabel.textContent = '0/5 active';
-                    const track = document.createElement('div');
-                    track.className = 'progress-track';
-                    const fill = document.createElement('span');
-                    fill.className = 'progress-fill progress-fill--success';
-                    track.appendChild(fill);
-                    meterDiv.appendChild(meterLabel);
-                    meterDiv.appendChild(track);
-
-                    const badge = document.createElement('span');
-                    badge.className = 'badge badge--success-soft';
-                    badge.textContent = 'Active';
-
-                    li.appendChild(userDiv);
-                    li.appendChild(meterDiv);
-                    li.appendChild(badge);
-                    devCapacityList.appendChild(li);
-                }
-
-                if (ticketAssigneeSelect) {
-                    const option = document.createElement('option');
-                    option.value = name;
-                    option.textContent = name + ' (' + specialty + ')';
-                    ticketAssigneeSelect.appendChild(option);
-                }
-
-                closeAddDevModal();
             });
         }
 
@@ -609,6 +346,31 @@
         const deleteUserCancel = document.getElementById('delete-user-cancel');
         const deleteUserConfirm = document.getElementById('delete-user-confirm');
         const deleteUserMessage = document.getElementById('delete-user-message');
+
+        const ROLE_BADGES = {
+            leadtech: 'badge badge--primary',
+            dev: 'badge badge--primary-soft',
+            enduser: 'badge badge--tertiary-soft'
+        };
+        const ROLE_TITLES = { leadtech: 'Lead Tech', dev: 'Developer', enduser: 'End User' };
+        const accountSpecialtyField = document.getElementById('account-specialty-field');
+
+        // Module checkboxes only apply to the Lead Tech portal; End Users have no specialty
+        function syncAccountRoleFields() {
+            const role = accountRole ? accountRole.value : 'dev';
+            if (accountAllowedContainer) accountAllowedContainer.hidden = role !== 'leadtech';
+            if (accountSpecialtyField) accountSpecialtyField.hidden = role === 'enduser';
+        }
+
+        if (accountRole) {
+            accountRole.addEventListener('change', function () {
+                const known = Object.keys(ROLE_TITLES).map(function (k) { return ROLE_TITLES[k]; });
+                if (accountRoleLabel && (!accountRoleLabel.value.trim() || known.indexOf(accountRoleLabel.value.trim()) !== -1)) {
+                    accountRoleLabel.value = ROLE_TITLES[accountRole.value] || '';
+                }
+                syncAccountRoleFields();
+            });
+        }
 
         let cachedUsers = [];
         let editingUserId = null;
@@ -662,12 +424,12 @@
 
                 const roleTd = document.createElement('td');
                 const roleBadge = document.createElement('span');
-                roleBadge.className = user.role === 'leadtech' ? 'badge badge--primary' : 'badge badge--info-soft';
+                roleBadge.className = ROLE_BADGES[user.role] || 'badge badge--neutral-soft';
                 roleBadge.textContent = user.roleLabel || user.role;
                 roleTd.appendChild(roleBadge);
 
                 const specTd = document.createElement('td');
-                specTd.textContent = user.specialty || 'Fullstack';
+                specTd.textContent = user.role === 'enduser' ? '\u2014' : (user.specialty || 'Fullstack');
 
                 const statusTd = document.createElement('td');
                 const statusBadge = document.createElement('span');
@@ -798,6 +560,7 @@
                 });
             }
 
+            syncAccountRoleFields();
             accountModal.hidden = false;
             if (accountDisplayName) accountDisplayName.focus();
         }
@@ -869,7 +632,7 @@
                     specialty: accountSpecialty ? accountSpecialty.value : 'Fullstack',
                     status: accountStatus ? accountStatus.value : 'active'
                 };
-                if (accountAllowedContainer) {
+                if (accountAllowedContainer && payload.role === 'leadtech') {
                     const selectedModules = [];
                     accountAllowedContainer.querySelectorAll('input[name="allowedModules"]:checked').forEach(function (cb) {
                         selectedModules.push(cb.value);
@@ -973,6 +736,8 @@
 
         loadUsers();
         loadAppSettings();
+        // Approving a specialty change request (dev-team.js) updates a user's specialty
+        document.addEventListener('synqweb:users-changed', loadUsers);
 
         // =====================================================================
         // Portfolio & Projects Modules

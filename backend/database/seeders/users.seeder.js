@@ -30,6 +30,12 @@ const DEFAULT_USERS = Object.freeze([
     role: "dev",
     roleLabel: "Backend Dev",
   },
+  {
+    username: "enduser",
+    displayName: "Jamie Santos",
+    role: "enduser",
+    roleLabel: "End User",
+  },
 ]);
 
 async function seedUsers() {

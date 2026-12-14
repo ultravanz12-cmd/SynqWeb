@@ -23,6 +23,7 @@ const SEED_PASSWORDS = Object.freeze({
   leadtech: "lead123",
   admin: "admin123",
   dev: "dev123",
+  enduser: "user123",
 });
 
 const ALL_MODULES = Object.freeze([
@@ -57,11 +58,50 @@ const ROLE_DEFAULT_MODULES = Object.freeze({
     "portfolio",
     "profile-availability",
   ],
+  enduser: ["report-issue", "my-reports"],
 });
+
+/**
+ * The three account types:
+ *   leadtech  creates developer accounts and assigns reported issues
+ *             (the main admin is a leadtech with isMain and owns App Settings)
+ *   dev       works on the issues a Lead Tech assigned to them
+ *   enduser   reports bugs and issues and follows them until they are fixed
+ */
+const ROLES = Object.freeze(["leadtech", "dev", "enduser"]);
+
+const ROLE_LABELS = Object.freeze({
+  leadtech: "Lead Tech",
+  dev: "Developer",
+  enduser: "End User",
+});
+
+// Modules each portal can show; anything else saved on an account is ignored.
+const ROLE_MODULE_SETS = Object.freeze({
+  leadtech: new Set(ALL_MODULES),
+  dev: new Set(ROLE_DEFAULT_MODULES.dev),
+  enduser: new Set(ROLE_DEFAULT_MODULES.enduser),
+});
+
+// Where each role lands after signing in (relative to the public folder).
+const ROLE_HOME = Object.freeze({
+  leadtech: "synqweb/dashboard.html",
+  dev: "dev/dev-dashboard.html",
+  enduser: "enduser/portal.html",
+});
+
+function isAdminUser(user) {
+  return Boolean(
+    user &&
+      user.role === "leadtech" &&
+      (user.isMain || String(user.roleLabel || "").toLowerCase() === "admin")
+  );
+}
 
 function getDefaultModulesForUser(user) {
   if (user && user.isMain) return [...ROLE_DEFAULT_MODULES.admin];
   if (user && user.role === "dev") return [...ROLE_DEFAULT_MODULES.dev];
+  if (user && user.role === "enduser") return [...ROLE_DEFAULT_MODULES.enduser];
   if (user && String(user.roleLabel || "").toLowerCase() === "admin") {
     return [...ROLE_DEFAULT_MODULES.admin];
   }
@@ -164,6 +204,17 @@ async function buildInitialStore() {
       status: "active",
       isMain: false,
     },
+    {
+      id: "usr-enduser-demo",
+      username: "enduser",
+      email: "enduser@synqweb.local",
+      displayName: "Jamie Santos",
+      role: "enduser",
+      roleLabel: "End User",
+      specialty: "",
+      status: "active",
+      isMain: false,
+    },
   ];
 
   const users = await Promise.all(
@@ -207,7 +258,12 @@ async function writeStore(store) {
 module.exports = {
   ALL_MODULES,
   DEFAULT_APP_SETTINGS,
+  ROLES,
+  ROLE_HOME,
+  ROLE_LABELS,
+  ROLE_MODULE_SETS,
   getDefaultModulesForUser,
+  isAdminUser,
   hashPassword,
   verifyPassword,
   sanitizeUser,

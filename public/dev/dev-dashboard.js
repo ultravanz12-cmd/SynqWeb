@@ -76,10 +76,14 @@
         const topbarUserName = document.getElementById('topbar-user-name');
         const contentPane = document.querySelector('.content');
 
-        // Enforce role-based routing when an active leadtech session visits the Dev Portal
+        // Each account type has its own portal; send Lead Techs and End Users there
         const session = getActiveSession();
         if (session && session.role === 'leadtech') {
             window.location.replace('../synqweb/dashboard.html');
+            return;
+        }
+        if (session && session.role === 'enduser') {
+            window.location.replace('../enduser/portal.html');
             return;
         }
 

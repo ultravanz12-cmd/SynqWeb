@@ -15,6 +15,10 @@
                     window.location.replace('dev/dev-dashboard.html');
                     return;
                 }
+                if (session && session.role === 'enduser') {
+                    window.location.replace('enduser/portal.html');
+                    return;
+                }
             } catch (_err) {
                 // Ignore storage errors and route to default portal
             }
