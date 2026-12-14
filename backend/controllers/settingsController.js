@@ -1,46 +1,36 @@
 "use strict";
 
 const crypto = require("crypto");
-const { asyncHandler, formatTimestamp } = require("../global");
+const { asyncHandler, formatTimestamp, isValidEmail, validatePasswordStrength } = require("../global");
 const {
-  ALL_MODULES,
+  ROLES,
+  ROLE_LABELS,
+  ROLE_MODULE_SETS,
   getDefaultModulesForUser,
   hashPassword,
   readStore,
   sanitizeUser,
   writeStore,
 } = require("../database/userStore");
+const { readWorkspaceStore } = require("../database/workspaceStore");
 
-const VALID_MODULES = new Set([
-  ...ALL_MODULES,
-  "my-queue",
-  "all-assigned",
-  "resolved-history",
-  "profile-availability",
-]);
-
+// Module checkboxes only apply to the Lead Tech portal. Developer and End User
+// portals have fixed modules, so anything else sent for them falls back to the
+// role's defaults.
 function normalizeAllowedModules(rawModules, fallbackUser) {
+  const roleModules = ROLE_MODULE_SETS[fallbackUser && fallbackUser.role] || ROLE_MODULE_SETS.leadtech;
   if (!Array.isArray(rawModules) || rawModules.length === 0) {
     return getDefaultModulesForUser(fallbackUser);
   }
   const filtered = rawModules
     .map((m) => String(m || "").trim())
-    .filter((m) => VALID_MODULES.has(m));
+    .filter((m) => roleModules.has(m));
   return filtered.length > 0 ? Array.from(new Set(filtered)) : getDefaultModulesForUser(fallbackUser);
 }
 
-const VALID_ROLES = new Set(["leadtech", "dev"]);
+const VALID_ROLES = new Set(ROLES);
 const VALID_STATUSES = new Set(["active", "disabled"]);
-
-function validatePasswordStrength(password, requireStrong) {
-  if (typeof password !== "string" || password.length < 6) {
-    return "Password must be at least 6 characters.";
-  }
-  if (requireStrong && (!/[A-Z]/.test(password) || !/[0-9]/.test(password))) {
-    return "Strong password policy requires at least one uppercase letter and one number.";
-  }
-  return null;
-}
+const ROLE_ERROR = "Role must be 'leadtech', 'dev' or 'enduser'.";
 
 const listUsers = asyncHandler(async (req, res) => {
   const store = await readStore();
@@ -83,8 +73,8 @@ const createUser = asyncHandler(async (req, res) => {
   const email = String(body.email || "").trim().toLowerCase();
   const displayName = String(body.displayName || "").trim();
   const role = String(body.role || "dev").trim().toLowerCase();
-  const roleLabel = String(body.roleLabel || (role === "leadtech" ? "Lead Tech" : "Developer")).trim();
-  const specialty = String(body.specialty || "Fullstack").trim();
+  const roleLabel = String(body.roleLabel || ROLE_LABELS[role] || "Developer").trim();
+  const specialty = role === "enduser" ? "" : String(body.specialty || "Fullstack").trim();
   const status = VALID_STATUSES.has(String(body.status || "active").toLowerCase())
     ? String(body.status || "active").toLowerCase()
     : "active";
@@ -93,11 +83,11 @@ const createUser = asyncHandler(async (req, res) => {
   if (!username || !email || !displayName) {
     return res.status(400).json({ error: "Username, email, and display name are required." });
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!isValidEmail(email)) {
     return res.status(400).json({ error: "Please enter a valid email address." });
   }
   if (!VALID_ROLES.has(role)) {
-    return res.status(400).json({ error: "Role must be either 'leadtech' or 'dev'." });
+    return res.status(400).json({ error: ROLE_ERROR });
   }
 
   const store = await readStore();
@@ -163,11 +153,14 @@ const updateUser = asyncHandler(async (req, res) => {
   if (!nextUsername || !nextEmail || !nextDisplayName) {
     return res.status(400).json({ error: "Username, email, and display name cannot be empty." });
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+  if (!isValidEmail(nextEmail)) {
     return res.status(400).json({ error: "Please enter a valid email address." });
   }
   if (!VALID_ROLES.has(nextRole)) {
-    return res.status(400).json({ error: "Role must be either 'leadtech' or 'dev'." });
+    return res.status(400).json({ error: ROLE_ERROR });
+  }
+  if (existing.isMain && nextRole !== "leadtech") {
+    return res.status(400).json({ error: "The primary admin account must stay a Lead Tech." });
   }
   if (!VALID_STATUSES.has(nextStatus)) {
     return res.status(400).json({ error: "Status must be 'active' or 'disabled'." });
@@ -201,12 +194,13 @@ const updateUser = asyncHandler(async (req, res) => {
     email: nextEmail,
     displayName: nextDisplayName,
     role: nextRole,
-    roleLabel: nextRoleLabel || (nextRole === "leadtech" ? "Lead Tech" : "Developer"),
-    specialty: nextSpecialty || "Fullstack",
+    roleLabel: nextRoleLabel || ROLE_LABELS[nextRole] || "Developer",
+    specialty: nextRole === "enduser" ? "" : nextSpecialty || "Fullstack",
     status: nextStatus,
-    allowedModules: body.allowedModules !== undefined
-      ? normalizeAllowedModules(body.allowedModules, { ...existing, role: nextRole, roleLabel: nextRoleLabel })
-      : (existing.allowedModules || getDefaultModulesForUser({ ...existing, role: nextRole, roleLabel: nextRoleLabel })),
+    allowedModules: normalizeAllowedModules(
+      body.allowedModules !== undefined ? body.allowedModules : existing.allowedModules,
+      { ...existing, role: nextRole, roleLabel: nextRoleLabel }
+    ),
     passwordHash: nextPasswordHash,
     updatedAt: formatTimestamp(),
   };
@@ -227,6 +221,17 @@ const deleteUser = asyncHandler(async (req, res) => {
   }
   if (store.users[idx].isMain) {
     return res.status(400).json({ error: "The primary admin account cannot be removed." });
+  }
+  if (store.users[idx].role === "dev") {
+    const workspace = await readWorkspaceStore();
+    const active = workspace.tickets.filter(
+      (t) => t.assigneeId === userId && (t.status === "assigned" || t.status === "in_progress")
+    ).length;
+    if (active > 0) {
+      return res.status(409).json({
+        error: `This developer still has ${active} active ticket${active === 1 ? "" : "s"}. Reassign them in Tickets first.`,
+      });
+    }
   }
 
   const [removed] = store.users.splice(idx, 1);

@@ -6,7 +6,14 @@
         SESSION: 'ticketing_active_session'
     };
 
-    // Role-based demo accounts: 1) leadtech -> leadteach/dashboard.html, 2) dev -> dev/dev-dashboard.html
+    // Where each account type lands after signing in
+    const ROLE_HOME = {
+        leadtech: 'synqweb/dashboard.html',
+        dev: 'dev/dev-dashboard.html',
+        enduser: 'enduser/portal.html'
+    };
+
+    // Static-preview fallback only (used when the server cannot be reached)
     const DEMO_ACCOUNTS = [
         {
             username: 'admin@gmail.com',
@@ -39,6 +46,14 @@
             role: 'dev',
             roleLabel: 'Backend Dev',
             redirectUrl: 'dev/dev-dashboard.html'
+        },
+        {
+            username: 'enduser',
+            password: 'user123',
+            displayName: 'Jamie Santos',
+            role: 'enduser',
+            roleLabel: 'End User',
+            redirectUrl: 'enduser/portal.html'
         }
     ];
 
@@ -215,13 +230,16 @@
                 const payload = await response.json().catch(function () { return {}; });
                 if (response.ok && payload.user) {
                     matchedAccount = {
+                        userId: payload.user.id,
+                        token: payload.token || '',
+                        email: payload.user.email,
                         username: payload.user.username,
                         displayName: payload.user.displayName,
                         role: payload.user.role,
                         roleLabel: payload.user.roleLabel,
                         isMain: Boolean(payload.user.isMain),
                         allowedModules: Array.isArray(payload.user.allowedModules) ? payload.user.allowedModules : null,
-                        redirectUrl: payload.redirectUrl || (payload.user.role === 'dev' ? 'dev/dev-dashboard.html' : 'synqweb/dashboard.html')
+                        redirectUrl: payload.redirectUrl || ROLE_HOME[payload.user.role] || ROLE_HOME.leadtech
                     };
                 } else {
                     apiError = payload.error || 'Invalid username or password. Please check your credentials and try again.';
@@ -247,6 +265,9 @@
             }
 
             const sessionPayload = JSON.stringify({
+                userId: matchedAccount.userId || '',
+                token: matchedAccount.token || '',
+                email: matchedAccount.email || '',
                 username: matchedAccount.username,
                 displayName: matchedAccount.displayName,
                 role: matchedAccount.role,

@@ -10,7 +10,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="../css/dashboard.css">
+    <script src="../js/synq-tickets.js" defer></script>
     <script src="dev-dashboard.js" defer></script>
+    <script src="dev-tickets.js" defer></script>
 </head>
 
 <body class="app-body">
@@ -197,8 +199,8 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value text-primary">3</p>
-                            <p class="kpi-card__sub">Assigned to me</p>
+                            <p id="dev-kpi-active" class="kpi-card__value text-primary">0</p>
+                            <p class="kpi-card__sub">Assigned to me, not resolved yet</p>
                         </article>
 
                         <article class="card kpi-card">
@@ -210,7 +212,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 0 0 .495-7.468 5.99 5.99 0 0 0-1.925 3.547 5.975 5.975 0 0 1-2.133-1.001A3.75 3.75 0 0 0 12 18Z" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value text-danger">1</p>
+                            <p id="dev-kpi-critical" class="kpi-card__value text-danger">0</p>
                             <p class="kpi-card__sub">Needs immediate fix</p>
                         </article>
 
@@ -222,20 +224,20 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value text-warning">1</p>
-                            <p class="kpi-card__sub">SLA &lt; 2 hours</p>
+                            <p id="dev-kpi-due" class="kpi-card__value text-warning">0</p>
+                            <p class="kpi-card__sub">At risk or past the SLA deadline</p>
                         </article>
 
                         <article class="card kpi-card">
                             <div class="kpi-card__top">
-                                <span class="badge badge--success-solid">Portfolio Items</span>
+                                <span class="badge badge--success-solid">Resolved</span>
                                 <!-- Heroicon: briefcase -->
                                 <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0 1 12 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 0 1-.673-.38m0 0A2.18 2.18 0 0 1 3 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 0 1 3.413-.387m7.5 0V5.25A2.25 2.25 0 0 0 13.5 3h-3a2.25 2.25 0 0 0-2.25 2.25v.894m7.5 0a48.667 48.667 0 0 0-7.5 0" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value">12</p>
-                            <p class="kpi-card__sub">Verified completed jobs</p>
+                            <p id="dev-kpi-resolved" class="kpi-card__value">0</p>
+                            <p class="kpi-card__sub">Tickets I fixed</p>
                         </article>
                     </div>
 
@@ -248,64 +250,34 @@
                                 <p class="card__subtitle">Your current active workload and tickets</p>
                             </div>
 
-                            <div class="segmented-tabs" role="tablist" aria-label="Assigned ticket filters">
-                                <button type="button" class="seg-tab is-active" role="tab" aria-selected="true">All Active (3)</button>
-                                <button type="button" class="seg-tab" role="tab" aria-selected="false">In Progress (2)</button>
-                                <button type="button" class="seg-tab" role="tab" aria-selected="false">Pending User (1)</button>
+                            <div id="dev-recent-tabs" class="segmented-tabs" role="tablist" aria-label="Assigned ticket filters">
+                                <button type="button" id="dev-tab-active" class="seg-tab is-active" role="tab" aria-selected="true" aria-controls="dev-recent-panel" data-dev-filter="active">All Active <span data-dev-count="active">(0)</span></button>
+                                <button type="button" id="dev-tab-in-progress" class="seg-tab" role="tab" aria-selected="false" aria-controls="dev-recent-panel" tabindex="-1" data-dev-filter="in_progress">In Progress <span data-dev-count="in_progress">(0)</span></button>
+                                <button type="button" id="dev-tab-assigned" class="seg-tab" role="tab" aria-selected="false" aria-controls="dev-recent-panel" tabindex="-1" data-dev-filter="assigned">Not Started <span data-dev-count="assigned">(0)</span></button>
                             </div>
 
+                            <div id="dev-recent-panel" role="tabpanel" aria-labelledby="dev-tab-active">
                             <div class="table-wrap">
                                 <table class="data-table">
+                                    <caption class="visually-hidden">My active tickets</caption>
                                     <thead>
                                         <tr>
-                                            <th scope="col">Ticket ID</th>
-                                            <th scope="col">Issue &amp; Reporter</th>
-                                            <th scope="col">Category</th>
-                                            <th scope="col">Priority</th>
-                                            <th scope="col">Status</th>
-                                            <th scope="col">SLA Timer</th>
-                                            <th scope="col">Actions</th>
+                                        <th scope="col">Ticket ID</th>
+                                        <th scope="col">Issue &amp; Reporter</th>
+                                        <th scope="col">Category</th>
+                                        <th scope="col">Priority</th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">SLA Timer</th>
+                                        <th scope="col">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td class="cell-mono">TCK-1042</td>
-                                            <td>
-                                                <div class="cell-primary">Login Error on Checkout</div>
-                                                <div class="cell-secondary">user@email.com &bull; Chrome / macOS</div>
-                                            </td>
-                                            <td>Auth</td>
-                                            <td><span class="badge badge--danger-soft">Critical</span></td>
-                                            <td><span class="badge badge--primary-soft">In Progress</span></td>
-                                            <td class="text-danger text-medium">24m left</td>
-                                            <td><button type="button" class="btn btn--outline btn--xs">Open</button></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="cell-mono">TCK-1041</td>
-                                            <td>
-                                                <div class="cell-primary">DB Timeout on API /checkout-v2</div>
-                                                <div class="cell-secondary">dev@example.com &bull; Node v18</div>
-                                            </td>
-                                            <td>Backend</td>
-                                            <td><span class="badge badge--orange-soft">High</span></td>
-                                            <td><span class="badge badge--primary-soft">In Progress</span></td>
-                                            <td class="text-warning text-medium">1h 15m left</td>
-                                            <td><button type="button" class="btn btn--outline btn--xs">Open</button></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="cell-mono">TCK-1039</td>
-                                            <td>
-                                                <div class="cell-primary">CSS Broken on Mobile Checkout</div>
-                                                <div class="cell-secondary">buyer@gmail.com &bull; Safari / iOS</div>
-                                            </td>
-                                            <td>Frontend</td>
-                                            <td><span class="badge badge--warning-soft">Medium</span></td>
-                                            <td><span class="badge badge--tertiary-soft">Pending User</span></td>
-                                            <td class="text-warning text-medium">3h 40m left</td>
-                                            <td><button type="button" class="btn btn--outline btn--xs">Open</button></td>
+                                    <tbody id="dev-recent-body">
+                                        <tr class="empty-state-row">
+                                            <td colspan="7">Loading your tickets...</td>
                                         </tr>
                                     </tbody>
                                 </table>
+                            </div>
                             </div>
                         </article>
 
@@ -381,59 +353,121 @@
                 </section>
 
                 <!-- =========================================================
-                     DEV MODULE 2: MY QUEUE (PLACEHOLDER)
+                     DEV MODULE 2: MY QUEUE (tickets to work on now)
                      ========================================================= -->
                 <section id="view-my-queue" class="module-view" aria-labelledby="heading-my-queue" hidden>
                     <div class="page-header">
                         <div>
                             <h1 id="heading-my-queue" class="page-title">My Queue</h1>
-                            <p class="page-subtitle">Module layout reserved — ready to align once the My Queue screen design is provided.</p>
+                            <p class="page-subtitle">Tickets a Lead Tech assigned to you. Start one, fix it, then mark it resolved with a short note for the reporter.</p>
                         </div>
                     </div>
-                    <article class="card placeholder-card">
-                        <svg class="icon icon--lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 0 1 0 3.75H5.625a1.875 1.875 0 0 1 0-3.75Z" />
-                        </svg>
-                        <h2 class="placeholder-card__title">My Queue Module Ready for Design</h2>
-                        <p class="placeholder-card__text">Share the My Queue reference image when ready and it will be built to align with your Dev Portal.</p>
+                    <article class="card panel-card">
+                        <div class="card__header card__header--between">
+                            <h2 class="card__title">Work Queue</h2>
+                            <span id="dev-queue-count" class="badge badge--primary-soft">0 active</span>
+                        </div>
+                        <div class="table-wrap">
+                                <table class="data-table">
+                                    <caption class="visually-hidden">Tickets to work on, most urgent first</caption>
+                                    <thead>
+                                        <tr>
+                                        <th scope="col">Ticket ID</th>
+                                        <th scope="col">Issue &amp; Reporter</th>
+                                        <th scope="col">Priority</th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">SLA Timer</th>
+                                        <th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dev-queue-body">
+                                        <tr class="empty-state-row">
+                                            <td colspan="6">Loading your queue...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                     </article>
                 </section>
 
                 <!-- =========================================================
-                     DEV MODULE 3: ALL ASSIGNED (PLACEHOLDER)
+                     DEV MODULE 3: ALL ASSIGNED (everything ever assigned to me)
                      ========================================================= -->
                 <section id="view-all-assigned" class="module-view" aria-labelledby="heading-all-assigned" hidden>
                     <div class="page-header">
                         <div>
                             <h1 id="heading-all-assigned" class="page-title">All Assigned</h1>
-                            <p class="page-subtitle">Module layout reserved — ready to align once the All Assigned screen design is provided.</p>
+                            <p class="page-subtitle">Every ticket currently assigned to you, in any status.</p>
+                        </div>
+                        <div class="page-actions">
+                            <label for="dev-all-status" class="visually-hidden">Filter by status</label>
+                            <select id="dev-all-status" class="form-select form-select--compact">
+                                <option value="all">All statuses</option>
+                                <option value="assigned">Not started</option>
+                                <option value="in_progress">In progress</option>
+                                <option value="resolved">Resolved (waiting for reporter)</option>
+                                <option value="closed">Closed</option>
+                            </select>
                         </div>
                     </div>
-                    <article class="card placeholder-card">
-                        <svg class="icon icon--lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
-                        </svg>
-                        <h2 class="placeholder-card__title">All Assigned Module Ready for Design</h2>
-                        <p class="placeholder-card__text">Share the All Assigned reference image when ready and it will be built to align with your Dev Portal.</p>
+                    <article class="card panel-card">
+                        <p id="dev-all-meta" class="cell-secondary list-meta" aria-live="polite"></p>
+                        <div class="table-wrap">
+                                <table class="data-table">
+                                    <caption class="visually-hidden">Tickets assigned to me</caption>
+                                    <thead>
+                                        <tr>
+                                        <th scope="col">Ticket ID</th>
+                                        <th scope="col">Issue &amp; Reporter</th>
+                                        <th scope="col">Priority</th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">Updated</th>
+                                        <th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dev-all-body">
+                                        <tr class="empty-state-row">
+                                            <td colspan="6">Loading tickets...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                     </article>
                 </section>
 
                 <!-- =========================================================
-                     DEV MODULE 4: RESOLVED HISTORY (PLACEHOLDER)
+                     DEV MODULE 4: RESOLVED HISTORY
                      ========================================================= -->
                 <section id="view-resolved-history" class="module-view" aria-labelledby="heading-resolved-history" hidden>
                     <div class="page-header">
                         <div>
                             <h1 id="heading-resolved-history" class="page-title">Resolved History</h1>
-                            <p class="page-subtitle">Module layout reserved — ready to align once the Resolved History screen design is provided.</p>
+                            <p class="page-subtitle">Tickets you fixed, with your fix notes and whether the SLA was met.</p>
                         </div>
                     </div>
-                    <article class="card placeholder-card">
-                        <svg class="icon icon--lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                        </svg>
-                        <h2 class="placeholder-card__title">Resolved History Module Ready for Design</h2>
-                        <p class="placeholder-card__text">Share the Resolved History reference image when ready and it will be built to align with your Dev Portal.</p>
+                    <article class="card panel-card">
+                        <p id="dev-resolved-meta" class="cell-secondary list-meta" aria-live="polite"></p>
+                        <div class="table-wrap">
+                                <table class="data-table">
+                                    <caption class="visually-hidden">Tickets I resolved</caption>
+                                    <thead>
+                                        <tr>
+                                        <th scope="col">Ticket ID</th>
+                                        <th scope="col">Issue</th>
+                                        <th scope="col">Priority</th>
+                                        <th scope="col">Resolved</th>
+                                        <th scope="col">SLA</th>
+                                        <th scope="col">Fix Note</th>
+                                        <th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dev-resolved-body">
+                                        <tr class="empty-state-row">
+                                            <td colspan="7">Loading history...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                     </article>
                 </section>
 
@@ -475,6 +509,85 @@
                     </article>
                 </section>
             </main>
+        </div>
+    </div>
+
+    <!-- Ticket details (Developer) -->
+    <div id="ticket-detail-modal" class="modal-backdrop" hidden>
+        <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="ticket-detail-title"
+            aria-describedby="ticket-detail-code">
+            <div class="modal-card__header">
+                <div>
+                    <span id="ticket-detail-code" class="cell-mono text-primary">TCK-0000</span>
+                    <h2 id="ticket-detail-title" class="modal-card__title">Ticket Details</h2>
+                </div>
+                <button type="button" id="ticket-detail-close" class="icon-btn" aria-label="Close ticket details">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-card__body">
+                <dl id="ticket-detail-facts" class="detail-grid"></dl>
+                <section class="ticket-section" aria-labelledby="ticket-detail-desc-label">
+                    <h3 id="ticket-detail-desc-label" class="ticket-section__title">What happened</h3>
+                    <p id="ticket-detail-description" class="ticket-section__text"></p>
+                </section>
+                <section class="ticket-section" aria-labelledby="ticket-detail-steps-label">
+                    <h3 id="ticket-detail-steps-label" class="ticket-section__title">Steps to reproduce</h3>
+                    <p id="ticket-detail-steps" class="ticket-section__text"></p>
+                </section>
+                <section id="ticket-detail-resolution-wrap" class="ticket-section ticket-section--resolution"
+                    aria-labelledby="ticket-detail-resolution-label" hidden>
+                    <h3 id="ticket-detail-resolution-label" class="ticket-section__title">Your fix note</h3>
+                    <p id="ticket-detail-resolution" class="ticket-section__text"></p>
+                </section>
+                <section class="ticket-section" aria-labelledby="ticket-detail-history-label">
+                    <h3 id="ticket-detail-history-label" class="ticket-section__title">History</h3>
+                    <ol id="ticket-detail-timeline" class="timeline"></ol>
+                </section>
+                <p id="ticket-detail-error" class="form-error" role="alert" hidden></p>
+                <div class="modal-card__footer modal-card__footer--split">
+                    <button type="button" id="ticket-detail-done" class="btn btn--outline btn--sm footer-start">Close</button>
+                    <button type="button" id="ticket-detail-start" class="btn btn--outline btn--sm" hidden>Start Work</button>
+                    <button type="button" id="ticket-detail-resolve" class="btn btn--primary btn--sm" hidden>Mark Resolved...</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resolve a ticket: the fix note the reporter reads -->
+    <div id="ticket-note-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ticket-note-title"
+            aria-describedby="ticket-note-intro">
+            <div class="modal-card__header">
+                <div>
+                    <span id="ticket-note-code" class="cell-mono text-primary">TCK-0000</span>
+                    <h2 id="ticket-note-title" class="modal-card__title">Mark as Resolved</h2>
+                </div>
+                <button type="button" id="ticket-note-close" class="icon-btn" aria-label="Close resolve dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="ticket-note-form" class="modal-card__body" novalidate>
+                <p id="ticket-note-intro" class="cell-secondary">The reporter reads this note, then confirms the fix
+                    or sends the ticket back to you.</p>
+                <div class="form-field">
+                    <label for="ticket-note-input" class="form-label">What did you fix?</label>
+                    <textarea id="ticket-note-input" name="note" class="form-input form-textarea" rows="4" maxlength="500"
+                        required autocomplete="off" aria-describedby="ticket-note-hint ticket-note-error"></textarea>
+                    <p id="ticket-note-hint" class="field-help">Plain words, up to 500 characters. Example: "Fixed the
+                        expired session check; you can sign in again."</p>
+                    <p id="ticket-note-error" class="field-error-msg" aria-live="polite"></p>
+                </div>
+                <p id="ticket-note-form-error" class="form-error" role="alert" hidden></p>
+                <div class="modal-card__footer">
+                    <button type="button" id="ticket-note-cancel" class="btn btn--outline btn--sm">Cancel</button>
+                    <button type="submit" id="ticket-note-submit" class="btn btn--primary btn--sm">Mark Resolved</button>
+                </div>
+            </form>
         </div>
     </div>
 </body>
