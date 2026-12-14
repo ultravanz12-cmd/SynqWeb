@@ -360,6 +360,76 @@ input {
     color: rgba(235, 242, 255, 0.85);
 }
 
+/* Instant Demo Login Section */
+.demo-access {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.demo-access__heading {
+    margin: 0 0 12px;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #dbe6ff;
+}
+
+.demo-access__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.btn-demo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: var(--radius-sm);
+    background-color: rgba(15, 27, 64, 0.36);
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.btn-demo:hover:not(:disabled) {
+    background-color: rgba(15, 27, 64, 0.62);
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+.btn-demo:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.btn-demo:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+}
+
+.btn-demo:disabled {
+    opacity: 0.72;
+    cursor: not-allowed;
+}
+
+.btn-demo__role {
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.btn-demo__meta {
+    font-size: 0.76rem;
+    color: #cfe0ff;
+    line-height: 1.2;
+}
+
 /* Right Illustration Panel */
 .auth-panel--visual {
     background-color: var(--color-visual-panel);

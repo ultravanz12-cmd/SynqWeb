@@ -68,6 +68,7 @@
         const togglePasswordBtn = document.getElementById('toggle-password');
         const rememberCheckbox = document.getElementById('remember-username');
         const submitBtn = document.getElementById('login-submit');
+        const demoButtons = Array.from(document.querySelectorAll('.btn-demo[data-demo-role]'));
 
         if (
             !form ||
@@ -178,6 +179,63 @@
             setFormStatus('', '');
         });
 
+        function setAuthControlsDisabled(disabled) {
+            submitBtn.disabled = disabled;
+            submitBtn.textContent = disabled ? 'SIGNING IN...' : 'LOGIN';
+            demoButtons.forEach(function (btn) {
+                btn.disabled = disabled;
+            });
+        }
+
+        function signInAccount(account, persistRememberedUsername) {
+            setAuthControlsDisabled(true);
+
+            if (persistRememberedUsername) {
+                if (rememberCheckbox.checked) {
+                    safeStorageSet(window.localStorage, STORAGE_KEYS.REMEMBERED_USER, account.username);
+                } else {
+                    safeStorageRemove(window.localStorage, STORAGE_KEYS.REMEMBERED_USER);
+                }
+            }
+
+            const sessionPayload = JSON.stringify({
+                username: account.username,
+                displayName: account.displayName,
+                role: account.role,
+                roleLabel: account.roleLabel,
+                signedInAt: new Date().toISOString()
+            });
+
+            safeStorageSet(window.sessionStorage, STORAGE_KEYS.SESSION, sessionPayload);
+            setFormStatus(
+                'success',
+                'Signed in as ' + account.roleLabel + '. Redirecting...'
+            );
+
+            window.setTimeout(function () {
+                window.location.href = account.redirectUrl;
+            }, 350);
+        }
+
+        // Handle instant demo login buttons
+        demoButtons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const role = btn.getAttribute('data-demo-role');
+                const matchedAccount = DEMO_ACCOUNTS.find(
+                    (account) => account.role === role
+                );
+
+                if (!matchedAccount) {
+                    setFormStatus('error', 'Demo account is unavailable.');
+                    return;
+                }
+
+                setFieldError(usernameInput, usernameError, '');
+                setFieldError(passwordInput, passwordError, '');
+                signInAccount(matchedAccount, false);
+            });
+        });
+
         // Handle login submission
         form.addEventListener('submit', function (event) {
             event.preventDefault();
@@ -188,43 +246,19 @@
                 return;
             }
 
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'SIGNING IN...';
+            setAuthControlsDisabled(true);
 
             const matchedAccount = authenticate(credentials.username, credentials.password);
 
             if (!matchedAccount) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'LOGIN';
+                setAuthControlsDisabled(false);
                 setFormStatus('error', 'Invalid username or password. Please check your credentials and try again.');
                 passwordInput.value = '';
                 passwordInput.focus();
                 return;
             }
 
-            if (rememberCheckbox.checked) {
-                safeStorageSet(window.localStorage, STORAGE_KEYS.REMEMBERED_USER, matchedAccount.username);
-            } else {
-                safeStorageRemove(window.localStorage, STORAGE_KEYS.REMEMBERED_USER);
-            }
-
-            const sessionPayload = JSON.stringify({
-                username: matchedAccount.username,
-                displayName: matchedAccount.displayName,
-                role: matchedAccount.role,
-                roleLabel: matchedAccount.roleLabel,
-                signedInAt: new Date().toISOString()
-            });
-
-            safeStorageSet(window.sessionStorage, STORAGE_KEYS.SESSION, sessionPayload);
-            setFormStatus(
-                'success',
-                'Signed in as ' + matchedAccount.roleLabel + '. Redirecting...'
-            );
-
-            window.setTimeout(function () {
-                window.location.href = matchedAccount.redirectUrl;
-            }, 350);
+            signInAccount(matchedAccount, true);
         });
     }
 
