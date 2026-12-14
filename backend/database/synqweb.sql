@@ -128,6 +128,140 @@ ALTER TABLE users
     ADD COLUMN IF NOT EXISTS allowed_modules TEXT[] NOT NULL DEFAULT '{}'::TEXT[];
 
 -- ------------------------------------------------------------------------------
+-- Migration: builder_db/004_create_team_profiles_and_specialty_requests.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- SynqWeb Ticketing System — Dev Team Profiles & Specialty Change Requests
+-- Placed in backend/database/migrations/builder_db/ per system SOP.
+--
+-- team_profiles:              one row per developer account (users.role = 'dev')
+--                             that a Lead Tech added to the team. Removing the
+--                             row takes them off the team; the account stays.
+--                             Workload (active tickets, SLA) is counted from
+--                             the tickets table (migration 005), not stored.
+-- specialty_change_requests:  a developer's specialty is locked on the Dev Team
+--                             screen. A Lead Tech files a request and an Admin
+--                             approves (users.specialty is updated) or rejects it.
+-- ==============================================================================
+
+CREATE TABLE IF NOT EXISTS team_profiles (
+    user_id            VARCHAR(64)  PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    capacity           SMALLINT     NOT NULL DEFAULT 5 CHECK (capacity BETWEEN 1 AND 20),
+    availability       VARCHAR(24)  NOT NULL DEFAULT 'available' CHECK (availability IN ('available', 'out_of_office')),
+    availability_note  VARCHAR(80)  NOT NULL DEFAULT '',
+    added_by           VARCHAR(120) NOT NULL DEFAULT '',
+    joined_at          TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at         TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Roster tab filters (Available / Out of Office) and newest members first
+CREATE INDEX IF NOT EXISTS idx_team_profiles_availability ON team_profiles (availability);
+CREATE INDEX IF NOT EXISTS idx_team_profiles_joined_at    ON team_profiles (joined_at DESC);
+
+CREATE TABLE IF NOT EXISTS specialty_change_requests (
+    id                   VARCHAR(64)  PRIMARY KEY,
+    user_id              VARCHAR(64)  NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    current_specialty    VARCHAR(64)  NOT NULL,
+    requested_specialty  VARCHAR(64)  NOT NULL,
+    reason               VARCHAR(200) NOT NULL,
+    requested_by         VARCHAR(120) NOT NULL DEFAULT '',
+    status               VARCHAR(16)  NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    reviewed_by          VARCHAR(120) NOT NULL DEFAULT '',
+    reviewed_at          TIMESTAMP,
+    created_at           TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (requested_specialty <> current_specialty)
+);
+
+-- At most one pending request per developer
+CREATE UNIQUE INDEX IF NOT EXISTS uq_specialty_requests_pending_user
+    ON specialty_change_requests (user_id) WHERE status = 'pending';
+
+-- Foreign key, Admin review queue (status filter, newest first)
+CREATE INDEX IF NOT EXISTS idx_specialty_requests_user_id        ON specialty_change_requests (user_id);
+CREATE INDEX IF NOT EXISTS idx_specialty_requests_status_created ON specialty_change_requests (status, created_at DESC);
+
+-- ------------------------------------------------------------------------------
+-- Migration: builder_db/005_add_enduser_role_and_tickets.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- SynqWeb Ticketing System — End User role & issue tickets
+-- Placed in backend/database/migrations/builder_db/ per system SOP.
+--
+-- Three account types (users.role):
+--   leadtech  creates developer accounts and assigns reported issues
+--   dev       fixes the issues assigned to them
+--   enduser   reports issues and confirms the fixes
+--
+-- tickets:        one row per reported issue. Status flow:
+--                 open -> assigned -> in_progress -> resolved -> closed
+--                 (a reporter can send a resolved ticket back to "assigned")
+-- ticket_events:  the ticket's history (reported, assigned, started, resolved...)
+-- ==============================================================================
+
+-- Allow the End User role (safe to run again: the old check is dropped first)
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('leadtech', 'dev', 'enduser'));
+
+CREATE TABLE IF NOT EXISTS tickets (
+    id               VARCHAR(64)  PRIMARY KEY,
+    ticket_code      VARCHAR(32)  NOT NULL,
+    title            VARCHAR(120) NOT NULL,
+    description      TEXT         NOT NULL,
+    steps            TEXT         NOT NULL DEFAULT '',
+    category         VARCHAR(64)  NOT NULL,
+    priority         VARCHAR(16)  NOT NULL DEFAULT 'medium' CHECK (priority IN ('critical', 'high', 'medium', 'low')),
+    status           VARCHAR(16)  NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'assigned', 'in_progress', 'resolved', 'closed')),
+    project_id       VARCHAR(64)  REFERENCES projects(id) ON DELETE SET NULL,
+    reporter_id      VARCHAR(64)  REFERENCES users(id) ON DELETE SET NULL,
+    assignee_id      VARCHAR(64)  REFERENCES users(id) ON DELETE SET NULL,
+    assigned_by      VARCHAR(64)  REFERENCES users(id) ON DELETE SET NULL,
+    resolution_note  VARCHAR(500) NOT NULL DEFAULT '',
+    reopen_count     SMALLINT     NOT NULL DEFAULT 0 CHECK (reopen_count >= 0),
+    due_at           TIMESTAMP    NOT NULL,
+    assigned_at      TIMESTAMP,
+    started_at       TIMESTAMP,
+    resolved_at      TIMESTAMP,
+    closed_at        TIMESTAMP,
+    created_at       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Natural key
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tickets_code ON tickets (UPPER(ticket_code));
+
+-- Foreign keys
+CREATE INDEX IF NOT EXISTS idx_tickets_project_id  ON tickets (project_id);
+CREATE INDEX IF NOT EXISTS idx_tickets_assigned_by ON tickets (assigned_by);
+
+-- Triage queue and Tickets list: status tab + priority, oldest/newest first
+CREATE INDEX IF NOT EXISTS idx_tickets_status_priority_created ON tickets (status, priority, created_at);
+CREATE INDEX IF NOT EXISTS idx_tickets_updated_at              ON tickets (updated_at DESC);
+-- Developer queue (assignee + status) and per-developer workload
+CREATE INDEX IF NOT EXISTS idx_tickets_assignee_status         ON tickets (assignee_id, status, updated_at DESC);
+-- End User "My Reports"
+CREATE INDEX IF NOT EXISTS idx_tickets_reporter_created        ON tickets (reporter_id, created_at DESC);
+-- SLA checks on unfinished tickets
+CREATE INDEX IF NOT EXISTS idx_tickets_status_due              ON tickets (status, due_at);
+
+CREATE TABLE IF NOT EXISTS ticket_events (
+    id           BIGSERIAL    PRIMARY KEY,
+    ticket_id    VARCHAR(64)  NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    event_type   VARCHAR(24)  NOT NULL CHECK (event_type IN ('reported', 'assigned', 'reassigned', 'priority_changed', 'started', 'resolved', 'reopened', 'confirmed', 'closed')),
+    actor_id     VARCHAR(64)  REFERENCES users(id) ON DELETE SET NULL,
+    assignee_id  VARCHAR(64)  REFERENCES users(id) ON DELETE SET NULL,
+    priority     VARCHAR(16)  CHECK (priority IS NULL OR priority IN ('critical', 'high', 'medium', 'low')),
+    note         VARCHAR(500) NOT NULL DEFAULT '',
+    created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Ticket history in order, and foreign keys
+CREATE INDEX IF NOT EXISTS idx_ticket_events_ticket_created ON ticket_events (ticket_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_ticket_events_actor_id       ON ticket_events (actor_id);
+CREATE INDEX IF NOT EXISTS idx_ticket_events_assignee_id    ON ticket_events (assignee_id);
+
+-- ------------------------------------------------------------------------------
 -- Seed: seeders/seed.sql
 -- ------------------------------------------------------------------------------
 
@@ -139,11 +273,14 @@ ALTER TABLE users
 -- Safe to run more than once: ON CONFLICT DO NOTHING keeps existing rows
 -- (including any edits made in the app) instead of overwriting them.
 --
--- Demo sign-ins (change these before any real deployment):
---   admin@gmail.com / password   (Main Admin)
---   leadtech        / lead123    (Lead Tech)
---   admin           / admin123   (Lead Tech)
---   dev             / dev123     (Backend Dev)
+-- Demo sign-ins (change these before any real deployment).
+-- Sign in with either the email or the username.
+--   Role       Email                      Username         Password
+--   Lead Tech  admin@gmail.com            admin@gmail.com  password  (Main Admin)
+--   Lead Tech  leadtech@synqweb.local     leadtech         lead123
+--   Lead Tech  admin@synqweb.local        admin            admin123
+--   Developer  alex.rivera@synqweb.local  dev              dev123    (Backend Dev)
+--   End User   enduser@synqweb.local      enduser          user123   (reports issues)
 -- password_hash format: "<salt hex>:<scrypt key hex>" (userStore.hashPassword).
 -- ==============================================================================
 
@@ -152,7 +289,8 @@ VALUES
     ('usr-admin-main', 'admin@gmail.com', 'admin@gmail.com', 'ea46999c4e5aa01c4ebd2ec24adb1072:90d293244be037e54b73fd0818ca30f709de4e73accfcc4e53d1d7b5baf7b418a08dadf2f79c50eaa8de47c8d0e8b07c5874d1aaa73f6a6601c3ce6c820ad5c9', 'Main Admin', 'leadtech', 'Admin', 'Platform', 'active', TRUE),
     ('usr-leadtech', 'leadtech', 'leadtech@synqweb.local', 'c340674a2d654104d1d129ffc739efec:32ab17a3f45c94c16a89f69462c3a6de15fd55a4cfbaf05d9c5c1ce22cf43c1a84487c716aae8d675e6e18268490926cbfdabb780bc607115ae57f8ba698f52c', 'Lead Engineer', 'leadtech', 'Lead Tech', 'Operations', 'active', FALSE),
     ('usr-admin', 'admin', 'admin@synqweb.local', '206b1841366ae88e2dd977624198a6be:0b516d1a655f5ee5556000858704c17cbb736855b6d3c22296243921acf4a42de472a7fdcdeb8716db3eb3077a8a202819f32477cad3054f65363dbd18060dee', 'Lead Engineer', 'leadtech', 'Lead Tech', 'Operations', 'active', FALSE),
-    ('usr-dev-alex', 'dev', 'alex.rivera@synqweb.local', 'ad30047360d5da9f98a014ea1688879e:b9718e19156dc0022fbc233c739ecb36be3b0b5ce112492e87904b6e59a55ec5e162dfaa74379c780a851a7775979b4d22f578b170b6ec04db9cb0ed49d48eee', 'Alex Rivera', 'dev', 'Backend Dev', 'Backend', 'active', FALSE)
+    ('usr-dev-alex', 'dev', 'alex.rivera@synqweb.local', 'ad30047360d5da9f98a014ea1688879e:b9718e19156dc0022fbc233c739ecb36be3b0b5ce112492e87904b6e59a55ec5e162dfaa74379c780a851a7775979b4d22f578b170b6ec04db9cb0ed49d48eee', 'Alex Rivera', 'dev', 'Backend Dev', 'Backend', 'active', FALSE),
+    ('usr-enduser-demo', 'enduser', 'enduser@synqweb.local', 'b130e14d0fe520b45d15229fd0b7ae2e:bd2389ba8d421242caeed138081d334b91d0bd0bdf6451407460502e875bee4afac7993011e9ff8eeb734edbe8f41eb21625f57ab1f7977322a9eb8d3a7e048b', 'Jamie Santos', 'enduser', 'End User', '', 'active', FALSE)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO app_settings (setting_key, setting_value)

@@ -12,7 +12,10 @@
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="../css/dashboard.css">
+    <script src="../js/synq-tickets.js" defer></script>
     <script src="dashboard.js" defer></script>
+    <script src="dev-team.js" defer></script>
+    <script src="tickets.js" defer></script>
 </head>
 
 <body class="app-body">
@@ -270,7 +273,7 @@
                                         d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value">14</p>
+                            <p id="lead-kpi-triage" class="kpi-card__value">0</p>
                             <p class="kpi-card__sub">Waiting for assignment</p>
                         </article>
 
@@ -286,8 +289,8 @@
                                         d="M12 18a3.75 3.75 0 0 0 .495-7.468 5.99 5.99 0 0 0-1.925 3.547 5.975 5.975 0 0 1-2.133-1.001A3.75 3.75 0 0 0 12 18Z" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value">3</p>
-                            <p class="kpi-card__sub">Active fires &bull; Needs focus</p>
+                            <p id="lead-kpi-critical" class="kpi-card__value">0</p>
+                            <p class="kpi-card__sub">Unfinished critical tickets</p>
                         </article>
 
                         <article class="card kpi-card">
@@ -300,8 +303,8 @@
                                         d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value">5</p>
-                            <p class="kpi-card__sub">Nearing SLA deadline</p>
+                            <p id="lead-kpi-overdue" class="kpi-card__value">0</p>
+                            <p id="lead-kpi-overdue-sub" class="kpi-card__sub">Nearing or past the SLA deadline</p>
                         </article>
 
                         <article class="card kpi-card">
@@ -314,8 +317,8 @@
                                         d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__value">28</p>
-                            <p class="kpi-card__sub">Closed today &bull; 100% SLA</p>
+                            <p id="lead-kpi-resolved" class="kpi-card__value">0</p>
+                            <p id="lead-kpi-resolved-sub" class="kpi-card__sub">Resolved today</p>
                         </article>
                     </div>
 
@@ -328,15 +331,16 @@
                             </div>
 
                             <div class="pill-tabs" role="tablist" aria-label="Queue filters">
-                                <button type="button" class="pill-tab is-active" role="tab" aria-selected="true" data-queue-filter="all">All (42)</button>
-                                <button type="button" class="pill-tab" role="tab" aria-selected="false" data-queue-filter="to-assign">To Assign (14)</button>
-                                <button type="button" class="pill-tab" role="tab" aria-selected="false" data-queue-filter="critical">Critical (3)</button>
-                                <button type="button" class="pill-tab" role="tab" aria-selected="false" data-queue-filter="overdue">Overdue (5)</button>
-                                <button type="button" class="pill-tab" role="tab" aria-selected="false" data-queue-filter="reopened">Reopened (2)</button>
+                                <button type="button" id="queue-tab-all" class="pill-tab is-active" role="tab" aria-selected="true" aria-controls="dashboard-queue-panel" data-queue-filter="all">All <span data-queue-count="all">(0)</span></button>
+                                <button type="button" id="queue-tab-to-assign" class="pill-tab" role="tab" aria-selected="false" aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="to-assign">To Assign <span data-queue-count="to-assign">(0)</span></button>
+                                <button type="button" id="queue-tab-critical" class="pill-tab" role="tab" aria-selected="false" aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="critical">Critical <span data-queue-count="critical">(0)</span></button>
+                                <button type="button" id="queue-tab-overdue" class="pill-tab" role="tab" aria-selected="false" aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="overdue">Overdue <span data-queue-count="overdue">(0)</span></button>
+                                <button type="button" id="queue-tab-reopened" class="pill-tab" role="tab" aria-selected="false" aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="reopened">Reopened <span data-queue-count="reopened">(0)</span></button>
                             </div>
 
-                            <div class="table-wrap">
+                            <div id="dashboard-queue-panel" class="table-wrap" role="tabpanel" aria-labelledby="queue-tab-all">
                                 <table class="data-table">
+                                    <caption class="visually-hidden">Unfinished tickets, most urgent first</caption>
                                     <thead>
                                         <tr>
                                             <th scope="col">Ticket ID</th>
@@ -349,44 +353,8 @@
                                         </tr>
                                     </thead>
                                     <tbody id="dashboard-queue-body">
-                                        <tr data-queue-tags="to-assign critical overdue" data-ticket-id="TCK-1042" data-ticket-title="Login Error on Checkout" data-ticket-requester="user@email.com" data-ticket-category="Auth" data-ticket-priority="Critical" data-ticket-assignee="Unassigned" data-ticket-sla="24m left">
-                                            <td class="cell-mono">TCK-1042</td>
-                                            <td>
-                                                <div class="cell-primary">Login Error on Checkout</div>
-                                                <div class="cell-secondary">user@email.com</div>
-                                            </td>
-                                            <td><span class="chip-select">Cat: Auth</span></td>
-                                            <td><span class="badge badge--danger-soft">Critical</span></td>
-                                            <td><button type="button" class="chip-btn js-assign-ticket">Unassigned</button></td>
-                                            <td class="text-danger text-medium">24m left</td>
-                                            <td><button type="button" class="btn btn--outline btn--xs js-view-ticket">View</button>
-                                            </td>
-                                        </tr>
-                                        <tr data-queue-tags="to-assign overdue" data-ticket-id="TCK-1041" data-ticket-title="DB Timeout on API" data-ticket-requester="dev@example.com" data-ticket-category="Backend" data-ticket-priority="High" data-ticket-assignee="Unassigned" data-ticket-sla="1h 15m left">
-                                            <td class="cell-mono">TCK-1041</td>
-                                            <td>
-                                                <div class="cell-primary">DB Timeout on API</div>
-                                                <div class="cell-secondary">dev@example.com</div>
-                                            </td>
-                                            <td><span class="chip-select">Cat: Backend</span></td>
-                                            <td><span class="badge badge--orange-soft">High</span></td>
-                                            <td><button type="button" class="chip-btn js-assign-ticket">Assign Dev...</button></td>
-                                            <td class="text-warning text-medium">1h 15m left</td>
-                                            <td><button type="button" class="btn btn--outline btn--xs js-view-ticket">View</button>
-                                            </td>
-                                        </tr>
-                                        <tr data-queue-tags="to-assign reopened" data-ticket-id="TCK-1039" data-ticket-title="CSS Broken on Mobile" data-ticket-requester="buyer@gmail.com" data-ticket-category="Frontend" data-ticket-priority="Medium" data-ticket-assignee="Unassigned" data-ticket-sla="3h 40m left">
-                                            <td class="cell-mono">TCK-1039</td>
-                                            <td>
-                                                <div class="cell-primary">CSS Broken on Mobile</div>
-                                                <div class="cell-secondary">buyer@gmail.com</div>
-                                            </td>
-                                            <td><span class="chip-select">Cat: Frontend</span></td>
-                                            <td><span class="badge badge--warning-soft">Medium</span></td>
-                                            <td><button type="button" class="chip-btn js-assign-ticket">Assign Dev...</button></td>
-                                            <td class="text-warning text-medium">3h 40m left</td>
-                                            <td><button type="button" class="btn btn--outline btn--xs js-view-ticket">View</button>
-                                            </td>
+                                        <tr class="empty-state-row">
+                                            <td colspan="7">Loading tickets...</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -401,70 +369,8 @@
                                     <button type="button" id="add-dev-btn" class="btn btn--primary btn--sm">+ Add Dev</button>
                                 </div>
 
-                                <ul id="dev-capacity-list" class="capacity-list">
-                                    <li class="capacity-item">
-                                        <div class="capacity-item__user">
-                                            <span class="avatar avatar--blue" aria-hidden="true">AR</span>
-                                            <div>
-                                                <div class="cell-primary">Alex Rivera</div>
-                                                <div class="cell-secondary">Backend</div>
-                                            </div>
-                                        </div>
-                                        <div class="capacity-item__meter">
-                                            <span class="meter-label">3/5 active</span>
-                                            <div class="progress-track"><span
-                                                    class="progress-fill progress-fill--success w-60"></span></div>
-                                        </div>
-                                        <span class="badge badge--success-soft">Active</span>
-                                    </li>
-
-                                    <li class="capacity-item">
-                                        <div class="capacity-item__user">
-                                            <span class="avatar avatar--amber" aria-hidden="true">ML</span>
-                                            <div>
-                                                <div class="cell-primary">Maya Lin</div>
-                                                <div class="cell-secondary">Frontend</div>
-                                            </div>
-                                        </div>
-                                        <div class="capacity-item__meter">
-                                            <span class="meter-label">4/5 active</span>
-                                            <div class="progress-track"><span
-                                                    class="progress-fill progress-fill--warning w-80"></span></div>
-                                        </div>
-                                        <span class="badge badge--success-soft">Active</span>
-                                    </li>
-
-                                    <li class="capacity-item">
-                                        <div class="capacity-item__user">
-                                            <span class="avatar avatar--teal" aria-hidden="true">JK</span>
-                                            <div>
-                                                <div class="cell-primary">Jordan K.</div>
-                                                <div class="cell-secondary">Fullstack</div>
-                                            </div>
-                                        </div>
-                                        <div class="capacity-item__meter">
-                                            <span class="meter-label">1/5 active</span>
-                                            <div class="progress-track"><span
-                                                    class="progress-fill progress-fill--success w-20"></span></div>
-                                        </div>
-                                        <span class="badge badge--success-soft">Active</span>
-                                    </li>
-
-                                    <li class="capacity-item">
-                                        <div class="capacity-item__user">
-                                            <span class="avatar avatar--slate" aria-hidden="true">SC</span>
-                                            <div>
-                                                <div class="cell-primary">Sarah Chen</div>
-                                                <div class="cell-secondary">Database</div>
-                                            </div>
-                                        </div>
-                                        <div class="capacity-item__meter">
-                                            <span class="meter-label">2/5 active</span>
-                                            <div class="progress-track"><span
-                                                    class="progress-fill progress-fill--success w-40"></span></div>
-                                        </div>
-                                        <span class="badge badge--success-soft">Active</span>
-                                    </li>
+                                <ul id="dev-capacity-list" class="capacity-list" aria-live="polite">
+                                    <li class="capacity-empty">Loading team...</li>
                                 </ul>
                             </article>
 
@@ -480,58 +386,115 @@
                                         <h2 class="card__title">Escalations &amp; Blockers</h2>
                                     </div>
                                 </div>
-                                <div class="escalation-item">
-                                    <div class="cell-primary">TCK-1035</div>
-                                    <div class="cell-secondary">Blocked &bull; Waiting Lead Review</div>
-                                </div>
+                                <ul id="escalation-list" class="escalation-list" aria-live="polite">
+                                    <li class="capacity-empty">Loading...</li>
+                                </ul>
                             </article>
                         </div>
                     </div>
                 </section>
 
                 <!-- =========================================================
-                     MODULE 2: TICKETS (PLACEHOLDER UNTIL DESIGN PROVIDED)
+                     MODULE 2: TICKETS (every reported issue)
                      ========================================================= -->
                 <section id="view-tickets" class="module-view" aria-labelledby="heading-tickets" hidden>
                     <div class="page-header">
                         <div>
                             <h1 id="heading-tickets" class="page-title">Tickets</h1>
-                            <p class="page-subtitle">Module layout reserved — ready to align once the Tickets screen
-                                design is provided.</p>
+                            <p class="page-subtitle">Every issue reported by end users, from new reports to confirmed fixes.</p>
                         </div>
                     </div>
-                    <article class="card placeholder-card">
-                        <svg class="icon icon--lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
-                        </svg>
-                        <h2 class="placeholder-card__title">Tickets Module Ready for Design</h2>
-                        <p class="placeholder-card__text">Share the Tickets screen reference image whenever you are
-                            ready and this view will be built to match the rest of Lead Engine.</p>
+
+                    <article class="card panel-card">
+                        <div class="card__header card__header--between">
+                            <div id="tickets-tabs" class="segmented-tabs" role="tablist" aria-label="Ticket status">
+                                <button type="button" id="tickets-tab-all" class="seg-tab is-active" role="tab" aria-selected="true" aria-controls="tickets-panel" data-ticket-status="all">All <span data-ticket-count="all">(0)</span></button>
+                                <button type="button" id="tickets-tab-open" class="seg-tab" role="tab" aria-selected="false" aria-controls="tickets-panel" tabindex="-1" data-ticket-status="open">New <span data-ticket-count="open">(0)</span></button>
+                                <button type="button" id="tickets-tab-active" class="seg-tab" role="tab" aria-selected="false" aria-controls="tickets-panel" tabindex="-1" data-ticket-status="active">Being Fixed <span data-ticket-count="active">(0)</span></button>
+                                <button type="button" id="tickets-tab-resolved" class="seg-tab" role="tab" aria-selected="false" aria-controls="tickets-panel" tabindex="-1" data-ticket-status="resolved">Resolved <span data-ticket-count="resolved">(0)</span></button>
+                                <button type="button" id="tickets-tab-closed" class="seg-tab" role="tab" aria-selected="false" aria-controls="tickets-panel" tabindex="-1" data-ticket-status="closed">Closed <span data-ticket-count="closed">(0)</span></button>
+                            </div>
+                            <div class="toolbar-inline">
+                                <label for="tickets-priority-filter" class="visually-hidden">Filter by priority</label>
+                                <select id="tickets-priority-filter" class="form-select form-select--compact">
+                                    <option value="">All priorities</option>
+                                    <option value="critical">Critical</option>
+                                    <option value="high">High</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="low">Low</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="tickets-panel" role="tabpanel" aria-labelledby="tickets-tab-all">
+                            <p id="tickets-meta" class="cell-secondary list-meta" aria-live="polite"></p>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <caption class="visually-hidden">Tickets</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Ticket ID</th>
+                                            <th scope="col">Issue / Reporter</th>
+                                            <th scope="col">Priority</th>
+                                            <th scope="col">Status</th>
+                                            <th scope="col">Assignee</th>
+                                            <th scope="col">SLA</th>
+                                            <th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tickets-body">
+                                        <tr class="empty-state-row">
+                                            <td colspan="7">Loading tickets...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <nav id="tickets-pager" class="pager" aria-label="Ticket pages" hidden>
+                                <button type="button" id="tickets-prev" class="btn btn--outline btn--xs">Previous</button>
+                                <span id="tickets-page-label" class="cell-secondary"></span>
+                                <button type="button" id="tickets-next" class="btn btn--outline btn--xs">Next</button>
+                            </nav>
+                        </div>
                     </article>
                 </section>
 
                 <!-- =========================================================
-                     MODULE 3: TRIAGE QUEUE (PLACEHOLDER UNTIL DESIGN PROVIDED)
+                     MODULE 3: TRIAGE QUEUE (new reports waiting for a developer)
                      ========================================================= -->
                 <section id="view-triage-queue" class="module-view" aria-labelledby="heading-triage" hidden>
                     <div class="page-header">
                         <div>
                             <h1 id="heading-triage" class="page-title">Triage Queue</h1>
-                            <p class="page-subtitle">Module layout reserved — ready to align once the Triage Queue
-                                screen design is provided.</p>
+                            <p class="page-subtitle">New reports from end users that still need a developer. The most urgent and oldest are at the top.</p>
                         </div>
                     </div>
-                    <article class="card placeholder-card">
-                        <svg class="icon icon--lg text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M11.35 3.836c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m8.9-4.414c.376.023.75.05 1.124.08 1.131.094 1.976 1.057 1.976 2.192V16.5A2.25 2.25 0 0 1 18 18.75h-2.25m-7.5-10.5H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V18.75m-7.5-10.5h6.375c.621 0 1.125.504 1.125 1.125v9.375m-8.25-3 1.5 1.5 3-3.75" />
-                        </svg>
-                        <h2 class="placeholder-card__title">Triage Queue Module Ready for Design</h2>
-                        <p class="placeholder-card__text">Share the Triage Queue screen reference image whenever you are
-                            ready and this view will be built to match the rest of Lead Engine.</p>
+
+                    <article class="card panel-card">
+                        <div class="card__header card__header--between">
+                            <h2 class="card__title">Waiting for Assignment</h2>
+                            <span id="triage-count" class="badge badge--warning-soft">0 waiting</span>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <caption class="visually-hidden">Reports waiting for a developer</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Ticket ID</th>
+                                        <th scope="col">Issue / Reporter</th>
+                                        <th scope="col">Category</th>
+                                        <th scope="col">Priority</th>
+                                        <th scope="col">Reported</th>
+                                        <th scope="col">SLA</th>
+                                        <th scope="col">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="triage-body">
+                                    <tr class="empty-state-row">
+                                        <td colspan="7">Loading reports...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </article>
                 </section>
 
@@ -545,7 +508,8 @@
                             <p class="page-subtitle">Manage engineer availability, active workloads, and team
                                 permissions</p>
                         </div>
-                        <button type="button" class="btn btn--primary">
+                        <button type="button" id="team-add-dev-btn" class="btn btn--primary"
+                            aria-haspopup="dialog" aria-controls="team-add-modal">
                             <!-- Heroicon: user-plus -->
                             <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="1.5" aria-hidden="true">
@@ -556,26 +520,36 @@
                         </button>
                     </div>
 
-                    <div class="segmented-tabs" role="tablist" aria-label="Team status filters">
-                        <button type="button" class="seg-tab is-active" role="tab" aria-selected="true">All Members
-                            (8)</button>
-                        <button type="button" class="seg-tab" role="tab" aria-selected="false">Available (5)</button>
-                        <button type="button" class="seg-tab" role="tab" aria-selected="false">At Capacity (2)</button>
-                        <button type="button" class="seg-tab" role="tab" aria-selected="false">Out of Office
-                            (1)</button>
-                        <button type="button" class="seg-tab" role="tab" aria-selected="false">Pending Invites
-                            (1)</button>
+                    <div id="team-filter-tabs" class="segmented-tabs" role="tablist" aria-label="Team status filters">
+                        <button type="button" id="team-tab-all" class="seg-tab is-active" role="tab"
+                            aria-selected="true" aria-controls="team-roster-panel" data-team-filter="all">All Members
+                            <span data-team-count="all">(0)</span></button>
+                        <button type="button" id="team-tab-available" class="seg-tab" role="tab"
+                            aria-selected="false" aria-controls="team-roster-panel" data-team-filter="available"
+                            tabindex="-1">Available <span data-team-count="available">(0)</span></button>
+                        <button type="button" id="team-tab-at-capacity" class="seg-tab" role="tab"
+                            aria-selected="false" aria-controls="team-roster-panel" data-team-filter="at-capacity"
+                            tabindex="-1">At Capacity <span data-team-count="at-capacity">(0)</span></button>
+                        <button type="button" id="team-tab-out-of-office" class="seg-tab" role="tab"
+                            aria-selected="false" aria-controls="team-roster-panel" data-team-filter="out-of-office"
+                            tabindex="-1">Out of Office <span data-team-count="out-of-office">(0)</span></button>
+                        <button type="button" id="team-tab-pending-requests" class="seg-tab" role="tab"
+                            aria-selected="false" aria-controls="team-roster-panel" data-team-filter="pending-requests"
+                            tabindex="-1">Pending Requests <span data-team-count="pending-requests">(0)</span></button>
                     </div>
 
                     <div class="split-grid split-grid--devteam">
-                        <!-- Left: Developer Roster Table -->
-                        <article class="card panel-card">
-                            <div class="card__header">
-                                <h2 class="card__title">Developer Roster &amp; Active Load</h2>
+                        <!-- Left: Developer Roster Table (tab panel for the filters above) -->
+                        <article id="team-roster-panel" class="card panel-card" role="tabpanel"
+                            aria-labelledby="team-tab-all">
+                            <div class="card__header card__header--between">
+                                <h2 id="team-roster-title" class="card__title" tabindex="-1">Developer Roster &amp;
+                                    Active Load</h2>
+                                <p id="team-roster-meta" class="cell-secondary" aria-live="polite">Loading team...</p>
                             </div>
 
                             <div class="table-wrap">
-                                <table class="data-table">
+                                <table class="data-table" aria-labelledby="team-roster-title">
                                     <thead>
                                         <tr>
                                             <th scope="col">Engineer</th>
@@ -587,278 +561,16 @@
                                             <th scope="col">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>
-                                                <div class="user-cell">
-                                                    <span class="avatar avatar--blue" aria-hidden="true">AR</span>
-                                                    <div>
-                                                        <div class="cell-primary">Alex Rivera</div>
-                                                        <div class="cell-secondary">alex.r@leadtech.com</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="tag-neutral">Backend</span></td>
-                                            <td>
-                                                <div class="load-cell">
-                                                    <span class="load-cell__text">3 / 5 tickets active</span>
-                                                    <div class="load-cell__row">
-                                                        <div class="progress-track"><span
-                                                                class="progress-fill progress-fill--success w-60"></span>
-                                                        </div>
-                                                        <span class="load-cell__pct">60%</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="badge badge--danger-soft">0 Critical</span></td>
-                                            <td class="text-medium">96.4% on-time</td>
-                                            <td><span class="status-pill status-pill--success">Active</span></td>
-                                            <td>
-                                                <div class="action-group">
-                                                    <button type="button" class="btn btn--outline btn--xs">View
-                                                        Tickets</button>
-                                                    <button type="button" class="btn-kebab"
-                                                        aria-label="More actions for Alex Rivera">&#8942;</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-
-                                        <tr>
-                                            <td>
-                                                <div class="user-cell">
-                                                    <span class="avatar avatar--amber" aria-hidden="true">ML</span>
-                                                    <div>
-                                                        <div class="cell-primary">Maya Lin</div>
-                                                        <div class="cell-secondary">maya.l@leadtech.com</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="tag-neutral">Frontend</span></td>
-                                            <td>
-                                                <div class="load-cell">
-                                                    <span class="load-cell__text">4 / 5 tickets active</span>
-                                                    <div class="load-cell__row">
-                                                        <div class="progress-track"><span
-                                                                class="progress-fill progress-fill--warning w-80"></span>
-                                                        </div>
-                                                        <span class="load-cell__pct">80%</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="badge badge--danger-soft">1 Critical</span></td>
-                                            <td class="text-medium">94.8% on-time</td>
-                                            <td><span class="status-pill status-pill--success">Active</span></td>
-                                            <td>
-                                                <div class="action-group">
-                                                    <button type="button" class="btn btn--outline btn--xs">View
-                                                        Tickets</button>
-                                                    <button type="button" class="btn-kebab"
-                                                        aria-label="More actions for Maya Lin">&#8942;</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-
-                                        <tr>
-                                            <td>
-                                                <div class="user-cell">
-                                                    <span class="avatar avatar--teal" aria-hidden="true">JK</span>
-                                                    <div>
-                                                        <div class="cell-primary">Jordan K.</div>
-                                                        <div class="cell-secondary">jordan.k@leadtech.com</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="tag-neutral">Fullstack</span></td>
-                                            <td>
-                                                <div class="load-cell">
-                                                    <span class="load-cell__text">1 / 5 tickets active</span>
-                                                    <div class="load-cell__row">
-                                                        <div class="progress-track"><span
-                                                                class="progress-fill progress-fill--success w-20"></span>
-                                                        </div>
-                                                        <span class="load-cell__pct">20%</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="badge badge--danger-soft">0 Critical</span></td>
-                                            <td class="text-medium">98.1% on-time</td>
-                                            <td><span class="status-pill status-pill--success">Active</span></td>
-                                            <td>
-                                                <div class="action-group">
-                                                    <button type="button" class="btn btn--outline btn--xs">View
-                                                        Tickets</button>
-                                                    <button type="button" class="btn-kebab"
-                                                        aria-label="More actions for Jordan K.">&#8942;</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-
-                                        <tr>
-                                            <td>
-                                                <div class="user-cell">
-                                                    <span class="avatar avatar--slate" aria-hidden="true">SC</span>
-                                                    <div>
-                                                        <div class="cell-primary">Sarah Chen</div>
-                                                        <div class="cell-secondary">sarah.c@leadtech.com</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="tag-neutral">Database</span></td>
-                                            <td>
-                                                <div class="load-cell">
-                                                    <span class="load-cell__text">2 / 5 tickets active</span>
-                                                    <div class="load-cell__row">
-                                                        <div class="progress-track"><span
-                                                                class="progress-fill progress-fill--success w-40"></span>
-                                                        </div>
-                                                        <span class="load-cell__pct">40%</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="badge badge--danger-soft">0 Critical</span></td>
-                                            <td class="text-medium">95.5% on-time</td>
-                                            <td><span class="status-pill status-pill--success">Active</span></td>
-                                            <td>
-                                                <div class="action-group">
-                                                    <button type="button" class="btn btn--outline btn--xs">View
-                                                        Tickets</button>
-                                                    <button type="button" class="btn-kebab"
-                                                        aria-label="More actions for Sarah Chen">&#8942;</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-
-                                        <tr>
-                                            <td>
-                                                <div class="user-cell">
-                                                    <span class="avatar avatar--indigo" aria-hidden="true">LF</span>
-                                                    <div>
-                                                        <div class="cell-primary">Liam Foster</div>
-                                                        <div class="cell-secondary">liam.f@leadtech.com</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="tag-neutral">Mobile</span></td>
-                                            <td>
-                                                <div class="load-cell">
-                                                    <span class="load-cell__text">0 / 4 tickets active</span>
-                                                    <div class="load-cell__row">
-                                                        <div class="progress-track"><span
-                                                                class="progress-fill progress-fill--neutral w-0"></span>
-                                                        </div>
-                                                        <span class="load-cell__pct">0%</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="badge badge--danger-soft">0 Critical</span></td>
-                                            <td class="text-medium">100% on-time</td>
-                                            <td><span class="status-pill status-pill--success">Active</span></td>
-                                            <td>
-                                                <div class="action-group">
-                                                    <button type="button" class="btn btn--outline btn--xs">View
-                                                        Tickets</button>
-                                                    <button type="button" class="btn-kebab"
-                                                        aria-label="More actions for Liam Foster">&#8942;</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-
-                                        <tr>
-                                            <td>
-                                                <div class="user-cell">
-                                                    <span class="avatar avatar--rose" aria-hidden="true">MV</span>
-                                                    <div>
-                                                        <div class="cell-primary">Marcus Vance</div>
-                                                        <div class="cell-secondary">marcus.v@leadtech.com</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="tag-neutral">Infrastructure</span></td>
-                                            <td>
-                                                <div class="load-cell">
-                                                    <span class="load-cell__text">5 / 5 tickets active</span>
-                                                    <div class="load-cell__row">
-                                                        <div class="progress-track"><span
-                                                                class="progress-fill progress-fill--danger w-100"></span>
-                                                        </div>
-                                                        <span class="load-cell__pct">100%</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="badge badge--danger-soft">2 Critical</span></td>
-                                            <td class="text-medium">91.2% on-time</td>
-                                            <td><span class="status-pill status-pill--warning">At Capacity</span></td>
-                                            <td>
-                                                <div class="action-group">
-                                                    <button type="button" class="btn btn--outline btn--xs">View
-                                                        Tickets</button>
-                                                    <button type="button" class="btn-kebab"
-                                                        aria-label="More actions for Marcus Vance">&#8942;</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-
-                                        <tr>
-                                            <td>
-                                                <div class="user-cell">
-                                                    <span class="avatar avatar--slate" aria-hidden="true">DK</span>
-                                                    <div>
-                                                        <div class="cell-primary">David Kim</div>
-                                                        <div class="cell-secondary">david.k@leadtech.com</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="tag-neutral">Backend</span></td>
-                                            <td class="text-muted">&mdash;</td>
-                                            <td class="text-muted">&mdash;</td>
-                                            <td class="text-medium">93.0% on-time</td>
-                                            <td>
-                                                <span class="status-pill status-pill--muted">Out of Office</span>
-                                                <div class="status-note">Returns tomorrow</div>
-                                            </td>
-                                            <td>
-                                                <div class="action-group">
-                                                    <button type="button" class="btn btn--outline btn--xs">View
-                                                        Tickets</button>
-                                                    <button type="button" class="btn-kebab"
-                                                        aria-label="More actions for David Kim">&#8942;</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-
-                                        <tr>
-                                            <td>
-                                                <div class="user-cell">
-                                                    <span class="avatar avatar--teal" aria-hidden="true">ER</span>
-                                                    <div>
-                                                        <div class="cell-primary">Elena Rostova</div>
-                                                        <div class="cell-secondary">elena.r@leadtech.com</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span class="tag-neutral">Frontend</span></td>
-                                            <td class="text-muted">Pending Invite</td>
-                                            <td class="text-muted">&mdash;</td>
-                                            <td class="text-muted">&mdash;</td>
-                                            <td>
-                                                <span class="status-pill status-pill--info">Invited</span>
-                                                <div class="status-note">Sent 4h ago</div>
-                                            </td>
-                                            <td>
-                                                <div class="action-group">
-                                                    <button type="button" class="btn btn--outline btn--xs">Resend
-                                                        Invite</button>
-                                                    <button type="button" class="btn-kebab"
-                                                        aria-label="More actions for Elena Rostova">&#8942;</button>
-                                                </div>
-                                            </td>
+                                    <tbody id="team-roster-body">
+                                        <tr class="empty-state-row">
+                                            <td colspan="7">Loading team members...</td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>
                         </article>
 
-                        <!-- Right Column: Team Capacity Health & Invite Form -->
+                        <!-- Right Column: Team Capacity Health -->
                         <div class="stack-col">
                             <article class="card panel-card">
                                 <div class="card__header">
@@ -867,64 +579,22 @@
                                 <dl class="health-grid">
                                     <div class="health-stat">
                                         <dt>Total active tickets</dt>
-                                        <dd class="health-stat__val">15 / 35 max capacity</dd>
-                                        <dd class="health-stat__sub">42% total load</dd>
+                                        <dd id="team-health-load" class="health-stat__val">&mdash;</dd>
+                                        <dd id="team-health-load-sub" class="health-stat__sub">&nbsp;</dd>
                                     </div>
                                     <div class="health-stat">
                                         <dt>Unassigned backlog</dt>
-                                        <dd class="health-stat__val">14 tickets waiting</dd>
+                                        <dd id="team-health-backlog" class="health-stat__val">&mdash;</dd>
                                     </div>
                                     <div class="health-stat">
                                         <dt>On-duty today</dt>
-                                        <dd class="health-stat__val">6 devs active, 1 out of office, 1 pending</dd>
+                                        <dd id="team-health-duty" class="health-stat__val">&mdash;</dd>
                                     </div>
                                     <div class="health-stat">
                                         <dt>Top expertise needed</dt>
-                                        <dd class="health-stat__val">Auth, Backend triage</dd>
+                                        <dd id="team-health-expertise" class="health-stat__val">&mdash;</dd>
                                     </div>
                                 </dl>
-                            </article>
-
-                            <article class="card panel-card">
-                                <div class="card__header">
-                                    <p class="card__eyebrow">Invite New Developer</p>
-                                    <h2 class="card__title">Add Dev to Team</h2>
-                                </div>
-                                <form class="invite-form" novalidate>
-                                    <div class="field-group">
-                                        <label for="invite-name" class="field-label">Full Name</label>
-                                        <input type="text" id="invite-name" name="fullName" class="field-control"
-                                            placeholder="e.g., Jane Doe">
-                                    </div>
-                                    <div class="field-group">
-                                        <label for="invite-email" class="field-label">Work Email</label>
-                                        <input type="email" id="invite-email" name="workEmail" class="field-control"
-                                            placeholder="e.g., jane@leadtech.com">
-                                    </div>
-                                    <div class="field-row">
-                                        <div class="field-group">
-                                            <label for="invite-specialty" class="field-label">Specialty/Stack</label>
-                                            <select id="invite-specialty" name="specialty" class="field-control">
-                                                <option value="Backend" selected>Backend</option>
-                                                <option value="Frontend">Frontend</option>
-                                                <option value="Fullstack">Fullstack</option>
-                                                <option value="Database">Database</option>
-                                                <option value="Mobile">Mobile</option>
-                                                <option value="Infrastructure">Infrastructure</option>
-                                            </select>
-                                        </div>
-                                        <div class="field-group">
-                                            <label for="invite-capacity" class="field-label">Capacity Limit</label>
-                                            <input type="text" id="invite-capacity" name="capacityLimit"
-                                                class="field-control" value="5 tickets max">
-                                        </div>
-                                    </div>
-                                    <p class="field-help">Role restricted to 'dev' (Developer)</p>
-                                    <div class="invite-form__actions">
-                                        <button type="button" class="btn btn--primary">Send Invite Link</button>
-                                        <button type="button" class="btn btn--outline">Cancel</button>
-                                    </div>
-                                </form>
                             </article>
                         </div>
                     </div>
@@ -1686,6 +1356,7 @@
                                     <option value="all">All Roles</option>
                                     <option value="leadtech">Lead Tech / Admin</option>
                                     <option value="dev">Developer</option>
+                                    <option value="enduser">End User</option>
                                 </select>
                             </div>
                         </div>
@@ -1705,6 +1376,36 @@
                                 <tbody id="settings-users-body">
                                     <tr class="empty-state-row">
                                         <td colspan="6">Loading user accounts...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+
+                    <!-- Specialty Change Requests (Admin review; filed from Dev Team) -->
+                    <article class="card panel-card" aria-labelledby="specialty-requests-title">
+                        <div class="card__header card__header--between">
+                            <div>
+                                <h2 id="specialty-requests-title" class="card__title">Specialty Change Requests</h2>
+                                <p class="cell-secondary">Lead Techs file these from Dev Team. Approving updates the
+                                    developer's specialty.</p>
+                            </div>
+                            <span id="specialty-requests-count" class="badge badge--neutral-soft">0 pending</span>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table" aria-labelledby="specialty-requests-title">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Developer</th>
+                                        <th scope="col">Change</th>
+                                        <th scope="col">Reason</th>
+                                        <th scope="col">Requested</th>
+                                        <th scope="col">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="specialty-requests-body">
+                                    <tr class="empty-state-row">
+                                        <td colspan="5">Loading requests...</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -1749,91 +1450,106 @@
         </div>
     </div>
 
-    <!-- Ticket Quick-View & Assignment Modal -->
-    <div id="ticket-modal" class="modal-backdrop" hidden>
-        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ticket-modal-title">
+    <!-- Ticket details (Lead Tech) -->
+    <div id="ticket-detail-modal" class="modal-backdrop" hidden>
+        <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="ticket-detail-title"
+            aria-describedby="ticket-detail-code">
             <div class="modal-card__header">
                 <div>
-                    <span id="ticket-modal-id" class="cell-mono text-primary">TCK-0000</span>
-                    <h2 id="ticket-modal-title" class="modal-card__title">Ticket Details</h2>
+                    <span id="ticket-detail-code" class="cell-mono text-primary">TCK-0000</span>
+                    <h2 id="ticket-detail-title" class="modal-card__title">Ticket Details</h2>
                 </div>
-                <button type="button" id="ticket-modal-close" class="icon-btn" aria-label="Close ticket dialog">
+                <button type="button" id="ticket-detail-close" class="icon-btn" aria-label="Close ticket details">
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
-            <form id="ticket-assign-form" class="modal-card__body">
-                <dl class="detail-grid">
-                    <div>
-                        <dt class="detail-label">Requester</dt>
-                        <dd id="ticket-modal-requester" class="detail-value">-</dd>
-                    </div>
-                    <div>
-                        <dt class="detail-label">Category</dt>
-                        <dd id="ticket-modal-category" class="detail-value">-</dd>
-                    </div>
-                    <div>
-                        <dt class="detail-label">Priority</dt>
-                        <dd id="ticket-modal-priority" class="detail-value">-</dd>
-                    </div>
-                    <div>
-                        <dt class="detail-label">SLA Timer</dt>
-                        <dd id="ticket-modal-sla" class="detail-value">-</dd>
-                    </div>
-                </dl>
-                <div class="form-field">
-                    <label for="ticket-assignee-select" class="form-label">Assign Developer</label>
-                    <select id="ticket-assignee-select" name="assignee" class="form-select">
-                        <option value="Unassigned">Unassigned</option>
-                        <option value="Alex Rivera">Alex Rivera (Backend)</option>
-                        <option value="Maya Lin">Maya Lin (Frontend)</option>
-                        <option value="Jordan K.">Jordan K. (Fullstack)</option>
-                        <option value="Sarah Chen">Sarah Chen (Database)</option>
-                    </select>
+            <div class="modal-card__body">
+                <dl id="ticket-detail-facts" class="detail-grid"></dl>
+                <section class="ticket-section" aria-labelledby="ticket-detail-desc-label">
+                    <h3 id="ticket-detail-desc-label" class="ticket-section__title">What happened</h3>
+                    <p id="ticket-detail-description" class="ticket-section__text"></p>
+                </section>
+                <section class="ticket-section" aria-labelledby="ticket-detail-steps-label">
+                    <h3 id="ticket-detail-steps-label" class="ticket-section__title">Steps to reproduce</h3>
+                    <p id="ticket-detail-steps" class="ticket-section__text"></p>
+                </section>
+                <section id="ticket-detail-resolution-wrap" class="ticket-section ticket-section--resolution"
+                    aria-labelledby="ticket-detail-resolution-label" hidden>
+                    <h3 id="ticket-detail-resolution-label" class="ticket-section__title">How it was fixed</h3>
+                    <p id="ticket-detail-resolution" class="ticket-section__text"></p>
+                </section>
+                <section class="ticket-section" aria-labelledby="ticket-detail-history-label">
+                    <h3 id="ticket-detail-history-label" class="ticket-section__title">History</h3>
+                    <ol id="ticket-detail-timeline" class="timeline"></ol>
+                </section>
+                <p id="ticket-detail-error" class="form-error" role="alert" hidden></p>
+                <div class="modal-card__footer modal-card__footer--split">
+                    <button type="button" id="ticket-detail-done" class="btn btn--outline btn--sm footer-start">Close</button>
+                    <button type="button" id="ticket-detail-close-ticket" class="btn btn--outline btn--sm" hidden>Close Ticket</button>
+                    <button type="button" id="ticket-detail-assign" class="btn btn--primary btn--sm" hidden>Assign Developer</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assign a ticket to a developer (Lead Tech) -->
+    <div id="ticket-assign-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ticket-assign-title"
+            aria-describedby="ticket-assign-summary">
+            <div class="modal-card__header">
+                <div>
+                    <span id="ticket-assign-code" class="cell-mono text-primary">TCK-0000</span>
+                    <h2 id="ticket-assign-title" class="modal-card__title">Assign Developer</h2>
+                </div>
+                <button type="button" id="ticket-assign-close" class="icon-btn" aria-label="Close assign dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="ticket-assign-form" class="modal-card__body" novalidate>
+                <p id="ticket-assign-summary" class="cell-secondary"></p>
+                <div class="form-field">
+                    <label for="ticket-assign-developer" class="form-label">Developer</label>
+                    <select id="ticket-assign-developer" name="assigneeId" class="form-select" required
+                        aria-describedby="ticket-assign-developer-hint ticket-assign-developer-error">
+                        <option value="">Select a developer...</option>
+                    </select>
+                    <p id="ticket-assign-developer-hint" class="field-help">Shows each developer's specialty and
+                        current load. Developers who are out of office or disabled cannot be picked.</p>
+                    <p id="ticket-assign-developer-error" class="field-error-msg" aria-live="polite"></p>
+                </div>
+                <div class="form-field">
+                    <label for="ticket-assign-priority" class="form-label">Priority</label>
+                    <select id="ticket-assign-priority" name="priority" class="form-select"
+                        aria-describedby="ticket-assign-priority-hint ticket-assign-priority-error">
+                        <option value="critical">Critical (fix within 4 hours)</option>
+                        <option value="high">High (within 8 hours)</option>
+                        <option value="medium">Medium (within 24 hours)</option>
+                        <option value="low">Low (within 3 days)</option>
+                    </select>
+                    <p id="ticket-assign-priority-hint" class="field-help">Starts as the reporter's choice. The SLA
+                        deadline follows the priority.</p>
+                    <p id="ticket-assign-priority-error" class="field-error-msg" aria-live="polite"></p>
+                </div>
+                <div class="form-field">
+                    <label for="ticket-assign-note" class="form-label">Note for the developer <span
+                            class="cell-secondary">(optional)</span></label>
+                    <textarea id="ticket-assign-note" name="note" class="form-input form-textarea" rows="3"
+                        maxlength="500" autocomplete="off" aria-describedby="ticket-assign-note-error"></textarea>
+                    <p id="ticket-assign-note-error" class="field-error-msg" aria-live="polite"></p>
+                </div>
+                <p id="ticket-assign-error" class="form-error" role="alert" hidden></p>
                 <div class="modal-card__footer">
-                    <button type="button" id="ticket-modal-cancel" class="btn btn--outline btn--sm">Cancel</button>
-                    <button type="submit" class="btn btn--primary btn--sm">Save Assignment</button>
+                    <button type="button" id="ticket-assign-cancel" class="btn btn--outline btn--sm">Cancel</button>
+                    <button type="submit" id="ticket-assign-submit" class="btn btn--primary btn--sm">Assign</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Add Developer Modal -->
-    <div id="add-dev-modal" class="modal-backdrop" hidden>
-        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="add-dev-modal-title">
-            <div class="modal-card__header">
-                <h2 id="add-dev-modal-title" class="modal-card__title">Add Developer to Roster</h2>
-                <button type="button" id="add-dev-modal-close" class="icon-btn" aria-label="Close add developer dialog">
-                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            <form id="add-dev-form" class="modal-card__body" novalidate>
-                <div class="form-field">
-                    <label for="new-dev-name" class="form-label">Developer Name</label>
-                    <input type="text" id="new-dev-name" name="name" class="form-input" placeholder="e.g. Elena Rostova" autocomplete="name" aria-describedby="new-dev-error" required>
-                </div>
-                <div class="form-field">
-                    <label for="new-dev-specialty" class="form-label">Specialty</label>
-                    <select id="new-dev-specialty" name="specialty" class="form-select">
-                        <option value="Backend">Backend</option>
-                        <option value="Frontend">Frontend</option>
-                        <option value="Fullstack">Fullstack</option>
-                        <option value="Database">Database</option>
-                        <option value="DevOps">DevOps</option>
-                    </select>
-                </div>
-                <p id="new-dev-error" class="form-error" role="alert" hidden></p>
-                <div class="modal-card__footer">
-                    <button type="button" id="add-dev-modal-cancel" class="btn btn--outline btn--sm">Cancel</button>
-                    <button type="submit" class="btn btn--primary btn--sm">Add Developer</button>
-                </div>
-            </form>
-        </div>
-    </div>
     <!-- Create / Edit User Account Modal -->
     <div id="account-modal" class="modal-backdrop" hidden>
         <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
@@ -1862,21 +1578,24 @@
                     <div class="form-field">
                         <label for="account-role" class="form-label">Portal Role</label>
                         <select id="account-role" name="role" class="form-select">
-                            <option value="dev">Developer (Dev Portal)</option>
-                            <option value="leadtech">Lead Tech / Admin</option>
+                            <option value="dev">Developer (fixes assigned issues)</option>
+                            <option value="leadtech">Lead Tech / Admin (assigns issues)</option>
+                            <option value="enduser">End User (reports issues)</option>
                         </select>
                     </div>
                     <div class="form-field">
                         <label for="account-role-label" class="form-label">Role Title</label>
                         <input type="text" id="account-role-label" name="roleLabel" class="form-input" placeholder="e.g. Frontend Dev" required>
                     </div>
-                    <div class="form-field">
+                    <div id="account-specialty-field" class="form-field">
                         <label for="account-specialty" class="form-label">Specialty</label>
                         <select id="account-specialty" name="specialty" class="form-select">
                             <option value="Fullstack">Fullstack</option>
                             <option value="Backend">Backend</option>
                             <option value="Frontend">Frontend</option>
                             <option value="Database">Database</option>
+                            <option value="Mobile">Mobile</option>
+                            <option value="Infrastructure">Infrastructure</option>
                             <option value="Operations">Operations</option>
                             <option value="Platform">Platform</option>
                         </select>
@@ -1894,7 +1613,7 @@
                     </div>
                 </div>
                 <fieldset id="account-allowed-modules" class="module-perm-group">
-                    <legend class="form-label">Allowed Modules (Role Visibility)</legend>
+                    <legend class="form-label">Allowed Modules (Lead Tech portal only)</legend>
                     <div class="module-perm-grid">
                         <label class="toggle-row"><input type="checkbox" name="allowedModules" value="dashboard" checked><span>Dashboard</span></label>
                         <label class="toggle-row"><input type="checkbox" name="allowedModules" value="portfolio" checked><span>Portfolio</span></label>
@@ -2036,6 +1755,295 @@
             </form>
         </div>
     </div>
+    <!-- Dev Team: row action menu (positioned next to the clicked kebab button) -->
+    <div id="team-action-menu" class="action-menu" role="menu" aria-label="Developer actions" hidden></div>
+
+    <!-- Dev Team: create a developer account (or add an existing one) -->
+    <div id="team-add-modal" class="modal-backdrop" hidden>
+        <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="team-add-title"
+            aria-describedby="team-add-intro">
+            <div class="modal-card__header">
+                <h2 id="team-add-title" class="modal-card__title">Add Developer</h2>
+                <button type="button" id="team-add-close" class="icon-btn" aria-label="Close add developer dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="team-add-form" class="modal-card__body" novalidate>
+                <fieldset class="choice-group">
+                    <legend class="form-label">How do you want to add them?</legend>
+                    <div class="choice-group__options">
+                        <label class="choice-option">
+                            <input type="radio" id="team-add-mode-new" name="mode" value="new" checked>
+                            <span>Create a new developer account</span>
+                        </label>
+                        <label class="choice-option">
+                            <input type="radio" id="team-add-mode-existing" name="mode" value="existing">
+                            <span>Add an existing account <span id="team-add-existing-count">(0)</span></span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <p id="team-add-intro" class="cell-secondary">They can sign in right away and will only see the
+                    tickets you assign to them.</p>
+
+                <div id="team-add-new-fields" class="form-grid-2">
+                    <div class="form-field">
+                        <label for="team-new-name" class="form-label">Full Name</label>
+                        <input type="text" id="team-new-name" name="displayName" class="form-input" maxlength="120"
+                            autocomplete="off" placeholder="e.g. Maya Lin" aria-describedby="team-new-name-error">
+                        <p id="team-new-name-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="team-new-username" class="form-label">Username</label>
+                        <input type="text" id="team-new-username" name="username" class="form-input" maxlength="60"
+                            autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. maya.lin"
+                            aria-describedby="team-new-username-error">
+                        <p id="team-new-username-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="team-new-email" class="form-label">Work Email</label>
+                        <input type="email" id="team-new-email" name="email" class="form-input" maxlength="190"
+                            autocomplete="off" spellcheck="false" placeholder="e.g. maya@company.com"
+                            aria-describedby="team-new-email-error">
+                        <p id="team-new-email-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="team-new-specialty" class="form-label">Specialty</label>
+                        <select id="team-new-specialty" name="specialty" class="form-select"
+                            aria-describedby="team-new-specialty-hint team-new-specialty-error">
+                            <option value="">Select a specialty...</option>
+                            <option value="Backend">Backend</option>
+                            <option value="Frontend">Frontend</option>
+                            <option value="Fullstack">Fullstack</option>
+                            <option value="Database">Database</option>
+                            <option value="Mobile">Mobile</option>
+                            <option value="Infrastructure">Infrastructure</option>
+                        </select>
+                        <p id="team-new-specialty-hint" class="field-help">Changing it later needs Admin approval.</p>
+                        <p id="team-new-specialty-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="team-new-password" class="form-label">Temporary Password</label>
+                        <input type="password" id="team-new-password" name="password" class="form-input"
+                            autocomplete="new-password" aria-describedby="team-new-password-hint team-new-password-error">
+                        <p id="team-new-password-hint" class="field-help">At least 6 characters. Share it with the
+                            developer privately.</p>
+                        <p id="team-new-password-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                </div>
+
+                <div id="team-add-fields" class="team-add-fields" hidden>
+                    <div class="form-field">
+                        <label for="team-add-developer" class="form-label">Developer Account</label>
+                        <select id="team-add-developer" name="userId" class="form-select" autocomplete="off" required
+                            aria-describedby="team-add-developer-error">
+                            <option value="">Select a developer...</option>
+                        </select>
+                        <p id="team-add-developer-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+
+                    <dl id="team-add-summary" class="detail-grid" aria-live="polite" hidden>
+                        <div>
+                            <dt class="detail-label">Full Name</dt>
+                            <dd id="team-add-name" class="detail-value"></dd>
+                        </div>
+                        <div>
+                            <dt class="detail-label">Work Email</dt>
+                            <dd id="team-add-email" class="detail-value detail-value--wrap"></dd>
+                        </div>
+                        <div>
+                            <dt class="detail-label">Specialty</dt>
+                            <dd class="detail-value"><span id="team-add-specialty"></span>
+                                <span class="badge badge--neutral-soft">Locked</span></dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <div class="form-field">
+                    <label for="team-add-capacity" class="form-label">Capacity Limit</label>
+                    <input type="number" id="team-add-capacity" name="capacity" class="form-input" value="5"
+                        min="1" max="20" step="1" inputmode="numeric" autocomplete="off" required
+                        aria-describedby="team-add-capacity-hint team-add-capacity-error">
+                    <p id="team-add-capacity-hint" class="field-help">Max active tickets at once (1-20).</p>
+                    <p id="team-add-capacity-error" class="field-error-msg" aria-live="polite"></p>
+                </div>
+
+                <p id="team-add-error" class="form-error" role="alert" hidden></p>
+                <div class="modal-card__footer">
+                    <button type="button" id="team-add-cancel" class="btn btn--outline btn--sm">Cancel</button>
+                    <button type="submit" id="team-add-submit" class="btn btn--primary btn--sm">Create Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dev Team: edit developer profile -->
+    <div id="team-member-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="team-member-title">
+            <div class="modal-card__header">
+                <div>
+                    <p id="team-member-subtitle" class="detail-label">Developer</p>
+                    <h2 id="team-member-title" class="modal-card__title">Edit Developer</h2>
+                </div>
+                <button type="button" id="team-member-close" class="icon-btn" aria-label="Close edit developer dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="team-member-form" class="modal-card__body" novalidate>
+                <div class="form-grid-2">
+                    <div class="form-field">
+                        <label for="team-member-specialty" class="form-label">Specialty/Stack</label>
+                        <input type="text" id="team-member-specialty" name="specialty" class="form-input" readonly
+                            autocomplete="off" aria-describedby="team-member-specialty-hint">
+                        <p id="team-member-specialty-hint" class="field-help">Locked. Use "Request specialty change"
+                            in the row menu.</p>
+                    </div>
+                    <div class="form-field">
+                        <label for="team-member-capacity" class="form-label">Capacity Limit</label>
+                        <input type="number" id="team-member-capacity" name="capacity" class="form-input" min="1"
+                            max="20" step="1" inputmode="numeric" autocomplete="off" required
+                            aria-describedby="team-member-capacity-hint team-member-capacity-error">
+                        <p id="team-member-capacity-hint" class="field-help">Max active tickets (1-20)</p>
+                        <p id="team-member-capacity-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="team-member-availability" class="form-label">Availability</label>
+                        <select id="team-member-availability" name="availability" class="form-select"
+                            autocomplete="off">
+                            <option value="available">Available</option>
+                            <option value="out_of_office">Out of Office</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="team-member-note" class="form-label">Availability note</label>
+                        <input type="text" id="team-member-note" name="availabilityNote" class="form-input"
+                            maxlength="80" autocomplete="off" placeholder="e.g., Returns Monday"
+                            aria-describedby="team-member-note-hint">
+                        <p id="team-member-note-hint" class="field-help">Shown under the status. Optional.</p>
+                    </div>
+                </div>
+                <p id="team-member-error" class="form-error" role="alert" hidden></p>
+                <div class="modal-card__footer">
+                    <button type="button" id="team-member-cancel" class="btn btn--outline btn--sm">Cancel</button>
+                    <button type="submit" id="team-member-submit" class="btn btn--primary btn--sm">Save
+                        Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dev Team: request a specialty change (an Admin approves it in App Settings) -->
+    <div id="team-specialty-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="team-specialty-title"
+            aria-describedby="team-specialty-intro">
+            <div class="modal-card__header">
+                <div>
+                    <p class="detail-label">Specialty Change Request</p>
+                    <h2 id="team-specialty-title" class="modal-card__title">Request Change</h2>
+                </div>
+                <button type="button" id="team-specialty-close" class="icon-btn" aria-label="Close specialty request dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="team-specialty-form" class="modal-card__body" novalidate>
+                <p id="team-specialty-intro" class="cell-secondary">An Admin reviews this in App Settings. The
+                    specialty stays the same until the request is approved.</p>
+                <div class="form-grid-2">
+                    <div class="form-field">
+                        <label for="team-specialty-current" class="form-label">Current specialty</label>
+                        <input type="text" id="team-specialty-current" name="currentSpecialty" class="form-input"
+                            readonly autocomplete="off">
+                    </div>
+                    <div class="form-field">
+                        <label for="team-specialty-requested" class="form-label">Requested specialty</label>
+                        <select id="team-specialty-requested" name="requestedSpecialty" class="form-select"
+                            autocomplete="off" required aria-describedby="team-specialty-requested-error">
+                            <option value="">Choose one...</option>
+                            <option value="Backend">Backend</option>
+                            <option value="Frontend">Frontend</option>
+                            <option value="Fullstack">Fullstack</option>
+                            <option value="Database">Database</option>
+                            <option value="Mobile">Mobile</option>
+                            <option value="Infrastructure">Infrastructure</option>
+                        </select>
+                        <p id="team-specialty-requested-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label for="team-specialty-reason" class="form-label">Reason</label>
+                    <textarea id="team-specialty-reason" name="reason" class="form-input form-textarea" rows="3"
+                        maxlength="200" autocomplete="off" required placeholder="e.g., Moving to the mobile app squad"
+                        aria-describedby="team-specialty-reason-hint team-specialty-reason-error"></textarea>
+                    <p id="team-specialty-reason-hint" class="field-help">Up to 200 characters.</p>
+                    <p id="team-specialty-reason-error" class="field-error-msg" aria-live="polite"></p>
+                </div>
+                <p id="team-specialty-error" class="form-error" role="alert" hidden></p>
+                <div class="modal-card__footer">
+                    <button type="button" id="team-specialty-cancel" class="btn btn--outline btn--sm">Cancel</button>
+                    <button type="submit" id="team-specialty-submit" class="btn btn--primary btn--sm">Send
+                        Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dev Team: confirm remove developer / cancel request -->
+    <div id="team-confirm-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="team-confirm-title"
+            aria-describedby="team-confirm-message">
+            <div class="modal-card__header">
+                <h2 id="team-confirm-title" class="modal-card__title">Please Confirm</h2>
+                <button type="button" id="team-confirm-close" class="icon-btn" aria-label="Close confirmation dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-card__body">
+                <p id="team-confirm-message" class="cell-primary">Are you sure?</p>
+                <p id="team-confirm-error" class="form-error" role="alert" hidden></p>
+                <div class="modal-card__footer">
+                    <button type="button" id="team-confirm-cancel" class="btn btn--outline btn--sm">Cancel</button>
+                    <button type="button" id="team-confirm-btn" class="btn btn--danger btn--sm">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dev Team: tickets assigned to a developer -->
+    <div id="team-tickets-modal" class="modal-backdrop" hidden>
+        <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="team-tickets-title"
+            aria-describedby="team-tickets-summary">
+            <div class="modal-card__header">
+                <div>
+                    <p class="detail-label">Assigned Tickets</p>
+                    <h2 id="team-tickets-title" class="modal-card__title">Developer</h2>
+                </div>
+                <button type="button" id="team-tickets-close" class="icon-btn" aria-label="Close assigned tickets dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-card__body">
+                <p id="team-tickets-summary" class="cell-secondary">Workload summary</p>
+                <ul id="team-tickets-list" class="ticket-mini-list"></ul>
+                <div class="modal-card__footer">
+                    <button type="button" id="team-tickets-queue" class="btn btn--outline btn--sm">Open in Tickets</button>
+                    <button type="button" id="team-tickets-done" class="btn btn--primary btn--sm">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dev Team: status messages (fixed position, so they never shift the layout) -->
+    <div id="team-toast" class="team-toast" role="status" aria-live="polite" hidden></div>
 </body>
 
 </html>

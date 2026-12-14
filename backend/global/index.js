@@ -35,10 +35,29 @@ function asyncHandler(fn) {
   };
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function isValidEmail(value) {
+  return EMAIL_PATTERN.test(String(value || ""));
+}
+
+// Shared by App Settings and the Dev Team "create developer account" form.
+function validatePasswordStrength(password, requireStrong) {
+  if (typeof password !== "string" || password.length < 6) {
+    return "Password must be at least 6 characters.";
+  }
+  if (requireStrong && (!/[A-Z]/.test(password) || !/[0-9]/.test(password))) {
+    return "Strong password policy requires at least one uppercase letter and one number.";
+  }
+  return null;
+}
+
 module.exports = {
   formatTimestamp,
   safeJsonParse,
   pick,
   asyncHandler,
+  isValidEmail,
+  validatePasswordStrength,
 };
 

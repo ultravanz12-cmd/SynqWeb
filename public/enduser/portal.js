@@ -1,0 +1,576 @@
+/**
+ * End User support portal: report an issue, follow your reports, and confirm
+ * or reject a developer's fix.
+ *
+ * The server only returns tickets this account reported. Flow:
+ *   POST /api/tickets                          report an issue ("open")
+ *   GET  /api/tickets, GET /api/tickets/:id    follow progress
+ *   PATCH /api/tickets/:id/status confirm      a resolved fix works ("closed")
+ *   PATCH /api/tickets/:id/status reopen       still broken, back to the developer
+ */
+(function () {
+    'use strict';
+
+    const T = window.SynqTickets;
+    if (!T) return;
+
+    const ROLE_HOME = {
+        leadtech: '../synqweb/dashboard.html',
+        dev: '../dev/dev-dashboard.html'
+    };
+    const MODULES = {
+        'report-issue': { page: 'Report an Issue', title: 'Report an Issue | SynqWeb Support' },
+        'my-reports': { page: 'My Reports', title: 'My Reports | SynqWeb Support' }
+    };
+    const REPORT_FIELDS = ['title', 'category', 'projectId', 'priority', 'description', 'steps'];
+    const LIMITS = { title: 120, description: 2000, steps: 2000, note: 500 };
+    const LIST_LIMIT = 100;
+    const SEARCH_DEBOUNCE_MS = 200;
+    const STATUS_FILTERS = ['all', 'resolved', 'open', 'active', 'closed'];
+
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    function initials(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        return parts.slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('') || 'EU';
+    }
+
+    // ---------------------------------------------------------------------
+    // Shell: session guard, navigation, mobile drawer, sign out
+    // ---------------------------------------------------------------------
+    function initShell(session, onModuleChange) {
+        const navButtons = Array.from(document.querySelectorAll('.nav-item[data-module]'));
+        const views = Array.from(document.querySelectorAll('.module-view'));
+        const sidebar = byId('app-sidebar');
+        const backdrop = byId('sidebar-backdrop');
+        const menuBtn = byId('mobile-menu-btn');
+        const breadcrumbPage = byId('breadcrumb-page');
+
+        if (byId('sidebar-user-name')) byId('sidebar-user-name').textContent = session.displayName || 'End User';
+        if (byId('topbar-user-name')) byId('topbar-user-name').textContent = session.displayName || 'End User';
+        if (byId('sidebar-user-avatar')) byId('sidebar-user-avatar').textContent = initials(session.displayName);
+
+        function setSidebarOpen(open) {
+            if (!sidebar || !backdrop || !menuBtn) return;
+            sidebar.classList.toggle('is-open', open);
+            backdrop.hidden = !open;
+            menuBtn.setAttribute('aria-expanded', String(open));
+        }
+
+        function activate(moduleId, updateHash) {
+            const id = Object.prototype.hasOwnProperty.call(MODULES, moduleId) ? moduleId : 'report-issue';
+            navButtons.forEach(function (btn) {
+                const on = btn.dataset.module === id;
+                btn.classList.toggle('is-active', on);
+                if (on) btn.setAttribute('aria-current', 'page');
+                else btn.removeAttribute('aria-current');
+            });
+            views.forEach(function (view) { view.hidden = view.id !== 'view-' + id; });
+            if (breadcrumbPage) breadcrumbPage.textContent = MODULES[id].page;
+            document.title = MODULES[id].title;
+            if (updateHash && window.location.hash !== '#' + id) window.history.replaceState(null, '', '#' + id);
+            setSidebarOpen(false);
+            onModuleChange(id);
+        }
+
+        navButtons.forEach(function (btn) {
+            btn.addEventListener('click', function () { activate(btn.dataset.module, true); });
+        });
+        window.addEventListener('hashchange', function () {
+            activate(window.location.hash.replace(/^#/, ''), false);
+        });
+        if (menuBtn) {
+            menuBtn.addEventListener('click', function () {
+                setSidebarOpen(!(sidebar && sidebar.classList.contains('is-open')));
+            });
+        }
+        if (backdrop) backdrop.addEventListener('click', function () { setSidebarOpen(false); });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !T.activeDialog()) setSidebarOpen(false);
+        });
+        [byId('logout-btn'), byId('topbar-logout-btn')].forEach(function (btn) {
+            if (btn) btn.addEventListener('click', T.signOut);
+        });
+
+        return { activate: activate };
+    }
+
+    // ---------------------------------------------------------------------
+    // Report form
+    // ---------------------------------------------------------------------
+    function initReportForm(shell, onReported) {
+        const form = byId('report-form');
+        if (!form) return { loadMeta: function () {} };
+        const success = byId('report-success');
+        const successCode = byId('report-success-code');
+        const submit = byId('report-submit');
+        const formError = byId('report-form-error');
+        const inputs = {
+            title: byId('report-title'),
+            category: byId('report-category'),
+            projectId: byId('report-project'),
+            description: byId('report-description'),
+            steps: byId('report-steps')
+        };
+        const priorityInputs = Array.from(form.querySelectorAll('input[name="priority"]'));
+        const errors = {};
+        REPORT_FIELDS.forEach(function (f) { errors[f] = byId('report-' + (f === 'projectId' ? 'project' : f) + '-error'); });
+        let metaLoaded = false;
+        let busy = false;
+
+        function selectedPriority() {
+            const checked = priorityInputs.find(function (r) { return r.checked; });
+            return checked ? checked.value : '';
+        }
+
+        function message(field) {
+            const value = field === 'priority' ? selectedPriority() : (inputs[field] ? inputs[field].value.trim() : '');
+            switch (field) {
+                case 'title':
+                    if (!value) return 'Give the issue a short title.';
+                    return value.length > LIMITS.title ? 'Keep the title to 120 characters or fewer.' : '';
+                case 'category': return value ? '' : 'Choose what kind of problem it is.';
+                case 'priority': return value ? '' : 'Choose how serious it is.';
+                case 'description':
+                    if (!value) return 'Describe what went wrong.';
+                    return value.length > LIMITS.description ? 'Keep the description to 2000 characters or fewer.' : '';
+                case 'steps': return value.length > LIMITS.steps ? 'Keep the steps to 2000 characters or fewer.' : '';
+                default: return '';
+            }
+        }
+
+        function showError(field, text) {
+            if (field === 'priority') {
+                priorityInputs.forEach(function (r) { r.setAttribute('aria-invalid', text ? 'true' : 'false'); });
+                if (errors.priority) errors.priority.textContent = text || '';
+            } else {
+                T.setFieldError(inputs[field], errors[field], text);
+            }
+        }
+
+        function validate() {
+            let first = null;
+            REPORT_FIELDS.forEach(function (field) {
+                const text = message(field);
+                showError(field, text);
+                if (text && !first) first = field === 'priority' ? priorityInputs[0] : inputs[field];
+            });
+            return first;
+        }
+
+        // Re-check a field as soon as the person fixes it
+        Object.keys(inputs).forEach(function (field) {
+            const input = inputs[field];
+            if (!input) return;
+            input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', function () {
+                if (input.getAttribute('aria-invalid') === 'true') showError(field, message(field));
+            });
+        });
+        priorityInputs.forEach(function (r) {
+            r.addEventListener('change', function () { showError('priority', ''); });
+        });
+
+        async function loadMeta() {
+            if (metaLoaded) return;
+            try {
+                const meta = await T.api('/api/tickets/meta');
+                const select = inputs.projectId;
+                if (select && Array.isArray(meta.projects)) {
+                    const fragment = document.createDocumentFragment();
+                    meta.projects.forEach(function (p) {
+                        const option = T.el('option', null, p.name + ' (' + p.projectCode + ')');
+                        option.value = p.id;
+                        fragment.appendChild(option);
+                    });
+                    select.appendChild(fragment);
+                }
+                metaLoaded = true;
+            } catch (_err) {
+                // The project list is optional; the form still works without it
+            }
+        }
+
+        function showForm() {
+            if (success) success.hidden = true;
+            form.hidden = false;
+            form.reset();
+            REPORT_FIELDS.forEach(function (f) { showError(f, ''); });
+            T.setFormError(formError, '');
+            if (inputs.title) inputs.title.focus();
+        }
+
+        form.addEventListener('reset', function () {
+            window.setTimeout(function () {
+                REPORT_FIELDS.forEach(function (f) { showError(f, ''); });
+                T.setFormError(formError, '');
+            }, 0);
+        });
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            if (busy) return;
+            T.setFormError(formError, '');
+            const invalid = validate();
+            if (invalid) {
+                invalid.focus();
+                return;
+            }
+            busy = true;
+            submit.disabled = true;
+            submit.textContent = 'Sending...';
+            try {
+                const data = await T.api('/api/tickets', {
+                    method: 'POST',
+                    body: {
+                        title: inputs.title.value.trim(),
+                        category: inputs.category.value,
+                        projectId: inputs.projectId ? inputs.projectId.value : '',
+                        priority: selectedPriority(),
+                        description: inputs.description.value.trim(),
+                        steps: inputs.steps.value.trim()
+                    }
+                });
+                if (successCode) successCode.textContent = data.ticket.code;
+                form.hidden = true;
+                if (success) {
+                    success.hidden = false;
+                    success.focus();
+                }
+                onReported();
+            } catch (err) {
+                const fe = err.fieldErrors || {};
+                let first = null;
+                Object.keys(fe).forEach(function (field) {
+                    if (REPORT_FIELDS.indexOf(field) === -1) return;
+                    showError(field, fe[field]);
+                    if (!first) first = field === 'priority' ? priorityInputs[0] : inputs[field];
+                });
+                if (first) first.focus();
+                else T.setFormError(formError, err.message);
+            } finally {
+                busy = false;
+                submit.disabled = false;
+                submit.textContent = 'Submit Report';
+            }
+        });
+
+        const another = byId('report-another');
+        const view = byId('report-view');
+        if (another) another.addEventListener('click', showForm);
+        if (view) view.addEventListener('click', function () { shell.activate('my-reports', true); });
+
+        return { loadMeta: loadMeta, showForm: showForm };
+    }
+
+    // ---------------------------------------------------------------------
+    // My Reports + details
+    // ---------------------------------------------------------------------
+    function initReports() {
+        const body = byId('reports-body');
+        const tabs = Array.from(document.querySelectorAll('#reports-tabs [data-report-status]'));
+        const panel = byId('reports-panel');
+        const search = byId('reports-search');
+        const attention = byId('reports-attention');
+        const d = {
+            modal: byId('ticket-detail-modal'),
+            code: byId('ticket-detail-code'),
+            title: byId('ticket-detail-title'),
+            callout: byId('ticket-detail-callout'),
+            facts: byId('ticket-detail-facts'),
+            description: byId('ticket-detail-description'),
+            steps: byId('ticket-detail-steps'),
+            resolutionWrap: byId('ticket-detail-resolution-wrap'),
+            resolution: byId('ticket-detail-resolution'),
+            timeline: byId('ticket-detail-timeline'),
+            error: byId('ticket-detail-error'),
+            done: byId('ticket-detail-done'),
+            close: byId('ticket-detail-close'),
+            reopen: byId('ticket-detail-reopen'),
+            confirm: byId('ticket-detail-confirm')
+        };
+        const n = {
+            modal: byId('ticket-note-modal'),
+            form: byId('ticket-note-form'),
+            code: byId('ticket-note-code'),
+            input: byId('ticket-note-input'),
+            error: byId('ticket-note-error'),
+            formError: byId('ticket-note-form-error'),
+            submit: byId('ticket-note-submit'),
+            cancel: byId('ticket-note-cancel'),
+            close: byId('ticket-note-close')
+        };
+        const state = { tickets: [], filter: 'all', query: '', current: null, busy: false };
+
+        const CALLOUTS = {
+            open: 'Waiting for a Lead Tech to assign a developer.',
+            assigned: 'A developer has it in their queue.',
+            in_progress: 'A developer is working on it now.',
+            resolved: 'The developer says it is fixed. Please check, then confirm or send it back.',
+            closed: 'Closed. Thanks for confirming the fix.'
+        };
+
+        function matchesFilter(t) {
+            if (state.filter === 'all') return true;
+            if (state.filter === 'active') return t.status === 'assigned' || t.status === 'in_progress';
+            return t.status === state.filter;
+        }
+
+        function matchesQuery(t) {
+            const q = state.query;
+            return !q || [t.code, t.title, t.category].some(function (v) {
+                return String(v || '').toLowerCase().indexOf(q) !== -1;
+            });
+        }
+
+        function buildRow(t) {
+            const tr = T.el('tr');
+            tr.appendChild(T.el('td', 'cell-mono', t.code));
+            const issue = T.el('td');
+            issue.appendChild(T.el('div', 'cell-primary', t.title));
+            issue.appendChild(T.el('div', 'cell-secondary', t.category + ' • reported ' + T.timeAgo(t.createdAt)));
+            tr.appendChild(issue);
+            const status = T.el('td');
+            status.appendChild(T.statusBadge(t.status));
+            if (t.status === 'resolved') status.appendChild(T.el('div', 'status-note', 'Please check the fix'));
+            tr.appendChild(status);
+            tr.appendChild(T.el('td', t.assignee ? null : 'text-muted', t.assignee ? t.assignee.displayName : 'Not yet'));
+            const updated = T.el('td', 'cell-nowrap', T.timeAgo(t.updatedAt));
+            updated.title = T.formatDateTime(t.updatedAt);
+            tr.appendChild(updated);
+            const actions = T.el('td');
+            actions.appendChild(t.status === 'resolved'
+                ? T.button('Check Fix', 'btn btn--primary btn--xs', { 'data-action': 'view', 'data-ticket-id': t.id, 'aria-label': 'Check the fix for ' + t.code })
+                : T.button('View', 'btn btn--outline btn--xs', { 'data-action': 'view', 'data-ticket-id': t.id, 'aria-label': 'View ' + t.code }));
+            tr.appendChild(actions);
+            return tr;
+        }
+
+        function render() {
+            if (!body) return;
+            const rows = state.tickets.filter(function (t) { return matchesFilter(t) && matchesQuery(t); });
+            const fragment = document.createDocumentFragment();
+            rows.forEach(function (t) { fragment.appendChild(buildRow(t)); });
+            if (!rows.length) {
+                fragment.appendChild(T.emptyRow(6, state.tickets.length
+                    ? 'No reports match this filter.'
+                    : 'You have not reported any issues yet. Use "Report an Issue" when something goes wrong.'));
+            }
+            body.textContent = '';
+            body.appendChild(fragment);
+        }
+
+        function renderCounts(counts) {
+            tabs.forEach(function (tab) {
+                const badge = tab.querySelector('[data-report-count]');
+                if (badge) badge.textContent = '(' + (counts[tab.dataset.reportStatus] || 0) + ')';
+            });
+            if (attention) {
+                const waiting = counts.resolved || 0;
+                attention.hidden = waiting === 0;
+                attention.textContent = String(waiting);
+                attention.setAttribute('aria-label', T.plural(waiting, 'fix') + ' to check');
+            }
+        }
+
+        async function load() {
+            try {
+                const data = await T.api('/api/tickets?limit=' + LIST_LIMIT);
+                state.tickets = data.tickets || [];
+                renderCounts(data.counts || {});
+                render();
+            } catch (err) {
+                if (body) {
+                    body.textContent = '';
+                    body.appendChild(T.emptyRow(6, 'Could not load your reports: ' + err.message));
+                }
+            }
+        }
+
+        // Tabs with arrow keys (roving tabindex)
+        tabs.forEach(function (tab, index) {
+            function select(target, moveFocus) {
+                tabs.forEach(function (t) {
+                    const on = t === target;
+                    t.classList.toggle('is-active', on);
+                    t.setAttribute('aria-selected', String(on));
+                    t.tabIndex = on ? 0 : -1;
+                });
+                if (panel) panel.setAttribute('aria-labelledby', target.id);
+                if (moveFocus) target.focus();
+                state.filter = STATUS_FILTERS.indexOf(target.dataset.reportStatus) !== -1 ? target.dataset.reportStatus : 'all';
+                render();
+            }
+            tab.addEventListener('click', function () { select(tab, false); });
+            tab.addEventListener('keydown', function (event) {
+                let next = null;
+                if (event.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+                else if (event.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+                else if (event.key === 'Home') next = tabs[0];
+                else if (event.key === 'End') next = tabs[tabs.length - 1];
+                if (next) {
+                    event.preventDefault();
+                    select(next, true);
+                }
+            });
+        });
+
+        if (search) {
+            search.addEventListener('input', T.debounce(function () {
+                state.query = search.value.trim().toLowerCase();
+                render();
+            }, SEARCH_DEBOUNCE_MS));
+        }
+
+        // --------------------------- details
+        function showDetail(ticket) {
+            state.current = ticket;
+            T.renderTicketDetail(d, ticket);
+            if (d.callout) {
+                d.callout.textContent = CALLOUTS[ticket.status] || '';
+                d.callout.hidden = !CALLOUTS[ticket.status];
+                d.callout.className = 'callout' + (ticket.status === 'resolved' ? ' callout--action' : '');
+            }
+            const resolved = ticket.status === 'resolved';
+            if (d.reopen) d.reopen.hidden = !resolved;
+            if (d.confirm) d.confirm.hidden = !resolved;
+            T.setFormError(d.error, '');
+        }
+
+        async function openDetail(id, opener) {
+            try {
+                const data = await T.api('/api/tickets/' + encodeURIComponent(id));
+                showDetail(data.ticket);
+                const focus = data.ticket.status === 'resolved' && d.confirm ? d.confirm : d.done;
+                T.openDialog(d.modal, focus, opener);
+            } catch (err) {
+                T.toast('error', err.message);
+            }
+        }
+
+        T.bindDialog(d.modal, [d.close, d.done]);
+
+        if (body) {
+            body.addEventListener('click', function (event) {
+                const btn = event.target.closest('button[data-action="view"]');
+                if (btn && btn.dataset.ticketId) openDetail(btn.dataset.ticketId, btn);
+            });
+        }
+
+        async function changeStatus(action, note) {
+            const ticket = state.current;
+            const data = await T.api('/api/tickets/' + encodeURIComponent(ticket.id) + '/status', {
+                method: 'PATCH',
+                body: { action: action, note: note || '' }
+            });
+            await load();
+            return data.ticket;
+        }
+
+        if (d.confirm) {
+            d.confirm.addEventListener('click', async function () {
+                if (!state.current || state.busy) return;
+                state.busy = true;
+                d.confirm.disabled = true;
+                try {
+                    const updated = await changeStatus('confirm');
+                    showDetail(updated);
+                    d.done.focus();
+                    T.toast('success', updated.code + ' is closed. Thanks for confirming.');
+                } catch (err) {
+                    T.setFormError(d.error, err.message);
+                } finally {
+                    state.busy = false;
+                    d.confirm.disabled = false;
+                }
+            });
+        }
+
+        if (d.reopen) {
+            d.reopen.addEventListener('click', function () {
+                if (!state.current || !n.form) return;
+                n.form.reset();
+                T.setFieldError(n.input, n.error, '');
+                T.setFormError(n.formError, '');
+                if (n.code) n.code.textContent = state.current.code;
+                T.openDialog(n.modal, n.input, null);
+            });
+        }
+
+        T.bindDialog(n.modal, [n.close, n.cancel]);
+
+        if (n.form) {
+            n.input.addEventListener('input', function () {
+                if (n.input.getAttribute('aria-invalid') === 'true' && n.input.value.trim()) {
+                    T.setFieldError(n.input, n.error, '');
+                }
+            });
+            n.form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                if (!state.current || state.busy) return;
+                const note = n.input.value.trim();
+                if (!note) {
+                    T.setFieldError(n.input, n.error, 'Tell the developer what is still wrong.');
+                    n.input.focus();
+                    return;
+                }
+                if (note.length > LIMITS.note) {
+                    T.setFieldError(n.input, n.error, 'Keep the note to 500 characters or fewer.');
+                    n.input.focus();
+                    return;
+                }
+                state.busy = true;
+                n.submit.disabled = true;
+                n.submit.textContent = 'Sending...';
+                try {
+                    const updated = await changeStatus('reopen', note);
+                    T.closeDialog();
+                    T.toast('success', updated.code + ' was sent back' +
+                        (updated.assignee ? ' to ' + updated.assignee.displayName : ' for a new developer') + '.');
+                } catch (err) {
+                    if (err.fieldErrors && err.fieldErrors.note) T.setFieldError(n.input, n.error, err.fieldErrors.note);
+                    else T.setFormError(n.formError, err.message);
+                } finally {
+                    state.busy = false;
+                    n.submit.disabled = false;
+                    n.submit.textContent = 'Send Back';
+                }
+            });
+        }
+
+        return { load: load };
+    }
+
+    function init() {
+        const session = T.getSession();
+        if (!session || !session.token) {
+            T.signOut();
+            return;
+        }
+        if (session.role !== 'enduser') {
+            window.location.replace(ROLE_HOME[session.role] || ROLE_HOME.leadtech);
+            return;
+        }
+
+        const reports = initReports();
+        let report = null;
+        const shell = initShell(session, function (moduleId) {
+            if (moduleId === 'my-reports') reports.load();
+            if (moduleId === 'report-issue' && report) report.loadMeta();
+        });
+        report = initReportForm(shell, reports.load);
+
+        const hash = window.location.hash.replace(/^#/, '');
+        const start = Object.prototype.hasOwnProperty.call(MODULES, hash) ? hash : 'report-issue';
+        shell.activate(start, false);
+        // Sidebar badge ("fixes to check") even when opening on the report form
+        if (start !== 'my-reports') reports.load();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();

@@ -1,6 +1,6 @@
 # SynqWeb Ticketing System
 
-Express-powered ticketing portal with role-based dashboards (`leadteach` and `dev`), Tailwind CSS build pipeline, and containerized Docker deployment.
+Express-powered ticketing portal with three user roles (Lead Tech, Developer, End User), Tailwind CSS build pipeline, and containerized Docker deployment.
 
 ## Project Structure
 
@@ -18,17 +18,23 @@ Express-powered ticketing portal with role-based dashboards (`leadteach` and `de
 │   │   └── synqweb.sql          # Generated full PostgreSQL setup (npm run db:build)
 │   ├── global/                  # Shared global helper functions
 │   ├── middleware/
+│   │   ├── auth.js              # Signed login tokens & role checks (requireAuth, allowRoles)
 │   │   ├── errorHandler.js      # 404 & centralized JSON error handling
 │   │   ├── requestLogger.js     # Structured HTTP request logging
 │   │   └── security.js          # Standard HTTP security headers
 │   ├── routes/
 │   │   ├── index.js             # Central route registry
 │   │   ├── health.routes.js     # GET /health, GET /ready
-│   │   └── auth.routes.js       # /api/auth/* & /login_routes/*
+│   │   ├── auth.routes.js       # /api/auth/* & /login_routes/*
+│   │   └── tickets.routes.js    # /api/tickets/*
 │   ├── app.js                   # Express app assembly
 │   └── server.js                # HTTP server + graceful shutdown
 ├── frontend/                    # Tailwind CSS source & compiled styles
-├── public/                      # Static web root (login, dashboards, css, assets)
+├── public/                      # Static web root (login, css, assets)
+│   ├── synqweb/                 # Lead Tech portal
+│   ├── dev/                     # Developer portal
+│   ├── enduser/                 # End User portal (report issues, track them)
+│   └── js/synq-tickets.js       # Shared ticket helpers used by all three portals
 ├── .env.example                 # Environment variable template
 ├── Dockerfile                   # Multi-stage Node 24 Alpine image
 └── docker-compose.yml           # Container orchestration & healthcheck
@@ -82,9 +88,72 @@ npm run dev
 
 Running it again is safe: tables use `IF NOT EXISTS` and seed rows are skipped when they already exist. The whole file runs in one transaction, so a failure changes nothing.
 
-Demo sign-ins: `admin@gmail.com` / `password`, `leadtech` / `lead123`, `admin` / `admin123`, `dev` / `dev123`.
+The demo sign-ins are listed under [Demo Accounts](#demo-accounts).
 
 `synqweb.sql` is generated. To change the schema, add or edit a migration in `backend/database/migrations/builder_db/` (or the seed in `backend/database/seeders/seed.sql`), then run `npm run db:build` and commit both files. `npm run db:build -- --check` reports whether `synqweb.sql` is out of date.
+
+## User Roles
+
+| Role | Signs in to | Can do |
+| --- | --- | --- |
+| **Lead Tech** | `/synqweb/dashboard.html` | Creates developer accounts, builds the Dev Team, assigns reported issues to developers, sets priority, closes tickets. The main account (`roleLabel` Admin) and any Lead Tech with the App Settings module also manage all accounts and approve specialty changes. |
+| **Developer** | `/dev/dev-dashboard.html` | Sees only the tickets assigned to them. Starts work, then marks the ticket resolved with a note on what was fixed. |
+| **End User** | `/enduser/portal.html` | Reports bugs and issues, follows their own reports, and confirms the fix or sends it back. |
+
+Each role is sent to its own portal at sign-in, and opening another role's portal redirects back. End User accounts are created by an Admin in **App Settings** (role: End User).
+
+### Demo Accounts
+
+Sign in at `http://localhost:3000` with either the email or the username. Change these passwords before any real deployment.
+
+| Role | Email | Username | Password | Notes |
+| --- | --- | --- | --- | --- |
+| **Lead Tech** | `admin@gmail.com` | `admin@gmail.com` | `password` | Main Admin: manages all accounts in App Settings |
+| **Lead Tech** | `leadtech@synqweb.local` | `leadtech` | `lead123` | |
+| **Lead Tech** | `admin@synqweb.local` | `admin` | `admin123` | |
+| **Developer** | `alex.rivera@synqweb.local` | `dev` | `dev123` | Backend Dev (Alex Rivera) |
+| **End User** | `enduser@synqweb.local` | `enduser` | `user123` | Reports issues (Jamie Santos) |
+
+Sign-in currently reads accounts from `backend/database/data/users-store.json`, not from PostgreSQL. The default accounts are written to that file only when it does not exist yet, so an account added to the defaults later must be added to an existing file by hand or created in **App Settings**.
+
+Open the sign-in page from the backend (`http://localhost:3000`), not from Live Server or by opening the file: the page sends the password to `/api/auth/login` on the same address, and any other server answers with "Invalid username or password".
+
+## Ticket Flow
+
+1. **Report.** An End User fills in **Report an Issue** (title, kind of problem, optional project, how serious, what happened, steps). The ticket gets a code such as `TCK-1001` and the status **Open**.
+2. **Assign.** A Lead Tech sees it in **Triage** and on the dashboard queue, picks a developer (only active team members who are not out of office), and can change the priority and leave a note.
+3. **Fix.** The developer clicks **Start Work** (**In Progress**), then **Mark Resolved** with a fix note (**Resolved**).
+4. **Confirm.** The End User checks the fix: **Yes, It Is Fixed** closes the ticket; **Still Not Fixed** reopens it with a note and sends it back to the same developer (or to Triage if that developer is no longer available). A Lead Tech can also close a resolved ticket.
+
+Every step is kept in the ticket's history. The SLA clock depends on priority: Critical 4 h, High 8 h, Medium 24 h, Low 72 h.
+
+API (all calls need the `Authorization: Bearer <token>` header from sign-in):
+
+| Method & path | Who | Purpose |
+| --- | --- | --- |
+| `GET /api/tickets/meta` | all | Categories, priorities, SLA hours, field limits, open projects |
+| `GET /api/tickets` | all | List visible tickets: `status`, `priority`, `q`, `assigneeId` (Lead Tech), `sort=priority`, `page`, `limit` (max 100) |
+| `GET /api/tickets/:id` | all | One ticket with its history |
+| `POST /api/tickets` | End User | Report an issue |
+| `PATCH /api/tickets/:id/assign` | Lead Tech | `{ assigneeId, priority, note }` |
+| `PATCH /api/tickets/:id/status` | depends on action | `{ action, note }`: `start`, `resolve` (Developer); `confirm`, `reopen` (End User); `close` (Lead Tech) |
+
+Developers only see tickets assigned to them; End Users only see their own reports. Tables: `tickets` and `ticket_events` (migration `005`).
+
+### Sign-in token
+
+Sign-in returns a token signed with `SESSION_SECRET` (or the older `JWT` variable) that lasts 12 hours. The server checks the account on every call, so disabling an account or changing its role signs it out at once. Production will not start without a secret.
+
+## Dev Team
+
+A Lead Tech manages developers in **Dev Team** (`/synqweb/dashboard.html#dev-team`):
+
+1. **Add Developer > New account** creates the developer's sign-in (name, username, email, specialty, password) and adds them to the team in one step. **Existing account** adds a developer account an Admin already made in App Settings.
+2. The row menu edits capacity and availability (Out of Office with a note), disables or re-enables sign-in, and removes the developer from the team (their account stays). A developer who still has unfinished tickets cannot be removed until those are reassigned.
+3. Workload (active, critical, resolved, SLA on time) comes from the real tickets.
+4. A specialty is locked. **Request specialty change** sends a request with a reason; an Admin approves or rejects it under **App Settings > Specialty Change Requests**. The specialty changes only on approval.
+
+API: `/api/workspace/team` (see `backend/controllers/teamController.js`). Tables: `team_profiles` and `specialty_change_requests` (migration `004`).
 
 ## Health & Verification
 

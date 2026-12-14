@@ -1,7 +1,8 @@
 "use strict";
 
 const { asyncHandler, formatTimestamp } = require("../global");
-const { readStore, sanitizeUser, verifyPassword } = require("../database/userStore");
+const { ROLE_HOME, readStore, sanitizeUser, verifyPassword } = require("../database/userStore");
+const { issueToken } = require("../middleware/auth");
 
 function getAuthStatus(_req, res) {
   res.status(200).json({ status: "ok", message: "Auth route is working" });
@@ -33,10 +34,10 @@ const loginUser = asyncHandler(async (req, res) => {
     return res.status(401).json({ error: "Invalid username or password." });
   }
 
-  const redirectUrl = user.role === "dev" ? "dev/dev-dashboard.html" : "synqweb/dashboard.html";
   res.status(200).json({
     user: sanitizeUser(user),
-    redirectUrl,
+    token: issueToken(user),
+    redirectUrl: ROLE_HOME[user.role] || ROLE_HOME.leadtech,
     signedInAt: formatTimestamp(),
   });
 });

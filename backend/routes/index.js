@@ -3,6 +3,7 @@ const healthRoutes = require("./health.routes");
 const authRoutes = require("./auth.routes");
 const settingsRoutes = require("./settings.routes");
 const workspaceRoutes = require("./workspace.routes");
+const ticketRoutes = require("./tickets.routes");
 
 const router = express.Router();
 
@@ -11,6 +12,7 @@ router.use("/api/auth", authRoutes);
 router.use("/login_routes", authRoutes);
 router.use("/api/settings", settingsRoutes);
 router.use("/api/workspace", workspaceRoutes);
+router.use("/api/tickets", ticketRoutes);
 
 module.exports = router;
 

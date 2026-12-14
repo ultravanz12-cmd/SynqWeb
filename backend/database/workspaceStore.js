@@ -95,18 +95,32 @@ function buildInitialWorkspaceStore() {
   };
 }
 
+// Ticket codes start at TCK-1001.
+const FIRST_TICKET_NUMBER = 1000;
+
+// Stores written before the Dev Team and ticket modules existed have no such
+// collections; add them empty so older files keep working without a manual
+// migration.
+function withTeamCollections(store) {
+  if (!Array.isArray(store.teamProfiles)) store.teamProfiles = [];
+  if (!Array.isArray(store.specialtyRequests)) store.specialtyRequests = [];
+  if (!Array.isArray(store.tickets)) store.tickets = [];
+  if (!Number.isInteger(store.ticketSeq)) store.ticketSeq = FIRST_TICKET_NUMBER;
+  return store;
+}
+
 async function readWorkspaceStore() {
   try {
     const raw = await fs.readFile(STORE_PATH, "utf8");
     const parsed = safeJsonParse(raw, null);
     if (parsed && Array.isArray(parsed.projects) && Array.isArray(parsed.portfolio)) {
-      return parsed;
+      return withTeamCollections(parsed);
     }
   } catch (err) {
     if (err.code !== "ENOENT") throw err;
   }
 
-  const initial = buildInitialWorkspaceStore();
+  const initial = withTeamCollections(buildInitialWorkspaceStore());
   await writeWorkspaceStore(initial);
   return initial;
 }
