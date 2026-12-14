@@ -11,8 +11,9 @@
 </head>
 
 <body class="bg-slate-50 text-slate-900 font-sans antialiased text-sm lg:flex min-h-screen">
-    <aside
-        class="lg:w-64 lg:h-screen lg:sticky top-0 bg-[#0f172a] text-slate-300 flex flex-col border-r border-slate-800/80 shrink-0">
+    <div id="backdrop" class="fixed inset-0 bg-slate-950/60 z-30 hidden lg:hidden"></div>
+    <aside id="sidebar"
+        class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 overflow-y-auto bg-[#0f172a] text-slate-300 flex flex-col border-r border-slate-800/80 shrink-0 transition-transform duration-200 -translate-x-full lg:translate-x-0">
         <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-800/80">
             <div
                 class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white">
@@ -21,6 +22,9 @@
                 <div class="text-white font-semibold text-base leading-none">Lead Engine</div>
                 <div class="text-[10px] font-mono font-semibold tracking-widest text-slate-400 mt-1">DEV PORTAL</div>
             </div>
+            <button id="close-menu" aria-label="Close menu"
+                class="lg:hidden ml-auto p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"><i
+                    data-lucide="x" class="w-5 h-5"></i></button>
         </div>
         <nav id="nav" class="p-3 space-y-1 mt-2"></nav>
         <div class="mt-auto p-3 border-t border-slate-800/80 bg-slate-950/30">
@@ -41,7 +45,9 @@
     <div class="flex-1 min-w-0">
         <header
             class="sticky top-0 z-20 min-h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2.5"><button id="open-menu" aria-label="Open menu"
+                    class="lg:hidden p-2 -ml-2 rounded-lg text-slate-600 hover:bg-slate-100"><i data-lucide="menu"
+                        class="w-5 h-5"></i></button>
                 <h1 id="page-title" class="text-xl font-bold tracking-tight"></h1>
                 <span
                     class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/70"><span
@@ -150,7 +156,7 @@
         const key = () => pages[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard';
         const filterRows = () => document.querySelectorAll('[data-row]').forEach(r => r.hidden = !r.textContent.toLowerCase().includes($('#search').value.toLowerCase()));
         function render() {
-            $('#nav').innerHTML = '<div class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Workspace</div>' + Object.entries(pages).map(([k, [n, icon]]) => `${k === 'history' ? '<div class="pt-4 pb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">My Work</div>' : ''}<a href="#${k}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${k === key() ? 'bg-slate-800/90 text-white ring-1 ring-white/10' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'}"><i data-lucide="${icon}" class="w-4 h-4 ${k === key() ? 'text-blue-400' : ''}"></i>${n}</a>`).join('');
+            $('#nav').innerHTML = '<div class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Workspace</div>' + Object.entries(pages).map(([k, [n, icon]]) => `${k === 'history' ? '<div class="pt-4 pb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">My Work</div>' : ''}<a href="#${k}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-all ${k === key() ? 'bg-slate-800/90 text-white ring-1 ring-white/10' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'}"><i data-lucide="${icon}" class="w-4 h-4 ${k === key() ? 'text-blue-400' : ''}"></i>${n}${k === 'queue' || k === 'portfolio' ? `<span class="ml-auto px-2 py-0.5 text-xs font-mono font-semibold rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">${k === 'queue' ? mine().length : shownCount}</span>` : ''}</a>`).join('');
             $('#page-title').textContent = pages[key()][0];
             $('#status').textContent = 'Status: ' + profile.duty;
             $('#view').innerHTML = pages[key()][2]();
@@ -160,7 +166,13 @@
         function download(name, text) {
             const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text])); a.download = name; a.click();
         }
-        addEventListener('hashchange', () => { tab = 0; $('#search').value = ''; render(); });
+        const menu = open => { $('#sidebar').classList.toggle('-translate-x-full', !open); $('#backdrop').classList.toggle('hidden', !open); };
+        $('#open-menu').addEventListener('click', () => menu(true));
+        $('#close-menu').addEventListener('click', () => menu(false));
+        $('#backdrop').addEventListener('click', () => menu(false));
+        $('#nav').addEventListener('click', e => { if (e.target.closest('a')) menu(false); });
+        addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
+        addEventListener('hashchange', () => { menu(false); tab = 0; $('#search').value = ''; render(); });
         $('#search').addEventListener('input', filterRows);
         $('#view').addEventListener('change', e => { const id = e.target.dataset.status; if (id) { tickets.find(t => t.id === id).status = e.target.value; render(); } });
         $('#view').addEventListener('click', e => {
