@@ -273,12 +273,14 @@ CREATE INDEX IF NOT EXISTS idx_ticket_events_assignee_id    ON ticket_events (as
 -- Safe to run more than once: ON CONFLICT DO NOTHING keeps existing rows
 -- (including any edits made in the app) instead of overwriting them.
 --
--- Demo sign-ins (change these before any real deployment):
---   admin@gmail.com / password   (Main Admin)
---   leadtech        / lead123    (Lead Tech)
---   admin           / admin123   (Lead Tech)
---   dev             / dev123     (Backend Dev)
---   enduser         / user123    (End User: reports issues)
+-- Demo sign-ins (change these before any real deployment).
+-- Sign in with either the email or the username.
+--   Role       Email                      Username         Password
+--   Lead Tech  admin@gmail.com            admin@gmail.com  password  (Main Admin)
+--   Lead Tech  leadtech@synqweb.local     leadtech         lead123
+--   Lead Tech  admin@synqweb.local        admin            admin123
+--   Developer  alex.rivera@synqweb.local  dev              dev123    (Backend Dev)
+--   End User   enduser@synqweb.local      enduser          user123   (reports issues)
 -- password_hash format: "<salt hex>:<scrypt key hex>" (userStore.hashPassword).
 -- ==============================================================================
 

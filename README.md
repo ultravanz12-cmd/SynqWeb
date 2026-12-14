@@ -88,7 +88,7 @@ npm run dev
 
 Running it again is safe: tables use `IF NOT EXISTS` and seed rows are skipped when they already exist. The whole file runs in one transaction, so a failure changes nothing.
 
-Demo sign-ins: `admin@gmail.com` / `password`, `leadtech` / `lead123`, `admin` / `admin123` (Lead Tech), `dev` / `dev123` (Developer), `enduser` / `user123` (End User).
+The demo sign-ins are listed under [Demo Accounts](#demo-accounts).
 
 `synqweb.sql` is generated. To change the schema, add or edit a migration in `backend/database/migrations/builder_db/` (or the seed in `backend/database/seeders/seed.sql`), then run `npm run db:build` and commit both files. `npm run db:build -- --check` reports whether `synqweb.sql` is out of date.
 
@@ -101,6 +101,22 @@ Demo sign-ins: `admin@gmail.com` / `password`, `leadtech` / `lead123`, `admin` /
 | **End User** | `/enduser/portal.html` | Reports bugs and issues, follows their own reports, and confirms the fix or sends it back. |
 
 Each role is sent to its own portal at sign-in, and opening another role's portal redirects back. End User accounts are created by an Admin in **App Settings** (role: End User).
+
+### Demo Accounts
+
+Sign in at `http://localhost:3000` with either the email or the username. Change these passwords before any real deployment.
+
+| Role | Email | Username | Password | Notes |
+| --- | --- | --- | --- | --- |
+| **Lead Tech** | `admin@gmail.com` | `admin@gmail.com` | `password` | Main Admin: manages all accounts in App Settings |
+| **Lead Tech** | `leadtech@synqweb.local` | `leadtech` | `lead123` | |
+| **Lead Tech** | `admin@synqweb.local` | `admin` | `admin123` | |
+| **Developer** | `alex.rivera@synqweb.local` | `dev` | `dev123` | Backend Dev (Alex Rivera) |
+| **End User** | `enduser@synqweb.local` | `enduser` | `user123` | Reports issues (Jamie Santos) |
+
+Sign-in currently reads accounts from `backend/database/data/users-store.json`, not from PostgreSQL. The default accounts are written to that file only when it does not exist yet, so an account added to the defaults later must be added to an existing file by hand or created in **App Settings**.
+
+Open the sign-in page from the backend (`http://localhost:3000`), not from Live Server or by opening the file: the page sends the password to `/api/auth/login` on the same address, and any other server answers with "Invalid username or password".
 
 ## Ticket Flow
 

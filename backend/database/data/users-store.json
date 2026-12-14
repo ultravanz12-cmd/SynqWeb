@@ -55,6 +55,20 @@
       "passwordHash": "ad30047360d5da9f98a014ea1688879e:b9718e19156dc0022fbc233c739ecb36be3b0b5ce112492e87904b6e59a55ec5e162dfaa74379c780a851a7775979b4d22f578b170b6ec04db9cb0ed49d48eee",
       "createdAt": "2026-12-14T05:40:31.793Z",
       "updatedAt": "2026-12-14T05:40:31.793Z"
+    },
+    {
+      "id": "usr-enduser-demo",
+      "username": "enduser",
+      "email": "enduser@synqweb.local",
+      "displayName": "Jamie Santos",
+      "role": "enduser",
+      "roleLabel": "End User",
+      "specialty": "",
+      "status": "active",
+      "isMain": false,
+      "passwordHash": "87f69265e5524665bf9131e68d15d64e:31d6f1150e36db2500adb0b092e65c329f46baf225f624534606321af79aa393e243e2f93b73fdd42ec1c9cb12e441c2ac725620addb0a8770dd9df249518c59",
+      "createdAt": "2026-12-14T12:31:37.153Z",
+      "updatedAt": "2026-12-14T12:31:37.153Z"
     }
   ],
   "settings": {
