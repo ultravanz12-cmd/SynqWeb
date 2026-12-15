@@ -3,6 +3,7 @@
 const crypto = require("crypto");
 const { asyncHandler, formatTimestamp } = require("../global");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
+const { logAuditFromReq } = require("../database/auditStore");
 
 const VALID_PROJECT_STATUSES = new Set(["active", "in_review", "completed", "on_hold"]);
 const VALID_PRIORITIES = new Set(["critical", "high", "medium", "low"]);
@@ -128,6 +129,17 @@ const createProject = asyncHandler(async (req, res) => {
   store.projects.unshift(project);
   await writeWorkspaceStore(store);
 
+  await logAuditFromReq(req, {
+    category: "project",
+    action: "project.created",
+    severity: "info",
+    targetType: "project",
+    targetId: project.projectCode,
+    targetLabel: `${project.projectCode}: ${project.name}`,
+    details: `Created project ${project.projectCode} ("${project.name}") for client ${project.clientName}.`,
+    metadata: { projectId: project.id, code: project.projectCode, status: project.status, priority: project.priority },
+  });
+
   res.status(201).json({ project });
 });
 
@@ -176,6 +188,18 @@ const updateProject = asyncHandler(async (req, res) => {
   };
 
   await writeWorkspaceStore(store);
+
+  await logAuditFromReq(req, {
+    category: "project",
+    action: "project.updated",
+    severity: "info",
+    targetType: "project",
+    targetId: existing.projectCode,
+    targetLabel: `${existing.projectCode}: ${existing.name}`,
+    details: `Updated project ${existing.projectCode} (status=${nextStatus}, progress=${nextProgress}%).`,
+    metadata: { projectId: existing.id, status: nextStatus, progressPct: nextProgress },
+  });
+
   res.status(200).json({ project: store.projects[idx] });
 });
 
@@ -190,6 +214,18 @@ const deleteProject = asyncHandler(async (req, res) => {
 
   const [removed] = store.projects.splice(idx, 1);
   await writeWorkspaceStore(store);
+
+  await logAuditFromReq(req, {
+    category: "project",
+    action: "project.deleted",
+    severity: "warning",
+    targetType: "project",
+    targetId: removed.projectCode || removed.id,
+    targetLabel: `${removed.projectCode || removed.id}: ${removed.name}`,
+    details: `Deleted project ${removed.projectCode || removed.id} ("${removed.name}").`,
+    metadata: { deletedId: removed.id },
+  });
+
   res.status(200).json({ deletedId: removed.id });
 });
 
@@ -256,6 +292,17 @@ const createPortfolioItem = asyncHandler(async (req, res) => {
   store.portfolio.unshift(item);
   await writeWorkspaceStore(store);
 
+  await logAuditFromReq(req, {
+    category: "portfolio",
+    action: "portfolio.created",
+    severity: "info",
+    targetType: "portfolio",
+    targetId: item.id,
+    targetLabel: item.title,
+    details: `Published portfolio deliverable "${item.title}" (${item.category}, owner: ${item.ownerName}).`,
+    metadata: { portfolioId: item.id, category: item.category, ticketRef: item.ticketRef },
+  });
+
   res.status(201).json({ item });
 });
 
@@ -270,6 +317,18 @@ const deletePortfolioItem = asyncHandler(async (req, res) => {
 
   const [removed] = store.portfolio.splice(idx, 1);
   await writeWorkspaceStore(store);
+
+  await logAuditFromReq(req, {
+    category: "portfolio",
+    action: "portfolio.deleted",
+    severity: "warning",
+    targetType: "portfolio",
+    targetId: removed.id,
+    targetLabel: removed.title,
+    details: `Removed portfolio item "${removed.title}".`,
+    metadata: { deletedId: removed.id },
+  });
+
   res.status(200).json({ deletedId: removed.id });
 });
 

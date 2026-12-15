@@ -52,6 +52,45 @@ function validatePasswordStrength(password, requireStrong) {
   return null;
 }
 
+/**
+ * Extracts and normalizes the client IP address behind proxies or on localhost.
+ * Respects Express `trust proxy` and strips IPv6-mapped IPv4 prefixes (::ffff:).
+ */
+function getClientIp(req) {
+  if (!req) return "unknown";
+  const forwarded = typeof req.headers?.["x-forwarded-for"] === "string"
+    ? req.headers["x-forwarded-for"].split(",")[0].trim()
+    : "";
+  let raw = forwarded || req.ip || req.socket?.remoteAddress || "unknown";
+  raw = String(raw).trim();
+  if (raw.startsWith("::ffff:")) {
+    raw = raw.slice(7);
+  }
+  if (raw === "::1") {
+    return "127.0.0.1";
+  }
+  return raw.slice(0, 64) || "unknown";
+}
+
+function getUserAgent(req) {
+  if (!req || typeof req.get !== "function") return "";
+  return String(req.get("user-agent") || "").trim().slice(0, 300);
+}
+
+function detectPortal(req, fallbackRole = "") {
+  const headerPortal = typeof req?.get === "function" ? String(req.get("x-synqweb-portal") || "").trim().toLowerCase() : "";
+  if (["leadtech", "dev", "enduser", "login", "api"].includes(headerPortal)) {
+    return headerPortal;
+  }
+  const referer = typeof req?.get === "function" ? String(req.get("referer") || "").toLowerCase() : "";
+  if (referer.includes("/synqweb/")) return "leadtech";
+  if (referer.includes("/dev/")) return "dev";
+  if (referer.includes("/enduser/")) return "enduser";
+  if (referer.includes("/login")) return "login";
+  if (fallbackRole) return String(fallbackRole).toLowerCase();
+  return "api";
+}
+
 module.exports = {
   formatTimestamp,
   safeJsonParse,
@@ -59,5 +98,8 @@ module.exports = {
   asyncHandler,
   isValidEmail,
   validatePasswordStrength,
+  getClientIp,
+  getUserAgent,
+  detectPortal,
 };
 

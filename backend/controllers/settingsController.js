@@ -13,6 +13,7 @@ const {
   writeStore,
 } = require("../database/userStore");
 const { readWorkspaceStore } = require("../database/workspaceStore");
+const { logAuditFromReq } = require("../database/auditStore");
 
 // Module checkboxes only apply to the Lead Tech portal. Developer and End User
 // portals have fixed modules, so anything else sent for them falls back to the
@@ -128,6 +129,17 @@ const createUser = asyncHandler(async (req, res) => {
   store.users.unshift(newUser);
   await writeStore(store);
 
+  await logAuditFromReq(req, {
+    category: "account",
+    action: "account.created",
+    severity: "info",
+    targetType: "user",
+    targetId: newUser.id,
+    targetLabel: `${newUser.displayName} (${newUser.email})`,
+    details: `Created ${newUser.roleLabel} account "${newUser.username}" (${newUser.email}).`,
+    metadata: { userId: newUser.id, role: newUser.role, status: newUser.status },
+  });
+
   res.status(201).json({ user: sanitizeUser(newUser) });
 });
 
@@ -208,6 +220,20 @@ const updateUser = asyncHandler(async (req, res) => {
   store.users[idx] = updated;
   await writeStore(store);
 
+  const disabledNow = existing.status !== "disabled" && updated.status === "disabled";
+  await logAuditFromReq(req, {
+    category: "account",
+    action: disabledNow ? "account.disabled" : "account.updated",
+    severity: disabledNow ? "warning" : "info",
+    targetType: "user",
+    targetId: updated.id,
+    targetLabel: `${updated.displayName} (${updated.email})`,
+    details: disabledNow
+      ? `Disabled account "${updated.username}" (${updated.email}).`
+      : `Updated account "${updated.username}" (role=${updated.role}, status=${updated.status}${body.password ? ", password changed" : ""}).`,
+    metadata: { userId: updated.id, role: updated.role, status: updated.status, passwordChanged: Boolean(body.password) },
+  });
+
   res.status(200).json({ user: sanitizeUser(updated) });
 });
 
@@ -236,6 +262,17 @@ const deleteUser = asyncHandler(async (req, res) => {
 
   const [removed] = store.users.splice(idx, 1);
   await writeStore(store);
+
+  await logAuditFromReq(req, {
+    category: "account",
+    action: "account.deleted",
+    severity: "critical",
+    targetType: "user",
+    targetId: removed.id,
+    targetLabel: `${removed.displayName} (${removed.email})`,
+    details: `Permanently deleted user account "${removed.username}" (${removed.email}, role=${removed.role}).`,
+    metadata: { deletedId: removed.id, username: removed.username, role: removed.role },
+  });
 
   res.status(200).json({ deletedId: removed.id });
 });
@@ -290,6 +327,24 @@ const updateAppSettings = asyncHandler(async (req, res) => {
   };
 
   await writeStore(store);
+
+  await logAuditFromReq(req, {
+    category: "settings",
+    action: "settings.updated",
+    severity: store.settings.maintenanceMode !== current.maintenanceMode ? "warning" : "info",
+    targetType: "settings",
+    targetId: "app_settings",
+    targetLabel: store.settings.appName,
+    details: `Updated application settings (SLA=${defaultSlaHours}h, timeout=${sessionTimeoutMinutes}m, strongPasswords=${store.settings.requireStrongPasswords}, maintenance=${store.settings.maintenanceMode}).`,
+    metadata: {
+      defaultSlaHours,
+      sessionTimeoutMinutes,
+      requireStrongPasswords: store.settings.requireStrongPasswords,
+      allowSelfRegistration: store.settings.allowSelfRegistration,
+      maintenanceMode: store.settings.maintenanceMode,
+    },
+  });
+
   res.status(200).json({ settings: store.settings });
 });
 
