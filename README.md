@@ -61,6 +61,8 @@ Install all runtime and development dependencies with `npm install` (or `npm ins
 
 ## Quick Start (Docker)
 
+Start Docker Desktop first. Compose starts both the app and PostgreSQL; PostgreSQL loads the schema and demo data on its first start.
+
 ```bash
 cp .env.example .env
 docker compose up -d --build
@@ -69,6 +71,8 @@ docker compose up -d --build
 Open `http://localhost:3001` (or `http://localhost:3001/login.html`).
 
 ## Local Development
+
+For `npm run dev`, PostgreSQL must be running locally and the database configured in `.env` must already be initialized.
 
 ```bash
 npm install

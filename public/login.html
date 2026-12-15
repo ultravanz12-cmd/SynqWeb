@@ -6,63 +6,122 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Sign in to the Ticketing System to manage and track support tickets.">
     <title>Login System | Ticketing System</title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="css/style.css">
     <script src="login.js" defer></script>
 </head>
 
 <body class="auth-page">
-    <div class="auth-shell">
-
-
-        <main class="auth-layout">
-            <section class="auth-panel auth-panel--form" aria-labelledby="login-heading">
-                <h2 id="login-heading" class="visually-hidden">Account Sign In</h2>
-
-                <form id="login-form" class="login-form" novalidate>
-                    <div id="form-status" class="form-status" role="alert" aria-live="polite" hidden></div>
-
-                    <div class="form-field">
-                        <label class="form-label" for="username">Username</label>
-                        <input class="form-input" id="username" name="username" type="text" autocomplete="username"
-                            placeholder="Enter your username" aria-describedby="username-error" required>
-                        <p id="username-error" class="field-error" role="alert" aria-live="polite"></p>
+    <main class="auth-shell" aria-label="SynqWeb system portal">
+        <section class="login-card">
+            <section class="auth-panel auth-panel--visual" aria-label="SynqWeb workspace illustration">
+                <header class="brand-lockup">
+                    <svg class="brand-mark" viewBox="0 0 52 52" aria-hidden="true">
+                        <path d="M26 3 47 29 26 49 5 29Z" fill="none" stroke="currentColor" stroke-width="2" />
+                        <path d="M26 3v46M5 29l21-12 21 12M26 49l21-20M26 49 5 29" fill="none" stroke="currentColor"
+                            stroke-width="2" />
+                    </svg>
+                    <div class="brand-copy">
+                        <strong>SynqWeb</strong>
+                        <span>SYSTEM PORTAL</span>
                     </div>
+                </header>
+                <p class="brand-tagline">Empowering Digital Workspace</p>
 
-                    <div class="form-field">
-                        <label class="form-label" for="password">Password</label>
-                        <div class="password-wrapper">
-                            <input class="form-input form-input--password" id="password" name="password" type="password"
-                                autocomplete="current-password" placeholder="Enter your password"
-                                aria-describedby="password-error" required>
-                            <button type="button" id="toggle-password" class="password-toggle"
-                                aria-label="Show password" aria-pressed="false">
-                                Show
-                            </button>
-                        </div>
-                        <p id="password-error" class="field-error" role="alert" aria-live="polite"></p>
-                    </div>
+                <div class="connection-badge">
+                    <span class="connection-dot" aria-hidden="true"></span>
+                    v2.4 · Secure Connection
+                </div>
 
-
-
-                    <div class="form-actions">
-                        <button type="submit" id="login-submit" class="btn-login">LOGIN</button>
-                    </div>
-
-                    <p id="lockout-countdown" class="lockout-countdown" aria-live="polite" hidden></p>
-
-
-                </form>
-            </section>
-
-            <section class="auth-panel auth-panel--visual" aria-label="System illustration">
                 <figure class="visual-figure">
                     <img class="visual-illustration" src="assets/login-illustration.svg"
-                        alt="Minimalist monochrome illustration of a user operating ticketing system interface controls"
+                        alt="SynqWeb digital workspace interface illustration"
                         width="520" height="440">
                 </figure>
             </section>
-        </main>
-    </div>
+
+            <section class="auth-panel auth-panel--form" aria-labelledby="login-heading">
+                <div class="form-container">
+                    <header class="login-heading">
+                        <h1 id="login-heading">Welcome Back</h1>
+                        <p>Sign in to access your workspace</p>
+                    </header>
+
+                    <form id="login-form" class="login-form" novalidate>
+                        <div id="form-status" class="form-status" role="alert" aria-live="polite" hidden></div>
+
+                        <div class="form-field">
+                            <label class="form-label" for="username">Username or Email</label>
+                            <div class="input-with-icon">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="12" cy="8" r="3.25" fill="none" stroke="currentColor" stroke-width="1.7" />
+                                    <path d="M5.5 19c.7-3.7 3-5.5 6.5-5.5s5.8 1.8 6.5 5.5" fill="none" stroke="currentColor"
+                                        stroke-width="1.7" stroke-linecap="round" />
+                                </svg>
+                                <input class="form-input" id="username" name="username" type="text" autocomplete="username"
+                                    placeholder="Enter your username or email" aria-describedby="username-error" required>
+                            </div>
+                            <p id="username-error" class="field-error" role="alert" aria-live="polite"></p>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label" for="password">Password</label>
+                            <div class="password-wrapper">
+                                <svg class="password-leading-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor"
+                                        stroke-width="1.7" />
+                                    <path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="1.7" />
+                                </svg>
+                                <input class="form-input form-input--password" id="password" name="password" type="password"
+                                    autocomplete="current-password" placeholder="••••••••••••"
+                                    aria-describedby="password-error" required>
+                                <button type="button" id="toggle-password" class="password-toggle"
+                                    aria-label="Show password" aria-pressed="false">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z"
+                                            fill="none" stroke="currentColor" stroke-width="1.7" />
+                                        <circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <p id="password-error" class="field-error" role="alert" aria-live="polite"></p>
+                        </div>
+
+                        <div class="form-options">
+                            <label class="checkbox-label" for="remember-username">
+                                <input class="checkbox-input" id="remember-username" name="remember" type="checkbox">
+                                <span>Remember me</span>
+                            </label>
+                            <a class="forgot-link" href="#" data-forgot-password>Forgot password?</a>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" id="login-submit" class="btn-login">SIGN IN</button>
+                        </div>
+                    <p id="lockout-countdown" class="lockout-countdown" aria-live="polite" hidden></p>
+
+
+                        <div class="social-divider"><span>Or sign in with</span></div>
+                        <div class="social-actions" aria-label="Social sign in options">
+                            <button type="button" class="social-button" aria-label="Sign in with Google">G</button>
+                            <button type="button" class="social-button" aria-label="Sign in with Microsoft">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z" fill="currentColor" />
+                                </svg>
+                            </button>
+                            <button type="button" class="social-button" aria-label="Sign in with Apple">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M16.7 12.8c0-2.7 2.2-4 2.3-4.1a5 5 0 0 0-3.9-2.1c-1.6-.2-3.2 1-4 1-.8 0-2.1-1-3.5-1-1.8 0-3.5 1.1-4.4 2.7-1.9 3.3-.5 8.1 1.3 10.7.9 1.3 2 2.7 3.4 2.6 1.3-.1 1.9-.8 3.5-.8 1.7 0 2.1.8 3.6.8 1.5 0 2.5-1.3 3.3-2.6a11 11 0 0 0 1.5-3.1 4.7 4.7 0 0 1-3.1-4.1ZM14.1 4.9a5 5 0 0 0 1.1-3.5A5 5 0 0 0 12 3.2c-.1 1.2.4 2.4 1.1 3.2.7.8 1.8 1.4 3 1.5a5 5 0 0 0-2-3Z" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <p class="create-account">Don't have an account? <a href="#">Create one</a></p>
+                    </form>
+                </div>
+            </section>
+        </section>
+    </main>
 </body>
 
 </html>
