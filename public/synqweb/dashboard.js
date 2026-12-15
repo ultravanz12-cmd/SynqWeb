@@ -129,6 +129,14 @@
         const allowedModules = resolveAllowedModules();
         const allowedModulesSet = new Set(allowedModules.length ? allowedModules : ['dashboard']);
         const topbarRoleBadge = document.getElementById('topbar-role-badge');
+        const topbarProfileBtn = document.getElementById('topbar-profile-btn');
+
+        if (topbarProfileBtn) {
+            topbarProfileBtn.addEventListener('click', function () {
+                const targetModule = allowedModulesSet.has('settings') ? 'settings' : 'dashboard';
+                activateModule(targetModule, true);
+            });
+        }
 
         navButtons.forEach(function (button) {
             const mod = button.dataset.module;
@@ -261,6 +269,9 @@
                 }
                 if (projectModal && !projectModal.hidden) {
                     closeProjectModal();
+                }
+                if (projectDetailModal && !projectDetailModal.hidden) {
+                    closeProjectDetailModal();
                 }
             }
         });
@@ -768,6 +779,23 @@
         const projectDueInput = document.getElementById('project-due-input');
         const projectLogoInput = document.getElementById('project-logo-input');
         const projectFormError = document.getElementById('project-form-error');
+        const projectDetailModal = document.getElementById('project-detail-modal');
+        const projectDetailClose = document.getElementById('project-detail-close');
+        const projectDetailDone = document.getElementById('project-detail-done');
+        const projectDetailTitle = document.getElementById('project-detail-title');
+        const projectDetailLogo = document.getElementById('project-detail-logo');
+        const projectDetailLogoEmpty = document.getElementById('project-detail-logo-empty');
+        const projectDetailCode = document.getElementById('project-detail-code');
+        const projectDetailClient = document.getElementById('project-detail-client');
+        const projectDetailLead = document.getElementById('project-detail-lead');
+        const projectDetailPriority = document.getElementById('project-detail-priority');
+        const projectDetailStatus = document.getElementById('project-detail-status');
+        const projectDetailProgress = document.getElementById('project-detail-progress');
+        const projectDetailDue = document.getElementById('project-detail-due');
+        const projectDetailUrl = document.getElementById('project-detail-url');
+        const projectDetailCopy = document.getElementById('project-detail-copy');
+        const projectDetailOpenTab = document.getElementById('project-detail-open-tab');
+        let autoOpenedProjectFromUrl = false;
 
         let portfolioDebounceTimer = null;
         let projectsDebounceTimer = null;
@@ -1021,14 +1049,15 @@
                     }
                 }
                 if (safeProjectUrl) {
-                    const urlLink = document.createElement('a');
-                    urlLink.href = safeProjectUrl;
-                    urlLink.target = '_blank';
-                    urlLink.rel = 'noopener noreferrer';
-                    urlLink.className = 'btn btn--outline btn--xs';
-                    urlLink.textContent = 'Open';
-                    urlLink.setAttribute('aria-label', 'Open URL for ' + project.name);
-                    urlTd.appendChild(urlLink);
+                    const openBtn = document.createElement('button');
+                    openBtn.type = 'button';
+                    openBtn.className = 'btn btn--outline btn--xs';
+                    openBtn.textContent = 'Open';
+                    openBtn.setAttribute('aria-label', 'Open details for ' + project.name);
+                    openBtn.addEventListener('click', function () {
+                        openProjectView(project, safeProjectUrl);
+                    });
+                    urlTd.appendChild(openBtn);
                 } else {
                     urlTd.className = 'cell-nowrap text-muted';
                     urlTd.textContent = '-';
@@ -1087,7 +1116,20 @@
                 const res = await fetch('/api/workspace/projects?' + params.toString());
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Failed to load projects.');
-                renderProjects(Array.isArray(data.projects) ? data.projects : []);
+                const loadedProjects = Array.isArray(data.projects) ? data.projects : [];
+                renderProjects(loadedProjects);
+                if (!autoOpenedProjectFromUrl) {
+                    const requestedCode = new URLSearchParams(window.location.search).get('project');
+                    if (requestedCode) {
+                        autoOpenedProjectFromUrl = true;
+                        const match = loadedProjects.find(function (p) {
+                            return p.projectCode && p.projectCode.toLowerCase() === requestedCode.trim().toLowerCase();
+                        });
+                        if (match) {
+                            openProjectView(match);
+                        }
+                    }
+                }
             } catch (_err) {
                 projectsTableBody.textContent = '';
             }
@@ -1128,6 +1170,90 @@
 
         function closeProjectModal() {
             if (projectModal) projectModal.hidden = true;
+        }
+
+        function openProjectView(project, resolvedUrl) {
+            if (!projectDetailModal || !project) return;
+            if (projectDetailTitle) projectDetailTitle.textContent = project.name || 'Project Details';
+            if (projectDetailCode) projectDetailCode.textContent = project.projectCode || '-';
+            if (projectDetailClient) projectDetailClient.textContent = project.clientName || '-';
+            if (projectDetailLead) projectDetailLead.textContent = project.leadName || '-';
+            if (projectDetailPriority) {
+                const prio = project.priority || 'medium';
+                projectDetailPriority.textContent = prio.charAt(0).toUpperCase() + prio.slice(1);
+            }
+            if (projectDetailStatus) {
+                projectDetailStatus.textContent = (project.status || 'active').replace('_', ' ');
+            }
+            if (projectDetailProgress) {
+                projectDetailProgress.textContent = String(project.progressPct || 0) + '%';
+            }
+            if (projectDetailDue) projectDetailDue.textContent = project.dueDate || '-';
+
+            if (projectDetailLogo && projectDetailLogoEmpty) {
+                if (isSafeLogoSrc(project.logoUrl)) {
+                    projectDetailLogo.src = project.logoUrl;
+                    projectDetailLogo.alt = (project.name || 'Project') + ' logo';
+                    projectDetailLogo.hidden = false;
+                    projectDetailLogoEmpty.hidden = true;
+                } else {
+                    projectDetailLogo.removeAttribute('src');
+                    projectDetailLogo.hidden = true;
+                    projectDetailLogoEmpty.hidden = false;
+                }
+            }
+
+            let targetUrl = resolvedUrl || '';
+            if (!targetUrl && project.projectUrl) {
+                try {
+                    const parsed = new URL(project.projectUrl, window.location.origin);
+                    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                        targetUrl = parsed.href;
+                    }
+                } catch (_err) {
+                    targetUrl = '';
+                }
+            }
+            if (projectDetailUrl) projectDetailUrl.value = targetUrl;
+            if (projectDetailOpenTab) {
+                if (targetUrl) {
+                    projectDetailOpenTab.href = targetUrl;
+                    projectDetailOpenTab.hidden = false;
+                } else {
+                    projectDetailOpenTab.removeAttribute('href');
+                    projectDetailOpenTab.hidden = true;
+                }
+            }
+            if (projectDetailCopy) projectDetailCopy.textContent = 'Copy Link';
+
+            projectDetailModal.hidden = false;
+            if (projectDetailClose) projectDetailClose.focus();
+        }
+
+        function closeProjectDetailModal() {
+            if (projectDetailModal) projectDetailModal.hidden = true;
+        }
+
+        if (projectDetailClose) projectDetailClose.addEventListener('click', closeProjectDetailModal);
+        if (projectDetailDone) projectDetailDone.addEventListener('click', closeProjectDetailModal);
+        if (projectDetailModal) {
+            projectDetailModal.addEventListener('click', function (event) {
+                if (event.target === projectDetailModal) closeProjectDetailModal();
+            });
+        }
+        if (projectDetailCopy && projectDetailUrl) {
+            projectDetailCopy.addEventListener('click', async function () {
+                if (!projectDetailUrl.value) return;
+                try {
+                    await navigator.clipboard.writeText(projectDetailUrl.value);
+                    projectDetailCopy.textContent = 'Copied';
+                    window.setTimeout(function () {
+                        projectDetailCopy.textContent = 'Copy Link';
+                    }, 1500);
+                } catch (_err) {
+                    projectDetailUrl.select();
+                }
+            });
         }
 
         if (addPortfolioBtn) addPortfolioBtn.addEventListener('click', openPortfolioModal);
@@ -1213,11 +1339,7 @@
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.error || 'Failed to create project.');
                     closeProjectModal();
-                    const initialProjectQuery = new URLSearchParams(window.location.search).get('project');
-        if (initialProjectQuery && projectsSearch) {
-            projectsSearch.value = initialProjectQuery;
-        }
-        loadProjects();
+                    loadProjects();
                 } catch (err) {
                     if (projectFormError) {
                         projectFormError.textContent = err.message;
