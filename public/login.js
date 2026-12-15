@@ -3,7 +3,8 @@
 
     const STORAGE_KEYS = {
         REMEMBERED_USER: 'ticketing_remembered_username',
-        SESSION: 'ticketing_active_session'
+        SESSION: 'ticketing_active_session',
+        LOCKOUT_UNTIL: 'ticketing_lockout_until'
     };
 
     // Where each account type lands after signing in
@@ -12,50 +13,6 @@
         dev: 'dev/dev-dashboard.html',
         enduser: 'enduser/portal.html'
     };
-
-    // Static-preview fallback only (used when the server cannot be reached)
-    const DEMO_ACCOUNTS = [
-        {
-            username: 'admin@gmail.com',
-            password: 'password',
-            displayName: 'Main Admin',
-            role: 'leadtech',
-            roleLabel: 'Admin',
-            redirectUrl: 'synqweb/dashboard.html'
-        },
-        {
-            username: 'leadtech',
-            password: 'lead123',
-            displayName: 'Lead Engineer',
-            role: 'leadtech',
-            roleLabel: 'Lead Tech',
-            redirectUrl: 'synqweb/dashboard.html'
-        },
-        {
-            username: 'admin',
-            password: 'admin123',
-            displayName: 'Lead Engineer',
-            role: 'leadtech',
-            roleLabel: 'Lead Tech',
-            redirectUrl: 'synqweb/dashboard.html'
-        },
-        {
-            username: 'dev',
-            password: 'dev123',
-            displayName: 'Alex Rivera',
-            role: 'dev',
-            roleLabel: 'Backend Dev',
-            redirectUrl: 'dev/dev-dashboard.html'
-        },
-        {
-            username: 'enduser',
-            password: 'user123',
-            displayName: 'Jamie Santos',
-            role: 'enduser',
-            roleLabel: 'End User',
-            redirectUrl: 'enduser/portal.html'
-        }
-    ];
 
     function safeStorageGet(storage, key) {
         try {
@@ -105,6 +62,8 @@
             return;
         }
 
+        let lockTimer = null;
+
         function setFieldError(inputEl, errorEl, message) {
             errorEl.textContent = message;
             if (message) {
@@ -124,6 +83,38 @@
             statusBanner.textContent = message;
             statusBanner.classList.add(type === 'success' ? 'form-status--success' : 'form-status--error');
             statusBanner.hidden = false;
+        }
+
+        function resetButton() {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'LOGIN';
+        }
+
+        function endLockout() {
+            window.clearInterval(lockTimer);
+            lockTimer = null;
+            safeStorageRemove(window.localStorage, STORAGE_KEYS.LOCKOUT_UNTIL);
+            resetButton();
+            setFormStatus('', '');
+        }
+
+        function startLockout(until) {
+            safeStorageSet(window.localStorage, STORAGE_KEYS.LOCKOUT_UNTIL, String(until));
+            window.clearInterval(lockTimer);
+
+            function tick() {
+                const left = Math.ceil((until - Date.now()) / 1000);
+                if (left <= 0) {
+                    endLockout();
+                    return;
+                }
+                submitBtn.disabled = true;
+                submitBtn.textContent =
+                    'LOCKED ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+            }
+
+            lockTimer = window.setInterval(tick, 1000);
+            tick();
         }
 
         function validateFields() {
@@ -155,17 +146,6 @@
             return { username, password };
         }
 
-        function authenticate(username, password) {
-            const normalizedUsername = username.toLowerCase();
-            return (
-                DEMO_ACCOUNTS.find(
-                    (account) =>
-                        account.username.toLowerCase() === normalizedUsername &&
-                        account.password === password
-                ) || null
-            );
-        }
-
         // Restore remembered username if present
         const savedUsername = safeStorageGet(window.localStorage, STORAGE_KEYS.REMEMBERED_USER);
         if (savedUsername) {
@@ -176,6 +156,13 @@
             passwordInput.focus();
         } else {
             usernameInput.focus();
+        }
+
+        // Keep the button locked after a page refresh
+        const savedUntil = Number(safeStorageGet(window.localStorage, STORAGE_KEYS.LOCKOUT_UNTIL));
+        if (savedUntil > Date.now()) {
+            startLockout(savedUntil);
+            setFormStatus('error', 'Too many failed attempts. Please wait for the timer to finish.');
         }
 
         // Toggle password visibility
@@ -205,6 +192,9 @@
         // Handle login submission
         form.addEventListener('submit', async function (event) {
             event.preventDefault();
+            if (lockTimer) {
+                return;
+            }
             setFormStatus('', '');
 
             const credentials = validateFields();
@@ -243,16 +233,19 @@
                     };
                 } else {
                     apiError = payload.error || 'Invalid username or password. Please check your credentials and try again.';
+                    if (response.status === 429) {
+                        startLockout(Date.now() + (payload.retryAfter || 900) * 1000);
+                    }
                 }
             } catch (_networkErr) {
-                // Static preview fallback when backend server is not running
-                matchedAccount = authenticate(credentials.username, credentials.password);
+                apiError = 'Cannot reach the server. Please try again later.';
             }
 
             if (!matchedAccount) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'LOGIN';
-                setFormStatus('error', apiError || 'Invalid username or password. Please check your credentials and try again.');
+                if (!lockTimer) {
+                    resetButton();
+                }
+                setFormStatus('error', apiError);
                 passwordInput.value = '';
                 passwordInput.focus();
                 return;
