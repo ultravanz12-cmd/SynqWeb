@@ -87,7 +87,6 @@
         const backdrop = document.getElementById('sidebar-backdrop');
         const mobileMenuBtn = document.getElementById('mobile-menu-btn');
         const logoutBtn = document.getElementById('logout-btn');
-        const topbarLogoutBtn = document.getElementById('topbar-logout-btn');
         const sidebarUserName = document.getElementById('sidebar-user-name');
         const contentPane = document.querySelector('.content');
         const filterViewBtn = document.getElementById('filter-view-btn');
@@ -278,10 +277,6 @@
 
         if (logoutBtn) {
             logoutBtn.addEventListener('click', performLogout);
-        }
-
-        if (topbarLogoutBtn) {
-            topbarLogoutBtn.addEventListener('click', performLogout);
         }
 
         if (filterViewBtn && firstQueueTab) {
