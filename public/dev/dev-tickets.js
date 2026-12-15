@@ -150,13 +150,20 @@
         function renderKpis() {
             const c = state.counts;
             const k = dom.kpi;
-            if (k.active) k.active.textContent = String(c.active || 0);
+            console.log('niel', c);
+            if (k.active) k.active.textContent = String(c.assigned || 0);
             if (k.critical) k.critical.textContent = String(c.criticalActive || 0);
             if (k.due) k.due.textContent = String((c.overdue || 0) + (c.atRisk || 0));
-            if (k.resolved) k.resolved.textContent = String(c.done || 0);
+            if (k.resolved) k.resolved.textContent = String(c.resolved || 0);
+            // Map tab filter values to counts keys (follows same pattern as tickets.js renderKpis)
+            const tabCounts = {
+                assigned: c.assigned || 0,
+                active: c.assigned || 0,
+                'in_progress': c.assigned || 0
+            };
             dom.recentTabs.forEach(function (tab) {
                 const badge = tab.querySelector('[data-dev-count]');
-                if (badge) badge.textContent = '(' + (c[tab.dataset.devFilter] || 0) + ')';
+                if (badge) badge.textContent = '(' + (tabCounts[tab.dataset.devFilter] || 0) + ')';
             });
             if (dom.queueCount) dom.queueCount.textContent = (c.active || 0) + ' active';
         }
@@ -199,7 +206,7 @@
         async function loadActive() {
             try {
                 const data = await T.api('/api/tickets?status=active&sort=priority&limit=' + LIST_LIMIT);
-                console.log(data);
+
                 state.active = data.tickets || [];
                 state.counts = data.counts || {};
                 renderKpis();
@@ -314,6 +321,7 @@
         // ------------------------------------------------------------------
         function renderDetailActions(ticket) {
             const d = dom.detail;
+   
             if (d.start) d.start.hidden = ticket.status !== 'assigned';
             if (d.resolve) d.resolve.hidden = !(ticket.status === 'assigned' || ticket.status === 'in_progress');
         }

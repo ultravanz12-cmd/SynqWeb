@@ -528,10 +528,77 @@ const listTickets = asyncHandler(async (req, res) => {
 
 // GET /api/tickets/:id
 const getTicket = asyncHandler(async (req, res) => {
+  const user = req.user;
+  const ticketId = text(req.params.id);
+
+  // Build visibility conditions based on user role
+  const conditions = [];
+  const replacements = {};
+
+  if (user.role !== "leadtech") {
+    conditions.push(
+      `(reporter_id = :userId OR assignee_id = :userId)`
+    );
+    replacements.userId = user.id;
+  }
+
+  const whereClause = conditions.length
+    ? `WHERE ${conditions.join(" AND ")}`
+    : "";
+
+  // Try to find by ticket_code first, then by id
+  const ticket = await sequelize.query(
+    `SELECT
+       id,
+       ticket_code,
+       title,
+       description,
+       steps,
+       category,
+       priority,
+       status,
+       project_id,
+       reporter_id,
+       assignee_id,
+       assigned_by,
+       resolution_note,
+       reopen_count,
+       due_at,
+       assigned_at,
+       started_at,
+       resolved_at,
+       closed_at,
+       created_at,
+       updated_at
+     FROM public.tickets
+     ${whereClause}
+     AND (ticket_code = :ticketId OR id = :ticketId)
+     LIMIT 1`,
+    {
+      replacements: {
+        ...replacements,
+        ticketId
+      },
+      type: QueryTypes.SELECT
+    }
+  );
+
+  if (!ticket || ticket.length === 0) return notFound(res);
+
+  // Additional visibility check for non-leadtech users
+  // (the query already filters, but double-check for safety)
+  if (user.role !== "leadtech") {
+    const ticketObj = ticket[0];
+    if (
+      ticketObj.reporter_id !== user.id &&
+      ticketObj.assignee_id !== user.id
+    ) {
+      return notFound(res);
+    }
+  }
+
   const ctx = await loadContext();
-  const ticket = findVisibleTicket(ctx, req.user, text(req.params.id));
-  if (!ticket) return notFound(res);
-  res.status(200).json({ ticket: toDetail(ticket, ctx, Date.now()) });
+  res.status(200).json({ ticket: toDetail(ticket[0], ctx, Date.now()) });
 });
 
 function validateReport(body, ctx) {
