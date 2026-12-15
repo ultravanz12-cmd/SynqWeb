@@ -22,6 +22,7 @@ const crypto = require("crypto");
 const { asyncHandler, formatTimestamp, isValidEmail, validatePasswordStrength } = require("../global");
 const { getDefaultModulesForUser, hashPassword, readStore, writeStore } = require("../database/userStore");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
+const { logAuditFromReq } = require("../database/auditStore");
 const { workloadByAssignee } = require("./ticketController");
 
 const SPECIALTIES = Object.freeze(["Backend", "Frontend", "Fullstack", "Database", "Mobile", "Infrastructure"]);
@@ -272,6 +273,17 @@ const createDeveloper = asyncHandler(async (req, res) => {
   workspace.teamProfiles.push(profile);
   await writeWorkspaceStore(workspace);
 
+  await logAuditFromReq(req, {
+    category: "team",
+    action: "team.developer_created",
+    severity: "info",
+    targetType: "user",
+    targetId: user.id,
+    targetLabel: `${user.displayName} (${user.email})`,
+    details: `Created developer account "${user.username}" (${user.specialty}, capacity ${input.capacity}) and added to Dev Team.`,
+    metadata: { userId: user.id, specialty: user.specialty, capacity: input.capacity },
+  });
+
   res.status(201).json({ member: toMember(user, profile, null) });
 });
 
@@ -312,6 +324,17 @@ const addMember = asyncHandler(async (req, res) => {
   const profile = newProfile(user.id, capacity, req.user.displayName);
   workspace.teamProfiles.push(profile);
   await writeWorkspaceStore(workspace);
+
+  await logAuditFromReq(req, {
+    category: "team",
+    action: "team.member_added",
+    severity: "info",
+    targetType: "user",
+    targetId: user.id,
+    targetLabel: `${user.displayName} (${user.email})`,
+    details: `Added ${user.displayName} to Dev Team with capacity ${capacity}.`,
+    metadata: { userId: user.id, capacity },
+  });
 
   res.status(201).json({ member: toMember(user, profile, null, loadFor(workspace, user.id)) });
 });
@@ -376,6 +399,22 @@ const updateMember = asyncHandler(async (req, res) => {
   workspace.teamProfiles[profileIdx] = nextProfile;
   await writeWorkspaceStore(workspace);
 
+  await logAuditFromReq(req, {
+    category: "team",
+    action: nextUser.status !== user.status && nextUser.status === "disabled" ? "account.disabled" : "team.member_updated",
+    severity: nextUser.status === "disabled" ? "warning" : "info",
+    targetType: "user",
+    targetId: userId,
+    targetLabel: `${nextUser.displayName} (${nextUser.email})`,
+    details: `Updated Dev Team member ${nextUser.displayName}: capacity=${nextProfile.capacity}, availability=${nextProfile.availability}, status=${nextUser.status}.`,
+    metadata: {
+      userId,
+      capacity: nextProfile.capacity,
+      availability: nextProfile.availability,
+      accountStatus: nextUser.status,
+    },
+  });
+
   const pending = pendingRequestsByUser(workspace.specialtyRequests).get(userId);
   res.status(200).json({ member: toMember(nextUser, nextProfile, pending, loadFor(workspace, userId)) });
 });
@@ -401,6 +440,17 @@ const removeMember = asyncHandler(async (req, res) => {
     (r) => !(r.userId === userId && r.status === "pending")
   );
   await writeWorkspaceStore(workspace);
+
+  await logAuditFromReq(req, {
+    category: "team",
+    action: "team.member_removed",
+    severity: "warning",
+    targetType: "user",
+    targetId: userId,
+    targetLabel: userId,
+    details: `Removed developer (${userId}) from the active Dev Team roster.`,
+    metadata: { userId },
+  });
 
   res.status(200).json({ removedId: userId });
 });
@@ -446,6 +496,17 @@ const createSpecialtyRequest = asyncHandler(async (req, res) => {
   workspace.specialtyRequests.unshift(request);
   await writeWorkspaceStore(workspace);
 
+  await logAuditFromReq(req, {
+    category: "team",
+    action: "team.specialty_requested",
+    severity: "info",
+    targetType: "specialty_request",
+    targetId: request.id,
+    targetLabel: `${user.displayName}: ${request.currentSpecialty} -> ${requestedSpecialty}`,
+    details: `Requested specialty change for ${user.displayName} (${request.currentSpecialty} to ${requestedSpecialty}): ${reason}`,
+    metadata: { requestId: request.id, userId, from: request.currentSpecialty, to: requestedSpecialty },
+  });
+
   res.status(201).json({ request });
 });
 
@@ -459,6 +520,18 @@ const cancelSpecialtyRequest = asyncHandler(async (req, res) => {
   }
   workspace.specialtyRequests.splice(idx, 1);
   await writeWorkspaceStore(workspace);
+
+  await logAuditFromReq(req, {
+    category: "team",
+    action: "team.specialty_cancelled",
+    severity: "info",
+    targetType: "specialty_request",
+    targetId: requestId,
+    targetLabel: requestId,
+    details: `Cancelled pending specialty change request ${requestId}.`,
+    metadata: { requestId },
+  });
+
   res.status(200).json({ deletedId: requestId });
 });
 
@@ -519,6 +592,17 @@ const reviewSpecialtyRequest = asyncHandler(async (req, res) => {
   const reviewed = { ...request, status: nextStatus, reviewedBy: req.user.displayName, reviewedAt: now };
   workspace.specialtyRequests[idx] = reviewed;
   await writeWorkspaceStore(workspace);
+
+  await logAuditFromReq(req, {
+    category: "team",
+    action: nextStatus === "approved" ? "team.specialty_approved" : "team.specialty_rejected",
+    severity: "info",
+    targetType: "specialty_request",
+    targetId: requestId,
+    targetLabel: `${request.currentSpecialty} -> ${request.requestedSpecialty}`,
+    details: `${nextStatus === "approved" ? "Approved" : "Rejected"} specialty change request ${requestId} (${request.currentSpecialty} to ${request.requestedSpecialty}).`,
+    metadata: { requestId, userId: request.userId, decision: nextStatus },
+  });
 
   res.status(200).json({ request: reviewed });
 });

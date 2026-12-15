@@ -12,6 +12,7 @@
         href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="../css/dashboard.css">
     <script src="../js/synq-tickets.js" defer></script>
+    <script src="../js/synq-audit-tracker.js" defer></script>
     <script src="dashboard.js" defer></script>
     <script src="dev-team.js" defer></script>
     <script src="tickets.js" defer></script>
@@ -1029,7 +1030,7 @@
                                             <th scope="col" class="text-right">Tickets</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="audit-logs-tbody">
+                                    <tbody>
                                         <tr>
                                             <td class="cell-primary">Auth &amp; Access</td>
                                             <td>
@@ -1123,7 +1124,7 @@
                                             <th scope="col" class="text-right">SLA Met %</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="audit-logs-tbody">
+                                    <tbody>
                                         <tr>
                                             <td class="cell-primary">Alex Rivera</td>
                                             <td>35 tickets</td>
@@ -1430,7 +1431,7 @@
                                             <th scope="col" class="text-right">Tickets</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="audit-logs-tbody">
+                                    <tbody>
                                         <tr>
                                             <td class="cell-primary">Auth &amp; Access</td>
                                             <td>
@@ -1524,7 +1525,7 @@
                                             <th scope="col" class="text-right">SLA Met %</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="audit-logs-tbody">
+                                    <tbody>
                                         <tr>
                                             <td class="cell-primary">Alex Rivera</td>
                                             <td>35 tickets</td>
@@ -1573,59 +1574,27 @@
                 <section id="view-audit-logs" class="module-view" aria-labelledby="heading-audit-logs" hidden>
                     <div class="page-header">
                         <div>
-                            <h1 id="heading-audit-logs" class="page-title">Audit Logs</h1>
-                            <p class="page-subtitle">Track ticket state changes, assignments, role updates, and system
-                                events</p>
+                            <h1 id="heading-audit-logs" class="page-title">Audit Logs &amp; Session Activity</h1>
+                            <p class="page-subtitle">Real-time tracking of logins, logouts, sessions, IP addresses, page views, clicks, and system actions</p>
                         </div>
-                    </div>
-
-                    <!-- Audit Filter Toolbar -->
-                    <div class="toolbar">
-                        <div class="toolbar__group">
-                            <button type="button" id="audit-filter-range" class="filter-chip">
-                                <!-- Heroicon: calendar-days -->
-                                <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="1.5" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                        d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                                </svg>
-                                <span>Range: <strong>All</strong></span>
-                            </button>
-                            <button type="button" id="audit-filter-actor" class="filter-chip">Actor:
-                                <strong>All</strong></button>
-                            <button type="button" id="audit-filter-action" class="filter-chip">Action Type: <strong>All
-                                    Actions</strong></button>
-                            <button type="button" id="audit-filter-target" class="filter-chip">Target:
-                                <strong>All</strong></button>
-                            <div class="inline-search">
-                                <label for="audit-search-input" class="visually-hidden">Search audit logs</label>
-                                <svg class="icon icon--xs inline-search__icon" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                        d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                                </svg>
-                                <input type="search" id="audit-search-input" class="inline-search__input"
-                                    placeholder="Search ticket ID, email, or actor...">
+                        <div class="page-actions">
+                            <div class="pill-tabs" role="tablist" aria-label="Audit views">
+                                <button type="button" id="audit-tab-events" class="pill-tab is-active" role="tab"
+                                    aria-selected="true" aria-controls="audit-panel-events" data-audit-tab="events">
+                                    Activity Stream
+                                </button>
+                                <button type="button" id="audit-tab-sessions" class="pill-tab" role="tab"
+                                    aria-selected="false" aria-controls="audit-panel-sessions" data-audit-tab="sessions">
+                                    Login Sessions
+                                </button>
                             </div>
-                        </div>
-
-                        <div class="toolbar__group">
-                            <button type="button" id="audit-export-btn" class="btn btn--outline btn--sm">
+                            <button type="button" id="audit-refresh-btn" class="btn btn--outline btn--sm">
                                 <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="1.5" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round"
-                                        d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
                                 </svg>
-                                <span>Export CSV</span>
-                            </button>
-                            <button type="button" id="audit-reset-btn" class="btn btn--outline btn--sm">
-                                <!-- Heroicon: adjustments-horizontal -->
-                                <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="1.5" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                        d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
-                                </svg>
-                                <span>Reset Filters</span>
+                                <span>Refresh</span>
                             </button>
                         </div>
                     </div>
@@ -1635,174 +1604,197 @@
                         <article class="card kpi-card kpi-card--compact">
                             <p class="kpi-card__label">Total Events</p>
                             <p id="audit-kpi-total" class="kpi-card__value">0</p>
-                            <p class="kpi-card__sub text-success">Live ticket history</p>
+                            <p id="audit-kpi-total-sub" class="kpi-card__sub text-success">0 in last 24h</p>
                         </article>
                         <article class="card kpi-card kpi-card--compact">
-                            <p class="kpi-card__label">Actions by Lead</p>
-                            <p id="audit-kpi-lead" class="kpi-card__value">0</p>
-                            <p class="kpi-card__sub">Assignments &amp; triage</p>
+                            <p class="kpi-card__label">Active Sessions</p>
+                            <p id="audit-kpi-sessions" class="kpi-card__value">0</p>
+                            <p id="audit-kpi-sessions-sub" class="kpi-card__sub">0 logins in last 24h</p>
                         </article>
                         <article class="card kpi-card kpi-card--compact">
-                            <p class="kpi-card__label">Dev Accounts</p>
-                            <p id="audit-kpi-devs" class="kpi-card__value">0 active</p>
-                            <p class="kpi-card__sub">On developer roster</p>
+                            <p class="kpi-card__label">Tracked IP Addresses</p>
+                            <p id="audit-kpi-ips" class="kpi-card__value">0</p>
+                            <p id="audit-kpi-ips-sub" class="kpi-card__sub">0 UI views &amp; clicks</p>
                         </article>
                         <article class="card kpi-card kpi-card--compact">
-                            <p class="kpi-card__label">Critical Events</p>
+                            <p class="kpi-card__label">Security &amp; Critical</p>
                             <p id="audit-kpi-critical" class="kpi-card__value text-danger">0</p>
-                            <p class="kpi-card__sub">Critical priority events</p>
+                            <p id="audit-kpi-critical-sub" class="kpi-card__sub">Failed logins &amp; critical actions</p>
                         </article>
                     </div>
 
-                    <!-- Audit Logs Table Card -->
-                    <article class="card panel-card">
-                        <div class="card__header">
-                            <h2 class="card__title card__title--caps">AUDIT LOGS</h2>
+                    <!-- TAB 1: ACTIVITY STREAM -->
+                    <div id="audit-panel-events" role="tabpanel" aria-labelledby="audit-tab-events">
+                        <!-- Session scope banner (shown when filtering by a specific session) -->
+                        <div id="audit-session-banner" class="audit-session-banner" hidden>
+                            <span id="audit-session-banner-text">Filtering by session</span>
+                            <button type="button" id="audit-clear-session-btn" class="btn btn--outline btn--sm">Show All Sessions</button>
                         </div>
 
-                        <div class="table-wrap">
-                            <table class="data-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Timestamp</th>
-                                        <th scope="col">Actor</th>
-                                        <th scope="col">Action</th>
-                                        <th scope="col">Target</th>
-                                        <th scope="col">Details</th>
-                                        <th scope="col">IP / Source</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="audit-logs-tbody">
-                                    <tr>
-                                        <td class="cell-nowrap">Jun 8, 11:24 AM</td>
-                                        <td>
-                                            <div class="actor-cell">
-                                                <span class="avatar avatar--xs avatar--lead"
-                                                    aria-hidden="true">LT</span>
-                                                <span>Lead Tech</span>
-                                            </div>
-                                        </td>
-                                        <td><span class="badge badge--primary">Ticket Assigned</span></td>
-                                        <td><span class="link-ref">TCK-1042</span></td>
-                                        <td>Assigned TCK-1042 (Checkout Error) to Alex Rivera (Backend)</td>
-                                        <td class="cell-nowrap text-muted">192.168.1.42 (Lead Console)</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="cell-nowrap">Jun 8, 10:15 AM</td>
-                                        <td>
-                                            <div class="actor-cell">
-                                                <span class="avatar avatar--xs avatar--blue"
-                                                    aria-hidden="true">DV</span>
-                                                <span>Dev</span>
-                                            </div>
-                                        </td>
-                                        <td><span class="badge badge--success-solid">Dev Account Created</span></td>
-                                        <td class="cell-mono">elena.r@leadtech.com</td>
-                                        <td>Created developer account for Elena Rostova (Frontend) - invite sent</td>
-                                        <td class="cell-nowrap text-muted">192.168.1.42 (Lead Console)</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="cell-nowrap">Jun 8, 9:35 AM</td>
-                                        <td>
-                                            <div class="actor-cell">
-                                                <span class="system-badge" aria-hidden="true">
-                                                    <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none"
-                                                        stroke="currentColor" stroke-width="1.5">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                                                    </svg>
-                                                </span>
-                                                <span>System</span>
-                                            </div>
-                                        </td>
-                                        <td><span class="badge badge--danger-solid">Priority Escalated</span></td>
-                                        <td><span class="link-ref">TCK-1041</span></td>
-                                        <td>Escalated priority Low &rarr; Critical on DB timeout report</td>
-                                        <td class="cell-nowrap text-muted">192.168.1.42 (Lead Console)</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="cell-nowrap">Jun 7, 7:36 AM</td>
-                                        <td>
-                                            <div class="actor-cell">
-                                                <span class="avatar avatar--xs avatar--lead"
-                                                    aria-hidden="true">LT</span>
-                                                <span>Lead Tech</span>
-                                            </div>
-                                        </td>
-                                        <td><span class="badge badge--success-solid">Status Resolved</span></td>
-                                        <td><span class="link-ref">TCK-1039</span></td>
-                                        <td>Marked TCK-1039 as Resolved: Fixed mobile CSS layout issue</td>
-                                        <td class="cell-nowrap text-muted">10.0.4.112 (Dev App)</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="cell-nowrap">Jun 7, 9:22 AM</td>
-                                        <td>
-                                            <div class="actor-cell">
-                                                <span class="avatar avatar--xs avatar--lead"
-                                                    aria-hidden="true">LT</span>
-                                                <span>Lead Tech</span>
-                                            </div>
-                                        </td>
-                                        <td><span class="badge badge--tertiary">Auto-Categorized</span></td>
-                                        <td><span class="link-ref">TCK-1032</span></td>
-                                        <td>Auto-assigned category: Auth &amp; Access (94% confidence)</td>
-                                        <td class="cell-nowrap text-muted">sys-worker-02 (Rule Engine)</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="cell-nowrap">Jun 7, 8:46 AM</td>
-                                        <td>
-                                            <div class="actor-cell">
-                                                <span class="avatar avatar--xs avatar--blue"
-                                                    aria-hidden="true">DV</span>
-                                                <span>Dev</span>
-                                            </div>
-                                        </td>
-                                        <td><span class="badge badge--warning-solid">Account Deactivated</span></td>
-                                        <td class="cell-mono">david.k@leadtech.com</td>
-                                        <td>Deactivated account (David Kim - Offboarding)</td>
-                                        <td class="cell-nowrap text-muted">192.168.1.42 (Lead Console)</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="cell-nowrap">Jun 6, 3:06 AM</td>
-                                        <td>
-                                            <div class="actor-cell">
-                                                <span class="system-badge" aria-hidden="true">
-                                                    <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none"
-                                                        stroke="currentColor" stroke-width="1.5">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                            d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                                                    </svg>
-                                                </span>
-                                                <span>System</span>
-                                            </div>
-                                        </td>
-                                        <td><span class="badge badge--danger-solid">SLA Breached Alert</span></td>
-                                        <td><span class="link-ref">TCK-1025</span></td>
-                                        <td>SLA breach: Ticket unresolved after 24h limit</td>
-                                        <td class="cell-nowrap text-muted">sla-cron-job (System)</td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                        <!-- Audit Filter Toolbar -->
+                        <div class="toolbar">
+                            <div class="toolbar__group">
+                                <label for="audit-filter-range" class="visually-hidden">Time range</label>
+                                <select id="audit-filter-range" class="form-select form-select--compact audit-filter-select">
+                                    <option value="0">Range: All Time</option>
+                                    <option value="1">Range: Last 24 Hours</option>
+                                    <option value="7">Range: Last 7 Days</option>
+                                    <option value="30">Range: Last 30 Days</option>
+                                </select>
+
+                                <label for="audit-filter-category" class="visually-hidden">Event category</label>
+                                <select id="audit-filter-category" class="form-select form-select--compact audit-filter-select">
+                                    <option value="all">Category: All</option>
+                                    <option value="auth">Auth &amp; Sessions</option>
+                                    <option value="navigation">Views &amp; Navigation</option>
+                                    <option value="ui">Clicks &amp; UI Actions</option>
+                                    <option value="ticket">Tickets</option>
+                                    <option value="team">Dev Team</option>
+                                    <option value="account">Accounts</option>
+                                    <option value="settings">App Settings</option>
+                                    <option value="project">Projects</option>
+                                    <option value="portfolio">Portfolio</option>
+                                </select>
+
+                                <label for="audit-filter-actor" class="visually-hidden">Actor</label>
+                                <select id="audit-filter-actor" class="form-select form-select--compact audit-filter-select">
+                                    <option value="all">Actor: All Users</option>
+                                </select>
+
+                                <label for="audit-filter-severity" class="visually-hidden">Severity</label>
+                                <select id="audit-filter-severity" class="form-select form-select--compact audit-filter-select">
+                                    <option value="all">Severity: All</option>
+                                    <option value="info">Info</option>
+                                    <option value="warning">Warning</option>
+                                    <option value="critical">Critical</option>
+                                </select>
+
+                                <div class="inline-search">
+                                    <label for="audit-search-input" class="visually-hidden">Search audit logs</label>
+                                    <svg class="icon icon--xs inline-search__icon" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                    </svg>
+                                    <input type="search" id="audit-search-input" class="inline-search__input"
+                                        placeholder="Search actor, IP, action, target, or session...">
+                                </div>
+                            </div>
+
+                            <div class="toolbar__group">
+                                <button type="button" id="audit-export-btn" class="btn btn--outline btn--sm">
+                                    <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                    </svg>
+                                    <span>Export CSV</span>
+                                </button>
+                                <button type="button" id="audit-reset-btn" class="btn btn--outline btn--sm">
+                                    <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
+                                    </svg>
+                                    <span>Reset</span>
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="table-footer">
-                            <p class="table-footer__info">Showing 1 to 15 of 1,428 events</p>
-                            <nav class="pagination" aria-label="Audit logs pagination">
-                                <button type="button" class="page-btn" disabled>Previous</button>
-                                <button type="button" class="page-btn is-active" aria-current="page">1</button>
-                                <button type="button" class="page-btn">2</button>
-                                <button type="button" class="page-btn">3</button>
-                                <button type="button" class="page-btn">4</button>
-                                <span class="page-ellipsis" aria-hidden="true">&hellip;</span>
-                                <button type="button" class="page-btn">96</button>
-                                <button type="button" class="page-btn">Next</button>
-                            </nav>
+                        <!-- Audit Logs Table Card -->
+                        <article class="card panel-card">
+                            <div class="card__header">
+                                <h2 class="card__title card__title--caps">LIVE AUDIT ACTIVITY STREAM</h2>
+                                <span id="audit-last-updated" class="cell-secondary">Synced</span>
+                            </div>
+
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Timestamp</th>
+                                            <th scope="col">Actor</th>
+                                            <th scope="col">Action</th>
+                                            <th scope="col">Target</th>
+                                            <th scope="col">Details</th>
+                                            <th scope="col">IP &amp; Portal</th>
+                                            <th scope="col" class="text-right">Inspect</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="audit-logs-tbody">
+                                        <tr class="empty-state-row">
+                                            <td colspan="7">Loading audit events...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="table-footer">
+                                <p id="audit-pagination-info" class="table-footer__info">Showing 0 events</p>
+                                <nav id="audit-pagination-nav" class="pagination" aria-label="Audit logs pagination"></nav>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- TAB 2: ACCOUNT LOGIN SESSIONS -->
+                    <div id="audit-panel-sessions" role="tabpanel" aria-labelledby="audit-tab-sessions" hidden>
+                        <div class="toolbar">
+                            <div class="toolbar__group">
+                                <label for="audit-sessions-status" class="visually-hidden">Session status</label>
+                                <select id="audit-sessions-status" class="form-select form-select--compact audit-filter-select">
+                                    <option value="all">Status: All Sessions</option>
+                                    <option value="active">Active</option>
+                                    <option value="logged_out">Logged Out</option>
+                                    <option value="expired">Expired</option>
+                                </select>
+
+                                <div class="inline-search">
+                                    <label for="audit-sessions-search" class="visually-hidden">Search sessions</label>
+                                    <svg class="icon icon--xs inline-search__icon" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                    </svg>
+                                    <input type="search" id="audit-sessions-search" class="inline-search__input"
+                                        placeholder="Search account, IP address, or session ID...">
+                                </div>
+                            </div>
                         </div>
-                    </article>
+
+                        <article class="card panel-card">
+                            <div class="card__header">
+                                <h2 class="card__title card__title--caps">ACCOUNT LOGIN &amp; LOGOUT SESSIONS</h2>
+                            </div>
+
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Account</th>
+                                            <th scope="col">Role</th>
+                                            <th scope="col">Status</th>
+                                            <th scope="col">IP Address</th>
+                                            <th scope="col">Browser / Client</th>
+                                            <th scope="col">Signed In</th>
+                                            <th scope="col">Last Activity / Logout</th>
+                                            <th scope="col">Events</th>
+                                            <th scope="col" class="text-right">Trail</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="audit-sessions-tbody">
+                                        <tr class="empty-state-row">
+                                            <td colspan="9">Loading sessions...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="table-footer">
+                                <p id="audit-sessions-pagination-info" class="table-footer__info">Showing 0 sessions</p>
+                                <nav id="audit-sessions-pagination-nav" class="pagination" aria-label="Sessions pagination"></nav>
+                            </div>
+                        </article>
+                    </div>
                 </section>
 
                 <!-- =========================================================
@@ -2848,6 +2840,45 @@
                     <button type="button" id="team-tickets-queue" class="btn btn--outline btn--sm">Open in
                         Tickets</button>
                     <button type="button" id="team-tickets-done" class="btn btn--primary btn--sm">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audit Event Detail Inspector Modal -->
+    <div id="audit-detail-modal" class="modal-backdrop" role="dialog" aria-modal="true"
+        aria-labelledby="audit-detail-title" hidden>
+        <div class="modal-card modal-card--wide">
+            <div class="modal-card__header">
+                <h2 id="audit-detail-title" class="modal-card__title">Audit Event Details</h2>
+                <button type="button" id="audit-detail-close" class="icon-btn" aria-label="Close event details">
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-card__body">
+                <dl id="audit-detail-facts" class="detail-grid"></dl>
+                <div class="audit-detail-section">
+                    <h3 class="detail-label">Description</h3>
+                    <p id="audit-detail-description" class="detail-value detail-value--wrap"></p>
+                </div>
+                <div class="audit-detail-section">
+                    <h3 class="detail-label">User-Agent</h3>
+                    <p id="audit-detail-ua" class="cell-secondary audit-ua-text"></p>
+                </div>
+                <div class="audit-detail-section">
+                    <h3 class="detail-label">Event Metadata</h3>
+                    <pre id="audit-detail-meta" class="audit-meta-pre">{}</pre>
+                </div>
+                <div class="modal-card__footer modal-card__footer--split">
+                    <div class="footer-start">
+                        <button type="button" id="audit-detail-session-btn" class="btn btn--outline btn--sm" hidden>
+                            Filter by Session
+                        </button>
+                    </div>
+                    <button type="button" id="audit-detail-done" class="btn btn--primary btn--sm">Close</button>
                 </div>
             </div>
         </div>

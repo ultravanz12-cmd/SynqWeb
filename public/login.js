@@ -38,6 +38,21 @@
         }
     }
 
+    async function checkSystemHealth(pillEl, textEl) {
+        if (!pillEl || !textEl) return;
+        try {
+            const res = await fetch('/health', { headers: { Accept: 'application/json' } });
+            if (!res.ok) throw new Error('offline');
+            const data = await res.json();
+            const dbOk = data && data.database && data.database.status === 'connected';
+            pillEl.classList.remove('connection-badge--offline');
+            textEl.textContent = dbOk ? 'All Hospital Portals Online' : 'System Online';
+        } catch (_err) {
+            pillEl.classList.add('connection-badge--offline');
+            textEl.textContent = 'Server Unreachable';
+        }
+    }
+
     function initLogin() {
         const form = document.getElementById('login-form');
         const usernameInput = document.getElementById('username');
@@ -46,9 +61,18 @@
         const passwordError = document.getElementById('password-error');
         const statusBanner = document.getElementById('form-status');
         const togglePasswordBtn = document.getElementById('toggle-password');
+        const eyeOpenIcon = document.getElementById('eye-icon-open');
+        const eyeClosedIcon = document.getElementById('eye-icon-closed');
         const rememberCheckbox = document.getElementById('remember-username');
         const submitBtn = document.getElementById('login-submit');
+        const submitLabel = document.getElementById('login-submit-label');
         const lockoutCountdown = document.getElementById('lockout-countdown');
+        const helpToggleBtn = document.getElementById('help-toggle-btn');
+        const helpPanel = document.getElementById('signin-help-panel');
+        const statusPill = document.getElementById('system-status-pill');
+        const statusText = document.getElementById('system-status-text');
+
+        checkSystemHealth(statusPill, statusText);
 
         if (
             !form ||
@@ -64,6 +88,14 @@
         }
 
         let lockTimer = null;
+
+        function setSubmitText(label) {
+            if (submitLabel) {
+                submitLabel.textContent = label;
+            } else {
+                submitBtn.textContent = label;
+            }
+        }
 
         function setFieldError(inputEl, errorEl, message) {
             errorEl.textContent = message;
@@ -88,7 +120,7 @@
 
         function resetButton() {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'LOGIN';
+            setSubmitText('Enter Ticketing Portal');
             if (lockoutCountdown) {
                 lockoutCountdown.textContent = '';
                 lockoutCountdown.hidden = true;
@@ -116,7 +148,7 @@
                 const formatted =
                     Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'LOCKED';
+                setSubmitText('Account Locked');
                 if (lockoutCountdown) {
                     lockoutCountdown.textContent = 'Try again in ' + formatted;
                     lockoutCountdown.hidden = false;
@@ -133,7 +165,7 @@
             let firstInvalid = null;
 
             if (!username) {
-                setFieldError(usernameInput, usernameError, 'Please enter your username.');
+                setFieldError(usernameInput, usernameError, 'Please enter your username or email.');
                 firstInvalid = usernameInput;
             } else {
                 setFieldError(usernameInput, usernameError, '');
@@ -175,14 +207,34 @@
             setFormStatus('error', 'Too many failed attempts. Please wait for the timer to finish.');
         }
 
-        // Toggle password visibility
+        // Toggle password visibility cleanly using SVG icons
         togglePasswordBtn.addEventListener('click', function () {
             const isHidden = passwordInput.type === 'password';
             passwordInput.type = isHidden ? 'text' : 'password';
-            togglePasswordBtn.textContent = isHidden ? 'Hide' : 'Show';
             togglePasswordBtn.setAttribute('aria-pressed', String(isHidden));
             togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+            if (eyeOpenIcon && eyeClosedIcon) {
+                eyeOpenIcon.hidden = isHidden;
+                eyeClosedIcon.hidden = !isHidden;
+            }
         });
+
+        // Accessible sign-in help disclosure
+        if (helpToggleBtn && helpPanel) {
+            helpToggleBtn.addEventListener('click', function () {
+                const willOpen = helpPanel.hidden;
+                helpPanel.hidden = !willOpen;
+                helpToggleBtn.setAttribute('aria-expanded', String(willOpen));
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !helpPanel.hidden) {
+                    helpPanel.hidden = true;
+                    helpToggleBtn.setAttribute('aria-expanded', 'false');
+                    helpToggleBtn.focus();
+                }
+            });
+        }
 
         // Clear inline errors as user corrects input
         usernameInput.addEventListener('input', function () {
@@ -213,7 +265,7 @@
             }
 
             submitBtn.disabled = true;
-            submitBtn.textContent = 'SIGNING IN...';
+            setSubmitText('Signing in...');
 
             let matchedAccount = null;
             let apiError = '';
@@ -221,7 +273,10 @@
             try {
                 const response = await fetch('/api/auth/login', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-SynqWeb-Portal': 'login'
+                    },
                     body: JSON.stringify({
                         username: credentials.username,
                         password: credentials.password
@@ -231,6 +286,7 @@
                 if (response.ok && payload.user) {
                     matchedAccount = {
                         userId: payload.user.id,
+                        sessionId: payload.sessionId || '',
                         token: payload.token || '',
                         email: payload.user.email,
                         username: payload.user.username,
@@ -269,6 +325,7 @@
 
             const sessionPayload = JSON.stringify({
                 userId: matchedAccount.userId || '',
+                sessionId: matchedAccount.sessionId || '',
                 token: matchedAccount.token || '',
                 email: matchedAccount.email || '',
                 username: matchedAccount.username,
@@ -283,12 +340,12 @@
             safeStorageSet(window.sessionStorage, STORAGE_KEYS.SESSION, sessionPayload);
             setFormStatus(
                 'success',
-                'Signed in as ' + matchedAccount.roleLabel + '. Redirecting...'
+                'Signed in as ' + matchedAccount.roleLabel + '. Opening workspace...'
             );
 
             window.setTimeout(function () {
                 window.location.href = matchedAccount.redirectUrl;
-            }, 350);
+            }, 320);
         });
     }
 

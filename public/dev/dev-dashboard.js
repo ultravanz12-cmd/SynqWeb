@@ -196,7 +196,10 @@
             }
         }
 
-        function performLogout() {
+        async function performLogout() {
+            if (window.SynqAudit && typeof window.SynqAudit.notifyLogout === 'function') {
+                await window.SynqAudit.notifyLogout('manual');
+            }
             clearActiveSession();
             window.location.href = '../login.html';
         }
