@@ -1862,6 +1862,71 @@
             </form>
         </div>
     </div>
+    <!-- Project Detail Modal -->
+    <div id="project-detail-modal" class="modal-backdrop" hidden>
+        <div class="modal-card modal-card--wide" role="dialog" aria-modal="true"
+            aria-labelledby="project-detail-title">
+            <div class="modal-card__header">
+                <h2 id="project-detail-title" class="modal-card__title">Project Details</h2>
+                <button type="button" id="project-detail-close" class="icon-btn"
+                    aria-label="Close project details dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-card__body">
+                <div class="form-grid-2">
+                    <div class="form-field">
+                        <span class="form-label">Project Logo</span>
+                        <img id="project-detail-logo" class="project-logo-thumb" alt="" width="40" height="40" hidden>
+                        <span id="project-detail-logo-empty" class="cell-secondary">No logo uploaded</span>
+                    </div>
+                    <div class="form-field">
+                        <span class="form-label">Project Code</span>
+                        <span id="project-detail-code" class="cell-mono">-</span>
+                    </div>
+                    <div class="form-field">
+                        <span class="form-label">Client / Team</span>
+                        <span id="project-detail-client" class="cell-primary">-</span>
+                    </div>
+                    <div class="form-field">
+                        <span class="form-label">Project Lead</span>
+                        <span id="project-detail-lead" class="cell-primary">-</span>
+                    </div>
+                    <div class="form-field">
+                        <span class="form-label">Priority</span>
+                        <span id="project-detail-priority" class="cell-primary">-</span>
+                    </div>
+                    <div class="form-field">
+                        <span class="form-label">Status</span>
+                        <span id="project-detail-status" class="cell-primary">-</span>
+                    </div>
+                    <div class="form-field">
+                        <span class="form-label">Progress</span>
+                        <span id="project-detail-progress" class="cell-primary">0%</span>
+                    </div>
+                    <div class="form-field">
+                        <span class="form-label">Target Due Date</span>
+                        <span id="project-detail-due" class="cell-primary">-</span>
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label for="project-detail-url" class="form-label">Project Link</label>
+                    <div class="toolbar-inline">
+                        <input type="url" id="project-detail-url" class="form-input" readonly>
+                        <button type="button" id="project-detail-copy" class="btn btn--outline btn--sm">Copy Link</button>
+                        <a id="project-detail-open-tab" class="btn btn--primary btn--sm" href="#" target="_blank"
+                            rel="noopener noreferrer">Open Tab</a>
+                    </div>
+                </div>
+                <div class="modal-card__footer">
+                    <button type="button" id="project-detail-done" class="btn btn--outline btn--sm">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
     <!-- Dev Team: row action menu (positioned next to the clicked kebab button) -->
     <div id="team-action-menu" class="action-menu" role="menu" aria-label="Developer actions" hidden></div>
 
