@@ -1,6 +1,8 @@
 "use strict";
 
 const { dbConfig } = require("../connection");
+const pool = require("../db");
+const { hashPassword } = require("../userStore");
 
 const DEFAULT_USERS = Object.freeze([
   {
@@ -39,12 +41,40 @@ const DEFAULT_USERS = Object.freeze([
 ]);
 
 async function seedUsers() {
-  // Placeholder until live DB driver is connected; returns seeded record count idempotently.
+  const mainAdmin = DEFAULT_USERS[0];
+  const passwordHash = await hashPassword(mainAdmin.password);
+  const result = await pool.query(
+    `INSERT INTO users (id, username, email, password_hash, display_name, role, role_label,
+                        specialty, status, is_main)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 'Platform', 'active', TRUE)
+     ON CONFLICT (id) DO UPDATE SET
+       username = EXCLUDED.username,
+       email = EXCLUDED.email,
+       password_hash = EXCLUDED.password_hash,
+       display_name = EXCLUDED.display_name,
+       role = EXCLUDED.role,
+       role_label = EXCLUDED.role_label,
+       specialty = EXCLUDED.specialty,
+       status = EXCLUDED.status,
+       is_main = EXCLUDED.is_main,
+       updated_at = CURRENT_TIMESTAMP
+     RETURNING id`,
+    [
+      "usr-admin-main",
+      mainAdmin.username,
+      mainAdmin.email,
+      passwordHash,
+      mainAdmin.displayName,
+      mainAdmin.role,
+      mainAdmin.roleLabel,
+    ]
+  );
+
   return {
     table: "users",
     client: dbConfig.client,
-    count: DEFAULT_USERS.length,
-    records: DEFAULT_USERS,
+    count: result.rowCount,
+    records: [{ username: mainAdmin.username, email: mainAdmin.email, role: mainAdmin.role }],
   };
 }
 
