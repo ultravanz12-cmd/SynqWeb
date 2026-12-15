@@ -50,13 +50,58 @@
             triageCount: byId('triage-count'),
             ticketTabs: Array.from(document.querySelectorAll('#tickets-tabs [data-ticket-status]')),
             ticketsPanel: byId('tickets-panel'),
+            ticketsTableWrap: byId('tickets-table-wrap'),
             ticketsBody: byId('tickets-body'),
+            ticketsGrid: byId('tickets-grid'),
             ticketsMeta: byId('tickets-meta'),
+            ticketsViewList: byId('tickets-view-list'),
+            ticketsViewGrid: byId('tickets-view-grid'),
+            ticketsSearch: byId('tickets-search-input'),
+            filterBtn: byId('tickets-filter-btn'),
+            filterCount: byId('tickets-filter-count'),
+            filterPopover: byId('tickets-filter-popover'),
             priorityFilter: byId('tickets-priority-filter'),
+            assigneeFilter: byId('tickets-assignee-filter'),
+            sortFilter: byId('tickets-sort-filter'),
+            filterReset: byId('tickets-filter-reset'),
+            selectAll: byId('tickets-select-all'),
+            selectionMeta: byId('tickets-selection-meta'),
+            bulkDelete: byId('tickets-bulk-delete'),
+            bulkArchive: byId('tickets-bulk-archive'),
+            createBtn: byId('tickets-create-btn'),
             pager: byId('tickets-pager'),
             prev: byId('tickets-prev'),
             next: byId('tickets-next'),
             pageLabel: byId('tickets-page-label'),
+            create: {
+                modal: byId('ticket-create-modal'),
+                form: byId('ticket-create-form'),
+                title: byId('ticket-create-title'),
+                titleError: byId('ticket-create-title-error'),
+                category: byId('ticket-create-category'),
+                categoryError: byId('ticket-create-category-error'),
+                priority: byId('ticket-create-priority'),
+                priorityError: byId('ticket-create-priority-error'),
+                project: byId('ticket-create-project'),
+                projectError: byId('ticket-create-project-error'),
+                description: byId('ticket-create-description'),
+                descriptionError: byId('ticket-create-description-error'),
+                steps: byId('ticket-create-steps'),
+                stepsError: byId('ticket-create-steps-error'),
+                error: byId('ticket-create-error'),
+                submit: byId('ticket-create-submit'),
+                cancel: byId('ticket-create-cancel'),
+                close: byId('ticket-create-close')
+            },
+            confirm: {
+                modal: byId('ticket-confirm-modal'),
+                heading: byId('ticket-confirm-heading'),
+                message: byId('ticket-confirm-message'),
+                error: byId('ticket-confirm-error'),
+                submit: byId('ticket-confirm-submit'),
+                cancel: byId('ticket-confirm-cancel'),
+                close: byId('ticket-confirm-close')
+            },
             detail: {
                 modal: byId('ticket-detail-modal'),
                 code: byId('ticket-detail-code'),
@@ -96,10 +141,13 @@
             queue: [],
             queueFilter: 'all',
             triage: [],
-            list: { status: 'all', priority: '', page: 1, totalPages: 1 },
+            list: { status: 'all', priority: '', assigneeId: '', sort: 'newest', page: 1, totalPages: 1, view: 'list', items: [] },
+            selectedIds: new Set(),
             query: '',
             team: [],
+            meta: null,
             current: null, // ticket shown in a dialog
+            pendingConfirm: null,
             busy: false
         };
 
@@ -354,32 +402,224 @@
         }
 
         // ------------------------------------------------------------------
-        // Tickets list (server-side filters, search and paging)
+        // Tickets list (server-side filters, search, view toggle, bulk & paging)
         // ------------------------------------------------------------------
+        function initials(name) {
+            const parts = String(name || '?').trim().split(/\s+/);
+            if (!parts[0]) return '?';
+            return parts.length === 1
+                ? parts[0].slice(0, 2).toUpperCase()
+                : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        }
+
+        function avatarNode(name, variant) {
+            return T.el('span', 'avatar-circle avatar-circle--' + variant, initials(name));
+        }
+
+        function svgIcon(pathD, sizeClass) {
+            const ns = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(ns, 'svg');
+            svg.setAttribute('class', 'icon ' + (sizeClass || 'icon--sm'));
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '1.5');
+            svg.setAttribute('aria-hidden', 'true');
+            const path = document.createElementNS(ns, 'path');
+            path.setAttribute('stroke-linecap', 'round');
+            path.setAttribute('stroke-linejoin', 'round');
+            path.setAttribute('d', pathD);
+            svg.appendChild(path);
+            return svg;
+        }
+
+        function closeAllActionMenus(exceptMenu) {
+            document.querySelectorAll('.action-menu').forEach(function (menu) {
+                if (menu !== exceptMenu) {
+                    menu.hidden = true;
+                    const trigger = menu.parentElement && menu.parentElement.querySelector('[data-action="toggle-menu"]');
+                    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
+        function buildActionSplit(ticket) {
+            const wrap = T.el('div', 'action-split');
+            const editBtn = T.el('button', 'action-split__btn');
+            editBtn.type = 'button';
+            editBtn.dataset.action = canAssign(ticket) ? 'assign' : 'view';
+            editBtn.dataset.ticketId = ticket.id;
+            editBtn.setAttribute('aria-label', (canAssign(ticket) ? 'Assign ' : 'View ') + ticket.code);
+            editBtn.title = canAssign(ticket) ? 'Assign / Edit' : 'View details';
+            editBtn.appendChild(svgIcon('m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125'));
+            wrap.appendChild(editBtn);
+
+            const moreBtn = T.el('button', 'action-split__btn');
+            moreBtn.type = 'button';
+            moreBtn.dataset.action = 'toggle-menu';
+            moreBtn.dataset.ticketId = ticket.id;
+            moreBtn.setAttribute('aria-haspopup', 'true');
+            moreBtn.setAttribute('aria-expanded', 'false');
+            moreBtn.setAttribute('aria-label', 'More actions for ' + ticket.code);
+            moreBtn.appendChild(svgIcon('M6.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM12.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM18.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z'));
+            wrap.appendChild(moreBtn);
+
+            const menu = T.el('div', 'action-menu');
+            menu.hidden = true;
+            menu.setAttribute('role', 'menu');
+
+            function menuItem(label, action, danger) {
+                const item = T.el('button', 'action-menu__item' + (danger ? ' action-menu__item--danger' : ''), label);
+                item.type = 'button';
+                item.setAttribute('role', 'menuitem');
+                item.dataset.action = action;
+                item.dataset.ticketId = ticket.id;
+                return item;
+            }
+
+            menu.appendChild(menuItem('View', 'view', false));
+            if (canAssign(ticket)) {
+                menu.appendChild(menuItem(ticket.assignee ? 'Reassign' : 'Assign', 'assign', false));
+            }
+            menu.appendChild(menuItem(ticket.archived ? 'Unarchive' : 'Archive', ticket.archived ? 'unarchive' : 'archive', false));
+            menu.appendChild(menuItem('Delete', 'delete', true));
+            wrap.appendChild(menu);
+            return wrap;
+        }
+
+        function syncSelectionUi() {
+            const visibleIds = state.list.items.map(function (t) { return t.id; });
+            const selectedCount = state.selectedIds.size;
+            if (dom.bulkDelete) dom.bulkDelete.disabled = selectedCount === 0 || state.busy;
+            if (dom.bulkArchive) {
+                dom.bulkArchive.disabled = selectedCount === 0 || state.busy;
+                const isArchivedView = state.list.status === 'archived';
+                dom.bulkArchive.title = isArchivedView ? 'Unarchive selected' : 'Archive selected';
+                dom.bulkArchive.setAttribute('aria-label', isArchivedView ? 'Unarchive selected tickets' : 'Archive selected tickets');
+            }
+            if (dom.selectionMeta) {
+                dom.selectionMeta.hidden = selectedCount === 0;
+                dom.selectionMeta.textContent = selectedCount ? selectedCount + ' selected' : '';
+            }
+            if (dom.selectAll) {
+                const checkedVisible = visibleIds.filter(function (id) { return state.selectedIds.has(id); }).length;
+                dom.selectAll.checked = visibleIds.length > 0 && checkedVisible === visibleIds.length;
+                dom.selectAll.indeterminate = checkedVisible > 0 && checkedVisible < visibleIds.length;
+            }
+        }
+
         function buildTicketRow(ticket) {
             const tr = T.el('tr');
-            tr.appendChild(T.el('td', 'cell-mono', ticket.code));
-            tr.appendChild(ticketCell(ticket));
-            tr.appendChild(badgeCell(T.priorityBadge(ticket.priority)));
-            tr.appendChild(badgeCell(T.statusBadge(ticket.status)));
-            const assignee = T.el('td');
-            if (ticket.assignee) {
-                assignee.appendChild(T.el('div', 'cell-primary', ticket.assignee.displayName));
-                assignee.appendChild(T.el('div', 'cell-secondary', ticket.assignee.specialty));
-            } else {
-                assignee.appendChild(T.el('span', 'text-muted', 'Not assigned'));
-            }
-            tr.appendChild(assignee);
+            tr.dataset.ticketId = ticket.id;
+
+            const checkTd = T.el('td', 'col-checkbox');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'ticket-checkbox';
+            cb.checked = state.selectedIds.has(ticket.id);
+            cb.dataset.ticketSelect = ticket.id;
+            cb.setAttribute('aria-label', 'Select ' + ticket.code);
+            checkTd.appendChild(cb);
+            tr.appendChild(checkTd);
+
+            const reporterTd = T.el('td');
+            const reporterWrap = T.el('div', 'person-cell');
+            const reporterName = ticket.reporter ? ticket.reporter.displayName : 'Removed account';
+            reporterWrap.appendChild(avatarNode(reporterName, 'reporter'));
+            const reporterInfo = T.el('div');
+            reporterInfo.appendChild(T.el('div', 'cell-primary', reporterName));
+            reporterInfo.appendChild(T.el('div', 'cell-secondary', ticket.reporter ? ticket.reporter.email : ''));
+            reporterWrap.appendChild(reporterInfo);
+            reporterTd.appendChild(reporterWrap);
+            tr.appendChild(reporterTd);
+
+            const detailsTd = T.el('td');
+            const detailsWrap = T.el('div', 'ticket-details-cell');
+            detailsWrap.appendChild(T.el('span', 'priority-dot priority-dot--' + (ticket.priority || 'medium')));
+            const detailsText = T.el('div');
+            detailsText.appendChild(T.el('div', 'ticket-details-title', ticket.title));
+            detailsText.appendChild(T.el('div', 'cell-secondary cell-mono', ticket.code));
+            detailsWrap.appendChild(detailsText);
+            detailsTd.appendChild(detailsWrap);
+            tr.appendChild(detailsTd);
+
+            const projTd = T.el('td');
+            projTd.appendChild(T.el('div', 'cell-primary', ticket.projectName || 'General'));
+            projTd.appendChild(T.el('div', 'cell-secondary', ticket.category));
+            tr.appendChild(projTd);
+
             tr.appendChild(badgeCell(T.slaNode(ticket)));
-            const actions = T.el('td');
-            const group = T.el('div', 'btn-group');
-            group.appendChild(viewButton(ticket));
-            if (canAssign(ticket)) {
-                group.appendChild(assignButton(ticket, ticket.assignee ? 'Reassign' : 'Assign', 'btn btn--outline btn--xs'));
+
+            const assigneeTd = T.el('td');
+            if (ticket.assignee) {
+                const assigneeWrap = T.el('div', 'person-cell');
+                assigneeWrap.appendChild(avatarNode(ticket.assignee.displayName, 'assignee'));
+                const assigneeInfo = T.el('div');
+                assigneeInfo.appendChild(T.el('div', 'cell-primary', ticket.assignee.displayName));
+                assigneeInfo.appendChild(T.el('div', 'cell-secondary', ticket.assignee.specialty || 'Developer'));
+                assigneeWrap.appendChild(assigneeInfo);
+                assigneeTd.appendChild(assigneeWrap);
+            } else {
+                assigneeTd.appendChild(T.el('span', 'text-muted', 'Not assigned'));
             }
-            actions.appendChild(group);
-            tr.appendChild(actions);
+            tr.appendChild(assigneeTd);
+
+            tr.appendChild(badgeCell(T.statusBadge(ticket.status)));
+
+            const actionsTd = T.el('td', 'col-actions');
+            actionsTd.appendChild(buildActionSplit(ticket));
+            tr.appendChild(actionsTd);
             return tr;
+        }
+
+        function buildTicketCard(ticket) {
+            const card = T.el('article', 'ticket-card');
+            card.dataset.ticketId = ticket.id;
+
+            const top = T.el('div', 'ticket-card__top');
+            const leftTop = T.el('div', 'ticket-details-cell');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'ticket-checkbox';
+            cb.checked = state.selectedIds.has(ticket.id);
+            cb.dataset.ticketSelect = ticket.id;
+            cb.setAttribute('aria-label', 'Select ' + ticket.code);
+            leftTop.appendChild(cb);
+            leftTop.appendChild(T.el('span', 'priority-dot priority-dot--' + (ticket.priority || 'medium')));
+            leftTop.appendChild(T.el('span', 'cell-mono cell-secondary', ticket.code));
+            top.appendChild(leftTop);
+            top.appendChild(T.statusBadge(ticket.status));
+            card.appendChild(top);
+
+            card.appendChild(T.el('div', 'ticket-details-title', ticket.title));
+            card.appendChild(T.el('div', 'cell-secondary', (ticket.projectName || 'General') + ' • ' + ticket.category));
+
+            const people = T.el('div', 'person-cell');
+            const reporterName = ticket.reporter ? ticket.reporter.displayName : 'Removed account';
+            people.appendChild(avatarNode(reporterName, 'reporter'));
+            const peopleInfo = T.el('div');
+            peopleInfo.appendChild(T.el('div', 'cell-primary', reporterName));
+            peopleInfo.appendChild(T.el('div', 'cell-secondary', ticket.assignee ? 'Assigned to ' + ticket.assignee.displayName : 'Unassigned'));
+            people.appendChild(peopleInfo);
+            card.appendChild(people);
+
+            const meta = T.el('div', 'ticket-card__meta');
+            meta.appendChild(T.slaNode(ticket));
+            meta.appendChild(buildActionSplit(ticket));
+            card.appendChild(meta);
+            return card;
+        }
+
+        function updateFilterBadge() {
+            const l = state.list;
+            let count = 0;
+            if (l.priority) count += 1;
+            if (l.assigneeId) count += 1;
+            if (l.sort && l.sort !== 'newest') count += 1;
+            if (dom.filterCount) {
+                dom.filterCount.hidden = count === 0;
+                dom.filterCount.textContent = String(count);
+            }
         }
 
         function renderTicketCounts(counts) {
@@ -389,44 +629,102 @@
             });
         }
 
+        function renderTicketsView() {
+            const tickets = state.list.items;
+            const isGrid = state.list.view === 'grid';
+            if (dom.ticketsTableWrap) dom.ticketsTableWrap.hidden = isGrid;
+            if (dom.ticketsGrid) dom.ticketsGrid.hidden = !isGrid;
+
+            if (isGrid && dom.ticketsGrid) {
+                const frag = document.createDocumentFragment();
+                tickets.forEach(function (t) { frag.appendChild(buildTicketCard(t)); });
+                if (!tickets.length) {
+                    frag.appendChild(T.el('p', 'cell-secondary', state.query || state.list.priority || state.list.assigneeId
+                        ? 'No tickets match these filters.'
+                        : 'No tickets here yet.'));
+                }
+                dom.ticketsGrid.textContent = '';
+                dom.ticketsGrid.appendChild(frag);
+            } else if (dom.ticketsBody) {
+                const frag = document.createDocumentFragment();
+                tickets.forEach(function (t) { frag.appendChild(buildTicketRow(t)); });
+                if (!tickets.length) {
+                    frag.appendChild(T.emptyRow(8, state.query || state.list.priority || state.list.assigneeId
+                        ? 'No tickets match these filters.'
+                        : 'No tickets here yet.'));
+                }
+                dom.ticketsBody.textContent = '';
+                dom.ticketsBody.appendChild(frag);
+            }
+            syncSelectionUi();
+        }
+
+        async function populateAssigneeFilter() {
+            if (!dom.assigneeFilter) return;
+            try {
+                if (!state.team.length) await loadTeam();
+                const currentVal = dom.assigneeFilter.value;
+                const frag = document.createDocumentFragment();
+                const allOpt = T.el('option', null, 'All assignees');
+                allOpt.value = '';
+                frag.appendChild(allOpt);
+                state.team.forEach(function (m) {
+                    const opt = T.el('option', null, m.displayName);
+                    opt.value = m.id;
+                    frag.appendChild(opt);
+                });
+                dom.assigneeFilter.textContent = '';
+                dom.assigneeFilter.appendChild(frag);
+                dom.assigneeFilter.value = currentVal;
+            } catch (_err) {
+                // Keep default option if team cannot load
+            }
+        }
+
         async function loadTickets() {
             if (!dom.ticketsBody) return;
             const l = state.list;
-            const params = new URLSearchParams({ status: l.status, page: String(l.page), limit: String(PAGE_SIZE) });
+            const params = new URLSearchParams({
+                status: l.status,
+                sort: l.sort || 'newest',
+                page: String(l.page),
+                limit: String(PAGE_SIZE)
+            });
             if (l.priority) params.set('priority', l.priority);
+            if (l.assigneeId) params.set('assigneeId', l.assigneeId);
             if (state.query) params.set('q', state.query);
             if (dom.ticketsMeta) dom.ticketsMeta.textContent = 'Loading tickets...';
+            updateFilterBadge();
+            populateAssigneeFilter();
             try {
                 const data = await T.api('/api/tickets?' + params.toString());
                 const tickets = data.tickets || [];
                 const pg = data.pagination || { page: 1, totalPages: 1, total: tickets.length };
                 l.totalPages = pg.totalPages;
+                l.items = tickets;
                 if (pg.page > pg.totalPages && pg.totalPages >= 1 && l.page !== 1) {
                     l.page = pg.totalPages;
                     return loadTickets();
                 }
-                const fragment = document.createDocumentFragment();
-                tickets.forEach(function (t) { fragment.appendChild(buildTicketRow(t)); });
-                if (!tickets.length) {
-                    fragment.appendChild(T.emptyRow(7, state.query || l.priority
-                        ? 'No tickets match these filters.'
-                        : 'No tickets here yet.'));
-                }
-                dom.ticketsBody.textContent = '';
-                dom.ticketsBody.appendChild(fragment);
+                renderTicketsView();
                 renderTicketCounts(data.counts || {});
                 if (dom.ticketsMeta) {
-                    dom.ticketsMeta.textContent = pg.total
-                        ? 'Showing ' + tickets.length + ' of ' + T.plural(pg.total, 'ticket')
-                        : '';
+                    if (pg.total) {
+                        const start = (pg.page - 1) * PAGE_SIZE + 1;
+                        const end = start + tickets.length - 1;
+                        dom.ticketsMeta.textContent = 'Showing ' + start + ' - ' + end + ' of ' + pg.total;
+                    } else {
+                        dom.ticketsMeta.textContent = 'Showing 0 of 0';
+                    }
                 }
                 if (dom.pager) dom.pager.hidden = pg.totalPages <= 1;
                 if (dom.pageLabel) dom.pageLabel.textContent = 'Page ' + pg.page + ' of ' + pg.totalPages;
                 if (dom.prev) dom.prev.disabled = pg.page <= 1;
                 if (dom.next) dom.next.disabled = pg.page >= pg.totalPages;
             } catch (err) {
+                l.items = [];
                 dom.ticketsBody.textContent = '';
-                dom.ticketsBody.appendChild(T.emptyRow(7, 'Could not load tickets: ' + err.message));
+                dom.ticketsBody.appendChild(T.emptyRow(8, 'Could not load tickets: ' + err.message));
                 if (dom.ticketsMeta) dom.ticketsMeta.textContent = '';
             }
         }
@@ -434,8 +732,36 @@
         wireTabs(dom.ticketTabs, dom.ticketsPanel, function (tab) {
             state.list.status = tab.dataset.ticketStatus || 'all';
             state.list.page = 1;
+            state.selectedIds.clear();
             loadTickets();
         });
+
+        if (dom.ticketsViewList && dom.ticketsViewGrid) {
+            function setViewMode(mode) {
+                state.list.view = mode;
+                const isList = mode === 'list';
+                dom.ticketsViewList.classList.toggle('is-active', isList);
+                dom.ticketsViewList.setAttribute('aria-pressed', String(isList));
+                dom.ticketsViewGrid.classList.toggle('is-active', !isList);
+                dom.ticketsViewGrid.setAttribute('aria-pressed', String(!isList));
+                renderTicketsView();
+            }
+            dom.ticketsViewList.addEventListener('click', function () { setViewMode('list'); });
+            dom.ticketsViewGrid.addEventListener('click', function () { setViewMode('grid'); });
+        }
+
+        if (dom.filterBtn && dom.filterPopover) {
+            dom.filterBtn.addEventListener('click', function (event) {
+                event.stopPropagation();
+                const willOpen = dom.filterPopover.hidden;
+                dom.filterPopover.hidden = !willOpen;
+                dom.filterBtn.setAttribute('aria-expanded', String(willOpen));
+            });
+            dom.filterPopover.addEventListener('click', function (event) {
+                event.stopPropagation();
+            });
+        }
+
         if (dom.priorityFilter) {
             dom.priorityFilter.addEventListener('change', function () {
                 state.list.priority = dom.priorityFilter.value;
@@ -443,6 +769,55 @@
                 loadTickets();
             });
         }
+        if (dom.assigneeFilter) {
+            dom.assigneeFilter.addEventListener('change', function () {
+                state.list.assigneeId = dom.assigneeFilter.value;
+                state.list.page = 1;
+                loadTickets();
+            });
+        }
+        if (dom.sortFilter) {
+            dom.sortFilter.addEventListener('change', function () {
+                state.list.sort = dom.sortFilter.value || 'newest';
+                state.list.page = 1;
+                loadTickets();
+            });
+        }
+        if (dom.filterReset) {
+            dom.filterReset.addEventListener('click', function () {
+                state.list.priority = '';
+                state.list.assigneeId = '';
+                state.list.sort = 'newest';
+                state.list.page = 1;
+                if (dom.priorityFilter) dom.priorityFilter.value = '';
+                if (dom.assigneeFilter) dom.assigneeFilter.value = '';
+                if (dom.sortFilter) dom.sortFilter.value = 'newest';
+                loadTickets();
+            });
+        }
+
+        if (dom.selectAll) {
+            dom.selectAll.addEventListener('change', function () {
+                const check = dom.selectAll.checked;
+                state.list.items.forEach(function (t) {
+                    if (check) state.selectedIds.add(t.id);
+                    else state.selectedIds.delete(t.id);
+                });
+                renderTicketsView();
+            });
+        }
+
+        function handleSelectionChange(event) {
+            const cb = event.target.closest('input[data-ticket-select]');
+            if (!cb) return;
+            const id = cb.dataset.ticketSelect;
+            if (cb.checked) state.selectedIds.add(id);
+            else state.selectedIds.delete(id);
+            syncSelectionUi();
+        }
+        if (dom.ticketsBody) dom.ticketsBody.addEventListener('change', handleSelectionChange);
+        if (dom.ticketsGrid) dom.ticketsGrid.addEventListener('change', handleSelectionChange);
+
         if (dom.prev) {
             dom.prev.addEventListener('click', function () {
                 if (state.list.page > 1) {
@@ -461,10 +836,13 @@
         }
 
         // ------------------------------------------------------------------
-        // Search: the shared top-bar input filters whichever ticket view is open
+        // Search: global topbar or Tickets inline search input
         // ------------------------------------------------------------------
-        const runSearch = T.debounce(function () {
-            state.query = dom.search ? dom.search.value.trim().toLowerCase() : '';
+        const runSearch = T.debounce(function (sourceInput) {
+            const val = sourceInput ? sourceInput.value.trim() : (dom.search ? dom.search.value.trim() : '');
+            if (sourceInput === dom.ticketsSearch && dom.search) dom.search.value = val;
+            if (sourceInput === dom.search && dom.ticketsSearch) dom.ticketsSearch.value = val;
+            state.query = val.toLowerCase();
             if (isVisible(views.dashboard)) renderQueue();
             if (isVisible(views.triage)) renderTriage();
             if (isVisible(views.tickets)) {
@@ -472,7 +850,8 @@
                 loadTickets();
             }
         }, SEARCH_DEBOUNCE_MS);
-        if (dom.search) dom.search.addEventListener('input', runSearch);
+        if (dom.search) dom.search.addEventListener('input', function () { runSearch(dom.search); });
+        if (dom.ticketsSearch) dom.ticketsSearch.addEventListener('input', function () { runSearch(dom.ticketsSearch); });
 
         // ------------------------------------------------------------------
         // Ticket details dialog
@@ -659,7 +1038,7 @@
                     if (!fe.assigneeId && !fe.priority && !fe.note) T.setFormError(a.error, err.message);
                     if (fe.assigneeId) {
                         // Someone's availability may have changed: refresh the list
-                        loadTeam().then(function () { renderDeveloperOptions(ticket); }).catch(function () {});
+                        loadTeam().then(function () { renderDeveloperOptions(ticket); }).catch(function () { });
                         a.developer.focus();
                     }
                 } finally {
@@ -671,19 +1050,244 @@
         }
 
         // ------------------------------------------------------------------
+        // Create Ticket dialog (+ Ticket)
+        // ------------------------------------------------------------------
+        async function loadMeta() {
+            if (state.meta) return state.meta;
+            state.meta = await T.api('/api/tickets/meta');
+            return state.meta;
+        }
+
+        function resetCreateErrors() {
+            const c = dom.create;
+            T.setFieldError(c.title, c.titleError, '');
+            T.setFieldError(c.category, c.categoryError, '');
+            T.setFieldError(c.priority, c.priorityError, '');
+            T.setFieldError(c.project, c.projectError, '');
+            T.setFieldError(c.description, c.descriptionError, '');
+            T.setFieldError(c.steps, c.stepsError, '');
+            T.setFormError(c.error, '');
+        }
+
+        async function openCreateModal(opener) {
+            const c = dom.create;
+            if (!c.modal || !c.form) return;
+            try {
+                const meta = await loadMeta();
+                if (c.category && c.category.options.length <= 1) {
+                    const frag = document.createDocumentFragment();
+                    const placeholder = T.el('option', null, 'Select category...');
+                    placeholder.value = '';
+                    frag.appendChild(placeholder);
+                    (meta.categories || []).forEach(function (cat) {
+                        const opt = T.el('option', null, cat);
+                        opt.value = cat;
+                        frag.appendChild(opt);
+                    });
+                    c.category.textContent = '';
+                    c.category.appendChild(frag);
+                }
+                if (c.project) {
+                    const frag = document.createDocumentFragment();
+                    const none = T.el('option', null, 'No project selected');
+                    none.value = '';
+                    frag.appendChild(none);
+                    (meta.projects || []).forEach(function (p) {
+                        const opt = T.el('option', null, p.name + (p.projectCode ? ' (' + p.projectCode + ')' : ''));
+                        opt.value = p.id;
+                        frag.appendChild(opt);
+                    });
+                    c.project.textContent = '';
+                    c.project.appendChild(frag);
+                }
+            } catch (err) {
+                T.toast('error', 'Could not load ticket options: ' + err.message);
+                return;
+            }
+            c.form.reset();
+            resetCreateErrors();
+            T.openDialog(c.modal, c.title, opener);
+        }
+
+        if (dom.create.modal) {
+            T.bindDialog(dom.create.modal, [dom.create.close, dom.create.cancel]);
+        }
+        if (dom.createBtn) {
+            dom.createBtn.addEventListener('click', function () { openCreateModal(dom.createBtn); });
+        }
+        if (dom.create.form) {
+            dom.create.form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                const c = dom.create;
+                if (state.busy) return;
+                resetCreateErrors();
+
+                const payload = {
+                    title: c.title.value.trim(),
+                    category: c.category.value,
+                    priority: c.priority.value,
+                    projectId: c.project ? c.project.value : '',
+                    description: c.description.value.trim(),
+                    steps: c.steps ? c.steps.value.trim() : ''
+                };
+
+                if (!payload.title) {
+                    T.setFieldError(c.title, c.titleError, 'Give the issue a short title.');
+                    c.title.focus();
+                    return;
+                }
+                if (!payload.category) {
+                    T.setFieldError(c.category, c.categoryError, 'Choose what kind of issue this is.');
+                    c.category.focus();
+                    return;
+                }
+                if (!payload.description) {
+                    T.setFieldError(c.description, c.descriptionError, 'Describe what went wrong.');
+                    c.description.focus();
+                    return;
+                }
+
+                state.busy = true;
+                c.submit.disabled = true;
+                const label = c.submit.textContent;
+                c.submit.textContent = 'Creating...';
+                try {
+                    const data = await T.api('/api/tickets', { method: 'POST', body: payload });
+                    T.closeDialog();
+                    await refreshVisible();
+                    T.toast('success', (data.ticket ? data.ticket.code : 'Ticket') + ' created.');
+                    announceChange();
+                } catch (err) {
+                    const fe = err.fieldErrors || {};
+                    if (fe.title) T.setFieldError(c.title, c.titleError, fe.title);
+                    if (fe.category) T.setFieldError(c.category, c.categoryError, fe.category);
+                    if (fe.priority) T.setFieldError(c.priority, c.priorityError, fe.priority);
+                    if (fe.projectId) T.setFieldError(c.project, c.projectError, fe.projectId);
+                    if (fe.description) T.setFieldError(c.description, c.descriptionError, fe.description);
+                    if (fe.steps) T.setFieldError(c.steps, c.stepsError, fe.steps);
+                    if (!Object.keys(fe).length) T.setFormError(c.error, err.message);
+                } finally {
+                    state.busy = false;
+                    c.submit.disabled = false;
+                    c.submit.textContent = label;
+                }
+            });
+        }
+
+        // ------------------------------------------------------------------
+        // Confirm Archive / Delete dialog
+        // ------------------------------------------------------------------
+        if (dom.confirm.modal) {
+            T.bindDialog(dom.confirm.modal, [dom.confirm.close, dom.confirm.cancel]);
+        }
+
+        function openConfirm(options, opener) {
+            const cf = dom.confirm;
+            if (!cf.modal) return;
+            state.pendingConfirm = options;
+            if (cf.heading) cf.heading.textContent = options.heading;
+            if (cf.message) cf.message.textContent = options.message;
+            if (cf.submit) {
+                cf.submit.textContent = options.submitLabel;
+                cf.submit.className = 'btn btn--sm ' + (options.danger ? 'btn--danger' : 'btn--primary');
+            }
+            T.setFormError(cf.error, '');
+            T.openDialog(cf.modal, cf.cancel, opener);
+        }
+
+        if (dom.confirm.submit) {
+            dom.confirm.submit.addEventListener('click', async function () {
+                const pending = state.pendingConfirm;
+                if (!pending || state.busy) return;
+                state.busy = true;
+                dom.confirm.submit.disabled = true;
+                try {
+                    await pending.run();
+                    T.closeDialog();
+                    state.pendingConfirm = null;
+                    await refreshVisible();
+                    T.toast('success', pending.successMessage);
+                    announceChange();
+                } catch (err) {
+                    T.setFormError(dom.confirm.error, err.message);
+                } finally {
+                    state.busy = false;
+                    dom.confirm.submit.disabled = false;
+                    syncSelectionUi();
+                }
+            });
+        }
+
+        if (dom.bulkDelete) {
+            dom.bulkDelete.addEventListener('click', function () {
+                const ids = Array.from(state.selectedIds);
+                if (!ids.length) return;
+                openConfirm({
+                    heading: 'Delete ' + T.plural(ids.length, 'ticket'),
+                    message: 'Permanently delete ' + T.plural(ids.length, 'selected ticket') + '? This cannot be undone.',
+                    submitLabel: 'Delete',
+                    danger: true,
+                    successMessage: T.plural(ids.length, 'ticket') + ' deleted.',
+                    run: async function () {
+                        await T.api('/api/tickets/bulk', { method: 'POST', body: { ids: ids, action: 'delete' } });
+                        state.selectedIds.clear();
+                    }
+                }, dom.bulkDelete);
+            });
+        }
+
+        if (dom.bulkArchive) {
+            dom.bulkArchive.addEventListener('click', function () {
+                const ids = Array.from(state.selectedIds);
+                if (!ids.length) return;
+                const unarchive = state.list.status === 'archived';
+                const verb = unarchive ? 'Unarchive' : 'Archive';
+                openConfirm({
+                    heading: verb + ' ' + T.plural(ids.length, 'ticket'),
+                    message: verb + ' ' + T.plural(ids.length, 'selected ticket') + '?',
+                    submitLabel: verb,
+                    danger: false,
+                    successMessage: T.plural(ids.length, 'ticket') + (unarchive ? ' unarchived.' : ' archived.'),
+                    run: async function () {
+                        await T.api('/api/tickets/bulk', {
+                            method: 'POST',
+                            body: { ids: ids, action: unarchive ? 'unarchive' : 'archive' }
+                        });
+                        state.selectedIds.clear();
+                    }
+                }, dom.bulkArchive);
+            });
+        }
+
+        // ------------------------------------------------------------------
         // Row buttons (event delegation on each list)
         // ------------------------------------------------------------------
         function findLoaded(id) {
-            return state.queue.concat(state.triage).find(function (t) { return t.id === id; }) || null;
+            return state.queue.concat(state.triage, state.list.items).find(function (t) { return t.id === id; }) || null;
         }
 
         async function handleRowAction(event) {
             const btn = event.target.closest('button[data-action]');
             if (!btn || !btn.dataset.ticketId) return;
             const id = btn.dataset.ticketId;
-            if (btn.dataset.action === 'view') {
+            const action = btn.dataset.action;
+
+            if (action === 'toggle-menu') {
+                event.stopPropagation();
+                const menu = btn.parentElement && btn.parentElement.querySelector('.action-menu');
+                if (!menu) return;
+                const willOpen = menu.hidden;
+                closeAllActionMenus(menu);
+                menu.hidden = !willOpen;
+                btn.setAttribute('aria-expanded', String(willOpen));
+                return;
+            }
+
+            closeAllActionMenus(null);
+
+            if (action === 'view') {
                 openDetail(id, btn);
-            } else if (btn.dataset.action === 'assign') {
+            } else if (action === 'assign') {
                 let ticket = findLoaded(id);
                 if (!ticket) {
                     try {
@@ -694,11 +1298,62 @@
                     }
                 }
                 openAssign(ticket, btn);
+            } else if (action === 'archive' || action === 'unarchive') {
+                const ticket = findLoaded(id);
+                const code = ticket ? ticket.code : id;
+                const archiving = action === 'archive';
+                try {
+                    await T.api('/api/tickets/' + encodeURIComponent(id) + '/archive', {
+                        method: 'PATCH',
+                        body: { archived: archiving }
+                    });
+                    state.selectedIds.delete(id);
+                    await refreshVisible();
+                    T.toast('success', code + (archiving ? ' archived.' : ' unarchived.'));
+                    announceChange();
+                } catch (err) {
+                    T.toast('error', err.message);
+                }
+            } else if (action === 'delete') {
+                const ticket = findLoaded(id);
+                const code = ticket ? ticket.code : id;
+                openConfirm({
+                    heading: 'Delete ' + code,
+                    message: 'Permanently delete ' + code + '? This cannot be undone.',
+                    submitLabel: 'Delete',
+                    danger: true,
+                    successMessage: code + ' deleted.',
+                    run: async function () {
+                        await T.api('/api/tickets/' + encodeURIComponent(id), { method: 'DELETE' });
+                        state.selectedIds.delete(id);
+                    }
+                }, btn);
             }
         }
 
-        [dom.queueBody, dom.triageBody, dom.ticketsBody, dom.escalations].forEach(function (container) {
+        [dom.queueBody, dom.triageBody, dom.ticketsBody, dom.ticketsGrid, dom.escalations].forEach(function (container) {
             if (container) container.addEventListener('click', handleRowAction);
+        });
+
+        document.addEventListener('click', function () {
+            closeAllActionMenus(null);
+            if (dom.filterPopover && !dom.filterPopover.hidden) {
+                dom.filterPopover.hidden = true;
+                if (dom.filterBtn) dom.filterBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeAllActionMenus(null);
+                if (dom.filterPopover && !dom.filterPopover.hidden) {
+                    dom.filterPopover.hidden = true;
+                    if (dom.filterBtn) {
+                        dom.filterBtn.setAttribute('aria-expanded', 'false');
+                        dom.filterBtn.focus();
+                    }
+                }
+            }
         });
 
         // ------------------------------------------------------------------
