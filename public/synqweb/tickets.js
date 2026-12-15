@@ -66,6 +66,7 @@
             triageBody: byId('triage-body'),
             triageCount: byId('triage-count'),
             ticketsKpi: {
+                cards: Array.from(document.querySelectorAll('#view-tickets .kpi-card--interactive[data-kpi-status]')),
                 total: byId('tickets-kpi-total'),
                 totalSub: byId('tickets-kpi-total-sub'),
                 open: byId('tickets-kpi-open'),
@@ -948,11 +949,37 @@
             }
         }
 
+        function syncKpiCards(status) {
+            (dom.ticketsKpi.cards || []).forEach(function (card) {
+                const on = card.dataset.kpiStatus === status;
+                card.classList.toggle('is-active', on);
+                card.setAttribute('aria-pressed', String(on));
+            });
+        }
+
         wireTabs(dom.ticketTabs, dom.ticketsPanel, function (tab) {
             state.list.status = tab.dataset.ticketStatus || 'all';
             state.list.page = 1;
             state.selectedIds.clear();
+            syncKpiCards(state.list.status);
             loadTickets();
+        });
+
+        (dom.ticketsKpi.cards || []).forEach(function (card) {
+            card.addEventListener('click', function () {
+                const status = card.dataset.kpiStatus || 'all';
+                state.list.status = status;
+                state.list.page = 1;
+                state.selectedIds.clear();
+                dom.ticketTabs.forEach(function (tab) {
+                    const on = tab.dataset.ticketStatus === status;
+                    tab.classList.toggle('is-active', on);
+                    tab.setAttribute('aria-selected', String(on));
+                    tab.tabIndex = on ? 0 : -1;
+                });
+                syncKpiCards(status);
+                loadTickets();
+            });
         });
 
         if (dom.ticketsViewList && dom.ticketsViewGrid) {
