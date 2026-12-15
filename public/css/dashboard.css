@@ -682,6 +682,10 @@ dd {
     color: var(--color-success);
 }
 
+.kpi-icon--neutral {
+    color: var(--color-text-muted);
+}
+
 /* Split & Two-Column Grids */
 .split-grid {
     display: grid;
