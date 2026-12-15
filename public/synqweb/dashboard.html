@@ -435,7 +435,7 @@
                         </div>
                     </div>
 
-                    <!-- 4 Tickets KPI Cards -->
+                    <!-- 6 Tickets KPI Cards -->
                     <div class="kpi-grid">
                         <button type="button" class="card kpi-card kpi-card--interactive is-active"
                             data-kpi-status="all" aria-pressed="true">
@@ -448,7 +448,7 @@
                                 </svg>
                             </span>
                             <span id="tickets-kpi-total" class="kpi-card__value">0</span>
-                            <span id="tickets-kpi-total-sub" class="kpi-card__sub">0 archived</span>
+                            <span id="tickets-kpi-total-sub" class="kpi-card__sub">0 active</span>
                         </button>
 
                         <button type="button" class="card kpi-card kpi-card--interactive"
@@ -480,17 +480,45 @@
                         </button>
 
                         <button type="button" class="card kpi-card kpi-card--interactive"
-                            data-kpi-status="done" aria-pressed="false">
+                            data-kpi-status="resolved" aria-pressed="false">
                             <span class="kpi-card__top">
-                                <span class="badge badge--success-solid">Completed</span>
+                                <span class="badge badge--success-solid">Resolved</span>
                                 <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
                                     stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round"
                                         d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                                 </svg>
                             </span>
-                            <span id="tickets-kpi-done" class="kpi-card__value">0</span>
-                            <span id="tickets-kpi-done-sub" class="kpi-card__sub">0 resolved • 0 closed</span>
+                            <span id="tickets-kpi-resolved" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Awaiting confirmation</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-kpi-status="closed" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--neutral-soft">Closed</span>
+                                <svg class="icon kpi-icon kpi-icon--neutral" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="m4.5 12.75 6 6 9-13.5" />
+                                </svg>
+                            </span>
+                            <span id="tickets-kpi-closed" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Confirmed &amp; closed</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-kpi-status="archived" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--neutral-soft">Archived</span>
+                                <svg class="icon kpi-icon kpi-icon--neutral" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
+                                </svg>
+                            </span>
+                            <span id="tickets-kpi-archived" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Stored out of queue</span>
                         </button>
                     </div>
 

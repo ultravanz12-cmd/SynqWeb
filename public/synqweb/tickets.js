@@ -72,8 +72,9 @@
                 open: byId('tickets-kpi-open'),
                 active: byId('tickets-kpi-active'),
                 activeSub: byId('tickets-kpi-active-sub'),
-                done: byId('tickets-kpi-done'),
-                doneSub: byId('tickets-kpi-done-sub')
+                resolved: byId('tickets-kpi-resolved'),
+                closed: byId('tickets-kpi-closed'),
+                archived: byId('tickets-kpi-archived')
             },
             ticketTabs: Array.from(document.querySelectorAll('#tickets-tabs [data-ticket-status]')),
             ticketsPanel: byId('tickets-panel'),
@@ -775,12 +776,13 @@
             const k = dom.ticketsKpi;
             if (k) {
                 if (k.total) k.total.textContent = String(counts.all || 0);
-                if (k.totalSub) k.totalSub.textContent = (counts.archived || 0) + ' archived';
+                if (k.totalSub) k.totalSub.textContent = ((counts.open || 0) + (counts.active || 0)) + ' active';
                 if (k.open) k.open.textContent = String(counts.open || 0);
                 if (k.active) k.active.textContent = String(counts.active || 0);
                 if (k.activeSub) k.activeSub.textContent = (counts.assigned || 0) + ' assigned • ' + (counts.in_progress || 0) + ' working';
-                if (k.done) k.done.textContent = String(counts.done || 0);
-                if (k.doneSub) k.doneSub.textContent = (counts.resolved || 0) + ' resolved • ' + (counts.closed || 0) + ' closed';
+                if (k.resolved) k.resolved.textContent = String(counts.resolved || 0);
+                if (k.closed) k.closed.textContent = String(counts.closed || 0);
+                if (k.archived) k.archived.textContent = String(counts.archived || 0);
             }
             dom.ticketTabs.forEach(function (tab) {
                 const badge = tab.querySelector('[data-ticket-count]');
