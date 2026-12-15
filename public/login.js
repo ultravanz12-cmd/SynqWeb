@@ -48,6 +48,7 @@
         const togglePasswordBtn = document.getElementById('toggle-password');
         const rememberCheckbox = document.getElementById('remember-username');
         const submitBtn = document.getElementById('login-submit');
+        const lockoutCountdown = document.getElementById('lockout-countdown');
 
         if (
             !form ||
@@ -88,6 +89,10 @@
         function resetButton() {
             submitBtn.disabled = false;
             submitBtn.textContent = 'LOGIN';
+            if (lockoutCountdown) {
+                lockoutCountdown.textContent = '';
+                lockoutCountdown.hidden = true;
+            }
         }
 
         function endLockout() {
@@ -108,9 +113,14 @@
                     endLockout();
                     return;
                 }
+                const formatted =
+                    Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
                 submitBtn.disabled = true;
-                submitBtn.textContent =
-                    'LOCKED ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+                submitBtn.textContent = 'LOCKED';
+                if (lockoutCountdown) {
+                    lockoutCountdown.textContent = 'Try again in ' + formatted;
+                    lockoutCountdown.hidden = false;
+                }
             }
 
             lockTimer = window.setInterval(tick, 1000);
