@@ -480,6 +480,22 @@ input {
     gap: 10px;
     color: #aebbd4;
     font-size: 0.78rem;
+.lockout-countdown {
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-error-text);
+}
+
+/* Helpful Demo Credentials Hint */
+.demo-hint {
+    margin: 22px 0 0;
+    text-align: center;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: rgba(235, 242, 255, 0.85);
 }
 
 .social-divider::before,
