@@ -1846,6 +1846,28 @@ dd {
     border-color: var(--color-border-strong);
 }
 
+.kpi-card--interactive {
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.kpi-card--interactive .kpi-card__top {
+    width: 100%;
+}
+
+.kpi-card--interactive.is-active {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.kpi-card--interactive:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
 .topbar-logout-btn {
     display: inline-flex;
     align-items: center;
