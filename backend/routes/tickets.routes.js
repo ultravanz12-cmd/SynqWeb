@@ -22,5 +22,4 @@ router.post("/", allowRoles("enduser"), createTicket);
 router.get("/:id", getTicket);
 router.patch("/:id/assign", allowRoles("leadtech"), assignTicket);
 router.patch("/:id/status", updateTicketStatus);
-
 module.exports = router;

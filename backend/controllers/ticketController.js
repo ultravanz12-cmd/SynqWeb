@@ -21,6 +21,8 @@ const crypto = require("crypto");
 const { asyncHandler, formatTimestamp } = require("../global");
 const { readStore } = require("../database/userStore");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
+const { sequelize } = require("../config/database");
+const { QueryTypes } = require("sequelize");
 
 const PRIORITIES = Object.freeze(["critical", "high", "medium", "low"]);
 const PRIORITY_SET = new Set(PRIORITIES);
@@ -245,51 +247,358 @@ const getTicketMeta = asyncHandler(async (_req, res) => {
 });
 
 // GET /api/tickets?status=&priority=&q=&assigneeId=&sort=&page=&limit=
+// const listTickets = asyncHandler(async (req, res) => {
+//   const user = req.user;
+//   const statusKey = text(req.query.status || "all").toLowerCase();
+//   if (!Object.prototype.hasOwnProperty.call(STATUS_FILTERS, statusKey)) {
+//     return res.status(400).json({ error: `Status must be one of: ${Object.keys(STATUS_FILTERS).join(", ")}.` });
+//   }
+//   const priority = text(req.query.priority).toLowerCase();
+//   if (priority && !PRIORITY_SET.has(priority)) {
+//     return res.status(400).json({ error: "Priority must be critical, high, medium or low." });
+//   }
+//   const query = text(req.query.q).toLowerCase().slice(0, 100);
+//   const assigneeId = user.role === "leadtech" ? text(req.query.assigneeId) : "";
+//   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+//   const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, Number.parseInt(req.query.limit, 10) || DEFAULT_PAGE_SIZE));
+
+//   const ctx = await loadContext();
+//   const now = Date.now();
+//   const visible = ctx.workspace.tickets.filter(
+//     (t) => canSee(user, t) && (!assigneeId || t.assigneeId === assigneeId)
+//   );
+//   const statusSet = STATUS_FILTERS[statusKey];
+//   const filtered = visible
+//     .filter((t) => (!statusSet || statusSet.has(t.status)) && (!priority || t.priority === priority))
+//     .filter((t) => matchesSearch(t, ctx, query))
+//     .sort(compareTickets(text(req.query.sort)));
+
+//   const start = (page - 1) * limit;
+//   res.status(200).json({
+//     tickets: filtered.slice(start, start + limit).map((t) => toSummary(t, ctx, now)),
+//     counts: countTickets(visible, now),
+//     pagination: {
+//       page,
+//       limit,
+//       total: filtered.length,
+//       totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
+//     },
+//   });
+// });
+
+
 const listTickets = asyncHandler(async (req, res) => {
-  const user = req.user;
-  const statusKey = text(req.query.status || "all").toLowerCase();
-  if (!Object.prototype.hasOwnProperty.call(STATUS_FILTERS, statusKey)) {
-    return res.status(400).json({ error: `Status must be one of: ${Object.keys(STATUS_FILTERS).join(", ")}.` });
-  }
-  const priority = text(req.query.priority).toLowerCase();
-  if (priority && !PRIORITY_SET.has(priority)) {
-    return res.status(400).json({ error: "Priority must be critical, high, medium or low." });
-  }
-  const query = text(req.query.q).toLowerCase().slice(0, 100);
-  const assigneeId = user.role === "leadtech" ? text(req.query.assigneeId) : "";
-  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-  const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, Number.parseInt(req.query.limit, 10) || DEFAULT_PAGE_SIZE));
+    const user = req.user;
 
-  const ctx = await loadContext();
-  const now = Date.now();
-  const visible = ctx.workspace.tickets.filter(
-    (t) => canSee(user, t) && (!assigneeId || t.assigneeId === assigneeId)
-  );
-  const statusSet = STATUS_FILTERS[statusKey];
-  const filtered = visible
-    .filter((t) => (!statusSet || statusSet.has(t.status)) && (!priority || t.priority === priority))
-    .filter((t) => matchesSearch(t, ctx, query))
-    .sort(compareTickets(text(req.query.sort)));
+    // Validate status filter
+    const statusKey = text(req.query.status || "all").toLowerCase();
 
-  const start = (page - 1) * limit;
-  res.status(200).json({
-    tickets: filtered.slice(start, start + limit).map((t) => toSummary(t, ctx, now)),
-    counts: countTickets(visible, now),
-    pagination: {
-      page,
-      limit,
-      total: filtered.length,
-      totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
-    },
-  });
+    if (!Object.prototype.hasOwnProperty.call(STATUS_FILTERS, statusKey)) {
+        return res.status(400).json({
+            error: `Status must be one of: ${Object.keys(STATUS_FILTERS).join(", ")}.`
+        });
+    }
+
+    // Validate priority filter
+    const priority = text(req.query.priority).toLowerCase();
+
+    if (priority && !PRIORITY_SET.has(priority)) {
+        return res.status(400).json({
+            error: "Priority must be critical, high, medium or low."
+        });
+    }
+
+    const search = text(req.query.q).slice(0, 100);
+
+    // Only Lead Tech can filter by assignee
+    const assigneeId =
+        user.role === "leadtech"
+            ? text(req.query.assigneeId)
+            : "";
+
+    // Pagination
+    const page = Math.max(
+        1,
+        Number.parseInt(req.query.page, 10) || 1
+    );
+
+    const limit = Math.min(
+        MAX_PAGE_SIZE,
+        Math.max(
+            1,
+            Number.parseInt(req.query.limit, 10) || DEFAULT_PAGE_SIZE
+        )
+    );
+
+    const offset = (page - 1) * limit;
+
+    // Build SQL conditions
+    const conditions = [];
+    const replacements = {};
+
+    /*
+     * VISIBILITY RULE:
+     * Lead Tech can see all tickets.
+     * Other users can see tickets they reported or are assigned to.
+     *
+     * Replace this condition if your existing canSee() uses
+     * a different permission policy.
+     */
+    if (user.role !== "leadtech") {
+        conditions.push(`
+            (
+                reporter_id = :userId
+                OR assignee_id = :userId
+            )
+        `);
+
+        // Verify that req.user.id matches users.id
+        replacements.userId = user.id;
+    }
+
+    // Assignee filter
+    if (assigneeId) {
+        conditions.push("assignee_id = :assigneeId");
+        replacements.assigneeId = assigneeId;
+    }
+
+    // Status filter
+    const statusSet = STATUS_FILTERS[statusKey];
+
+    if (statusSet) {
+        conditions.push("status IN (:statuses)");
+        replacements.statuses = [...statusSet];
+    }
+
+    // Priority filter
+    if (priority) {
+        conditions.push("priority = :priority");
+        replacements.priority = priority;
+    }
+
+    // Search filter
+    if (search) {
+        conditions.push(`
+            (
+                LOWER(ticket_code) LIKE :search
+                OR LOWER(title) LIKE :search
+                OR LOWER(description) LIKE :search
+                OR LOWER(category) LIKE :search
+            )
+        `);
+
+        replacements.search = `%${search.toLowerCase()}%`;
+    }
+
+    const whereClause = conditions.length
+        ? `WHERE ${conditions.join(" AND ")}`
+        : "";
+
+    // Whitelisted sorting to prevent SQL injection
+    const sortOptions = {
+        newest: "created_at DESC",
+        oldest: "created_at ASC",
+        updated: "updated_at DESC",
+        priority: `
+            CASE priority
+                WHEN 'critical' THEN 1
+                WHEN 'high' THEN 2
+                WHEN 'medium' THEN 3
+                WHEN 'low' THEN 4
+            END ASC
+        `,
+        due: "due_at ASC"
+    };
+
+    const sortKey = text(req.query.sort).toLowerCase();
+
+    const orderBy = sortOptions[sortKey] || sortOptions.newest;
+
+    // Fetch paginated tickets
+    const tickets = await sequelize.query(
+        `
+        SELECT
+            id,
+            ticket_code,
+            title,
+            description,
+            steps,
+            category,
+            priority,
+            status,
+            project_id,
+            reporter_id,
+            assignee_id,
+            assigned_by,
+            resolution_note,
+            reopen_count,
+            due_at,
+            assigned_at,
+            started_at,
+            resolved_at,
+            closed_at,
+            created_at,
+            updated_at
+        FROM public.tickets
+        ${whereClause}
+        ORDER BY ${orderBy}
+        LIMIT :limit
+        OFFSET :offset
+        `,
+        {
+            replacements: {
+                ...replacements,
+                limit,
+                offset
+            },
+            type: QueryTypes.SELECT
+        }
+    );
+
+    // Get filtered record count
+    const [totalResult] = await sequelize.query(
+        `
+        SELECT COUNT(*)::INTEGER AS total
+        FROM public.tickets
+        ${whereClause}
+        `,
+        {
+            replacements,
+            type: QueryTypes.SELECT
+        }
+    );
+
+    // Get counts for all visible tickets, independent of filters
+    const visibleConditions = [];
+
+    if (user.role !== "leadtech") {
+        visibleConditions.push(`
+            (
+                reporter_id = :userId
+                OR assignee_id = :userId
+            )
+        `);
+    }
+
+    if (assigneeId) {
+        visibleConditions.push("assignee_id = :assigneeId");
+    }
+
+    const visibleWhere = visibleConditions.length
+        ? `WHERE ${visibleConditions.join(" AND ")}`
+        : "";
+
+    const countsResult = await sequelize.query(
+        `
+        SELECT
+            COUNT(*)::INTEGER AS total,
+            COUNT(*) FILTER (WHERE status = 'open')::INTEGER AS open,
+            COUNT(*) FILTER (WHERE status = 'assigned')::INTEGER AS assigned,
+            COUNT(*) FILTER (WHERE status = 'in_progress')::INTEGER AS in_progress,
+            COUNT(*) FILTER (WHERE status = 'resolved')::INTEGER AS resolved,
+            COUNT(*) FILTER (WHERE status = 'closed')::INTEGER AS closed,
+            COUNT(*) FILTER (
+                WHERE due_at < CURRENT_TIMESTAMP
+                AND status NOT IN ('resolved', 'closed')
+            )::INTEGER AS overdue
+        FROM public.tickets
+        ${visibleWhere}
+        `,
+        {
+            replacements: assigneeId
+                ? { assigneeId, ...(user.role !== "leadtech" ? { userId: user.id } : {}) }
+                : (user.role !== "leadtech" ? { userId: user.id } : {}),
+            type: QueryTypes.SELECT
+        }
+    );
+
+    const total = totalResult.total;
+
+    return res.status(200).json({
+        tickets,
+        counts: countsResult[0],
+        pagination: {
+            page,
+            limit,
+            total,
+            totalPages: Math.ceil(total / limit)
+        }
+    });
 });
 
 // GET /api/tickets/:id
 const getTicket = asyncHandler(async (req, res) => {
+  const user = req.user;
+  const ticketId = text(req.params.id);
+
+  // Build visibility conditions based on user role
+  const conditions = [];
+  const replacements = {};
+
+  if (user.role !== "leadtech") {
+    conditions.push(
+      `(reporter_id = :userId OR assignee_id = :userId)`
+    );
+    replacements.userId = user.id;
+  }
+
+  const whereClause = conditions.length
+    ? `WHERE ${conditions.join(" AND ")}`
+    : "";
+
+  // Try to find by ticket_code first, then by id
+  const ticket = await sequelize.query(
+    `SELECT
+       id,
+       ticket_code,
+       title,
+       description,
+       steps,
+       category,
+       priority,
+       status,
+       project_id,
+       reporter_id,
+       assignee_id,
+       assigned_by,
+       resolution_note,
+       reopen_count,
+       due_at,
+       assigned_at,
+       started_at,
+       resolved_at,
+       closed_at,
+       created_at,
+       updated_at
+     FROM public.tickets
+     ${whereClause}
+     AND (ticket_code = :ticketId OR id = :ticketId)
+     LIMIT 1`,
+    {
+      replacements: {
+        ...replacements,
+        ticketId
+      },
+      type: QueryTypes.SELECT
+    }
+  );
+
+  if (!ticket || ticket.length === 0) return notFound(res);
+
+  // Additional visibility check for non-leadtech users
+  // (the query already filters, but double-check for safety)
+  if (user.role !== "leadtech") {
+    const ticketObj = ticket[0];
+    if (
+      ticketObj.reporter_id !== user.id &&
+      ticketObj.assignee_id !== user.id
+    ) {
+      return notFound(res);
+    }
+  }
+
   const ctx = await loadContext();
-  const ticket = findVisibleTicket(ctx, req.user, text(req.params.id));
-  if (!ticket) return notFound(res);
-  res.status(200).json({ ticket: toDetail(ticket, ctx, Date.now()) });
+  res.status(200).json({ ticket: toDetail(ticket[0], ctx, Date.now()) });
 });
 
 function validateReport(body, ctx) {

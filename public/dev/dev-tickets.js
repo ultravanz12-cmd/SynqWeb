@@ -150,13 +150,20 @@
         function renderKpis() {
             const c = state.counts;
             const k = dom.kpi;
-            if (k.active) k.active.textContent = String(c.active || 0);
+            console.log('niel', c);
+            if (k.active) k.active.textContent = String(c.assigned || 0);
             if (k.critical) k.critical.textContent = String(c.criticalActive || 0);
             if (k.due) k.due.textContent = String((c.overdue || 0) + (c.atRisk || 0));
-            if (k.resolved) k.resolved.textContent = String(c.done || 0);
+            if (k.resolved) k.resolved.textContent = String(c.resolved || 0);
+            // Map tab filter values to counts keys (follows same pattern as tickets.js renderKpis)
+            const tabCounts = {
+                assigned: c.assigned || 0,
+                active: c.assigned || 0,
+                'in_progress': c.assigned || 0
+            };
             dom.recentTabs.forEach(function (tab) {
                 const badge = tab.querySelector('[data-dev-count]');
-                if (badge) badge.textContent = '(' + (c[tab.dataset.devFilter] || 0) + ')';
+                if (badge) badge.textContent = '(' + (tabCounts[tab.dataset.devFilter] || 0) + ')';
             });
             if (dom.queueCount) dom.queueCount.textContent = (c.active || 0) + ' active';
         }
@@ -166,7 +173,7 @@
                 return (state.recentFilter === 'active' || t.status === state.recentFilter) && matchesQuery(t);
             }).map(function (t) {
                 const tr = T.el('tr');
-                tr.appendChild(T.el('td', 'cell-mono', t.code));
+                tr.appendChild(T.el('td', 'cell-mono', t.id));
                 tr.appendChild(issueCell(t));
                 tr.appendChild(T.el('td', null, t.category));
                 tr.appendChild(wrap(T.priorityBadge(t.priority)));
@@ -183,7 +190,7 @@
         function renderQueue() {
             const rows = state.active.filter(matchesQuery).map(function (t) {
                 const tr = T.el('tr');
-                tr.appendChild(T.el('td', 'cell-mono', t.code));
+                tr.appendChild(T.el('td', 'cell-mono', t.id));
                 tr.appendChild(issueCell(t));
                 tr.appendChild(wrap(T.priorityBadge(t.priority)));
                 tr.appendChild(wrap(T.statusBadge(t.status)));
@@ -199,6 +206,7 @@
         async function loadActive() {
             try {
                 const data = await T.api('/api/tickets?status=active&sort=priority&limit=' + LIST_LIMIT);
+
                 state.active = data.tickets || [];
                 state.counts = data.counts || {};
                 renderKpis();
@@ -313,6 +321,7 @@
         // ------------------------------------------------------------------
         function renderDetailActions(ticket) {
             const d = dom.detail;
+   
             if (d.start) d.start.hidden = ticket.status !== 'assigned';
             if (d.resolve) d.resolve.hidden = !(ticket.status === 'assigned' || ticket.status === 'in_progress');
         }
