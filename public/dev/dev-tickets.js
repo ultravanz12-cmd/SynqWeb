@@ -166,7 +166,7 @@
                 return (state.recentFilter === 'active' || t.status === state.recentFilter) && matchesQuery(t);
             }).map(function (t) {
                 const tr = T.el('tr');
-                tr.appendChild(T.el('td', 'cell-mono', t.code));
+                tr.appendChild(T.el('td', 'cell-mono', t.id));
                 tr.appendChild(issueCell(t));
                 tr.appendChild(T.el('td', null, t.category));
                 tr.appendChild(wrap(T.priorityBadge(t.priority)));
