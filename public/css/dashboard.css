@@ -2835,3 +2835,12 @@ dd {
         row-gap: 8px;
     }
 }
+
+.project-logo-thumb {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    object-fit: cover;
+    display: block;
+    border: 1px solid var(--border-subtle, #e2e8f0);
+}

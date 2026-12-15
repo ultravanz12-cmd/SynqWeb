@@ -10,7 +10,8 @@ const TABLES = {
     fields: [
       ["id", "id"], ["projectCode", "project_code"], ["name", "name"], ["clientName", "client_name"],
       ["leadName", "lead_name"], ["status", "status"], ["priority", "priority"],
-      ["progressPct", "progress_pct"], ["dueDate", "due_date", "day"], ["description", "description", "text"],
+      ["progressPct", "progress_pct"], ["dueDate", "due_date", "day"], ["projectUrl", "project_url", "text"],
+      ["logoUrl", "logo_url", "text"], ["description", "description", "text"],
       ["createdAt", "created_at", "stamp"], ["updatedAt", "updated_at", "stamp"],
     ],
   },

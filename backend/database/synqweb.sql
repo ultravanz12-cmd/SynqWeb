@@ -303,6 +303,30 @@ CREATE INDEX IF NOT EXISTS idx_tickets_sort_order              ON tickets (sort_
 CREATE INDEX IF NOT EXISTS idx_team_profiles_sort_order        ON team_profiles (sort_order);
 
 -- ------------------------------------------------------------------------------
+-- Migration: builder_db/007_add_project_url.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- SynqWeb Ticketing System — Add Project URL Column
+-- Placed in backend/database/migrations/builder_db/ per system SOP.
+-- ==============================================================================
+
+ALTER TABLE projects
+    ADD COLUMN IF NOT EXISTS project_url TEXT NOT NULL DEFAULT '';
+
+-- ------------------------------------------------------------------------------
+-- Migration: builder_db/008_add_project_logo.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- SynqWeb Ticketing System — Add Project Logo Column
+-- Placed in backend/database/migrations/builder_db/ per system SOP.
+-- ==============================================================================
+
+ALTER TABLE projects
+    ADD COLUMN IF NOT EXISTS logo_url TEXT NOT NULL DEFAULT '';
+
+-- ------------------------------------------------------------------------------
 -- Seed: seeders/seed.sql
 -- ------------------------------------------------------------------------------
 

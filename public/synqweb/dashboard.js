@@ -771,6 +771,7 @@
         const projectPriorityInput = document.getElementById('project-priority-input');
         const projectProgressInput = document.getElementById('project-progress-input');
         const projectDueInput = document.getElementById('project-due-input');
+        const projectLogoInput = document.getElementById('project-logo-input');
         const projectFormError = document.getElementById('project-form-error');
 
         let portfolioDebounceTimer = null;
@@ -887,6 +888,44 @@
             if (portfolioModal) portfolioModal.hidden = true;
         }
 
+        function isSafeLogoSrc(value) {
+            if (!value || typeof value !== 'string') return false;
+            if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return true;
+            if (value.startsWith('/assets/')) return true;
+            try {
+                const parsed = new URL(value);
+                return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+            } catch (_err) {
+                return false;
+            }
+        }
+
+        function readProjectLogoFile(file) {
+            return new Promise(function (resolve, reject) {
+                if (!file) {
+                    resolve('');
+                    return;
+                }
+                const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+                if (!allowedTypes.includes(file.type)) {
+                    reject(new Error('Project logo must be a PNG, JPEG, or WebP image.'));
+                    return;
+                }
+                if (file.size > 500 * 1024) {
+                    reject(new Error('Project logo must be 500 KB or smaller.'));
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function () {
+                    resolve(typeof reader.result === 'string' ? reader.result : '');
+                };
+                reader.onerror = function () {
+                    reject(new Error('Failed to read the selected logo file.'));
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
         function renderProjects(projects) {
             if (!projectsTableBody) return;
             projectsTableBody.textContent = '';
@@ -895,7 +934,7 @@
                 const emptyRow = document.createElement('tr');
                 emptyRow.className = 'empty-state-row';
                 const td = document.createElement('td');
-                td.colSpan = 8;
+                td.colSpan = 10;
                 td.textContent = 'No projects match the current filter.';
                 emptyRow.appendChild(td);
                 projectsTableBody.appendChild(emptyRow);
@@ -909,6 +948,20 @@
                 const codeTd = document.createElement('td');
                 codeTd.className = 'cell-mono';
                 codeTd.textContent = project.projectCode;
+
+                const logoTd = document.createElement('td');
+                if (isSafeLogoSrc(project.logoUrl)) {
+                    const logoImg = document.createElement('img');
+                    logoImg.src = project.logoUrl;
+                    logoImg.alt = (project.name || 'Project') + ' logo';
+                    logoImg.className = 'project-logo-thumb';
+                    logoImg.width = 28;
+                    logoImg.height = 28;
+                    logoTd.appendChild(logoImg);
+                } else {
+                    logoTd.className = 'text-muted';
+                    logoTd.textContent = '-';
+                }
 
                 const nameTd = document.createElement('td');
                 const nameDiv = document.createElement('div');
@@ -959,6 +1012,33 @@
                 dueTd.className = 'cell-nowrap text-muted';
                 dueTd.textContent = project.dueDate || '-';
 
+                const urlTd = document.createElement('td');
+                urlTd.className = 'cell-nowrap';
+                let safeProjectUrl = '';
+                if (project.projectUrl) {
+                    try {
+                        const parsedUrl = new URL(project.projectUrl, window.location.origin);
+                        if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') {
+                            safeProjectUrl = parsedUrl.href;
+                        }
+                    } catch (_err) {
+                        safeProjectUrl = '';
+                    }
+                }
+                if (safeProjectUrl) {
+                    const urlLink = document.createElement('a');
+                    urlLink.href = safeProjectUrl;
+                    urlLink.target = '_blank';
+                    urlLink.rel = 'noopener noreferrer';
+                    urlLink.className = 'btn btn--outline btn--xs';
+                    urlLink.textContent = 'Open';
+                    urlLink.setAttribute('aria-label', 'Open URL for ' + project.name);
+                    urlTd.appendChild(urlLink);
+                } else {
+                    urlTd.className = 'cell-nowrap text-muted';
+                    urlTd.textContent = '-';
+                }
+
                 const actionTd = document.createElement('td');
                 const btnGroup = document.createElement('div');
                 btnGroup.className = 'btn-group';
@@ -985,12 +1065,14 @@
 
                 actionTd.appendChild(btnGroup);
                 tr.appendChild(codeTd);
+                tr.appendChild(logoTd);
                 tr.appendChild(nameTd);
                 tr.appendChild(leadTd);
                 tr.appendChild(prioTd);
                 tr.appendChild(progTd);
                 tr.appendChild(statusTd);
                 tr.appendChild(dueTd);
+                tr.appendChild(urlTd);
                 tr.appendChild(actionTd);
                 fragment.appendChild(tr);
             });
@@ -1118,6 +1200,8 @@
                     projectFormError.textContent = '';
                 }
                 try {
+                    const selectedLogoFile = projectLogoInput && projectLogoInput.files ? projectLogoInput.files[0] : null;
+                    const logoUrl = await readProjectLogoFile(selectedLogoFile);
                     const res = await fetch('/api/workspace/projects', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -1127,13 +1211,18 @@
                             leadName: projectLeadInput ? projectLeadInput.value.trim() : '',
                             priority: projectPriorityInput ? projectPriorityInput.value : 'medium',
                             progressPct: projectProgressInput ? Number(projectProgressInput.value) : 0,
-                            dueDate: projectDueInput ? projectDueInput.value : ''
+                            dueDate: projectDueInput ? projectDueInput.value : '',
+                            logoUrl: logoUrl
                         })
                     });
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.error || 'Failed to create project.');
                     closeProjectModal();
-                    loadProjects();
+                    const initialProjectQuery = new URLSearchParams(window.location.search).get('project');
+        if (initialProjectQuery && projectsSearch) {
+            projectsSearch.value = initialProjectQuery;
+        }
+        loadProjects();
                 } catch (err) {
                     if (projectFormError) {
                         projectFormError.textContent = err.message;
@@ -1153,6 +1242,10 @@
         }
 
         loadPortfolio();
+        const initialProjectQuery = new URLSearchParams(window.location.search).get('project');
+        if (initialProjectQuery && projectsSearch) {
+            projectsSearch.value = initialProjectQuery;
+        }
         loadProjects();
 
         const initialModule = window.location.hash.replace(/^#/, '') || 'dashboard';
