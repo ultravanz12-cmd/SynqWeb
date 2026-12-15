@@ -183,7 +183,7 @@
         function renderQueue() {
             const rows = state.active.filter(matchesQuery).map(function (t) {
                 const tr = T.el('tr');
-                tr.appendChild(T.el('td', 'cell-mono', t.code));
+                tr.appendChild(T.el('td', 'cell-mono', t.id));
                 tr.appendChild(issueCell(t));
                 tr.appendChild(wrap(T.priorityBadge(t.priority)));
                 tr.appendChild(wrap(T.statusBadge(t.status)));
@@ -199,6 +199,7 @@
         async function loadActive() {
             try {
                 const data = await T.api('/api/tickets?status=active&sort=priority&limit=' + LIST_LIMIT);
+                console.log(data);
                 state.active = data.tickets || [];
                 state.counts = data.counts || {};
                 renderKpis();
