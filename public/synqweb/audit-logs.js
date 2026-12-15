@@ -6,12 +6,29 @@
 
     const tbody = document.getElementById('audit-logs-tbody');
     const exportBtn = document.getElementById('audit-export-btn');
+    const resetBtn = document.getElementById('audit-reset-btn');
+    const rangeBtn = document.getElementById('audit-filter-range');
+    const actorBtn = document.getElementById('audit-filter-actor');
+    const actionBtn = document.getElementById('audit-filter-action');
+    const targetBtn = document.getElementById('audit-filter-target');
+    const searchInput = document.getElementById('audit-search-input');
     const kpiTotal = document.getElementById('audit-kpi-total');
     const kpiLead = document.getElementById('audit-kpi-lead');
     const kpiDevs = document.getElementById('audit-kpi-devs');
     const kpiCritical = document.getElementById('audit-kpi-critical');
 
-    let currentEvents = [];
+    const RANGES = ['all', '7', '30'];
+    const state = {
+        allEvents: [],
+        rangeIdx: 0,
+        actorIdx: 0,
+        actionIdx: 0,
+        targetIdx: 0,
+        actors: ['all'],
+        actions: ['all'],
+        targets: ['all'],
+        search: '',
+    };
 
     function getToken() {
         try {
@@ -173,7 +190,10 @@
             }
 
             events.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
-            currentEvents = events;
+            state.allEvents = events;
+            state.actors = ['all', ...Array.from(new Set(events.map((e) => e.actorName).filter(Boolean)))];
+            state.actions = ['all', ...Array.from(new Set(events.map((e) => e.type).filter(Boolean)))];
+            state.targets = ['all', ...Array.from(new Set(events.map((e) => e.ticketCode).filter(Boolean)))];
 
             if (kpiTotal) kpiTotal.textContent = String(events.length);
             if (kpiLead) {
@@ -183,16 +203,117 @@
                 kpiCritical.textContent = String(events.filter((e) => e.priority === 'critical').length);
             }
 
-            renderRows(events);
+            applyFilters();
         } catch (err) {
             console.error('[Audit Logs] Failed to load:', err);
         }
     }
 
+    function setChipLabel(btn, prefix, value) {
+        if (!btn) return;
+        const span = btn.querySelector('span');
+        const target = span || btn;
+        target.textContent = '';
+        target.appendChild(document.createTextNode(prefix + ': '));
+        const strong = document.createElement('strong');
+        strong.textContent = value;
+        target.appendChild(strong);
+    }
+
+    function getFilteredEvents() {
+        const range = RANGES[state.rangeIdx];
+        const cutoff = range === 'all' ? 0 : Date.now() - Number(range) * 86400000;
+        const actor = state.actors[state.actorIdx] || 'all';
+        const action = state.actions[state.actionIdx] || 'all';
+        const target = state.targets[state.targetIdx] || 'all';
+        const q = state.search.trim().toLowerCase();
+
+        return state.allEvents.filter((e) => {
+            if (cutoff && new Date(e.at).getTime() < cutoff) return false;
+            if (actor !== 'all' && e.actorName !== actor) return false;
+            if (action !== 'all' && e.type !== action) return false;
+            if (target !== 'all' && e.ticketCode !== target) return false;
+            if (!q) return true;
+            return (
+                String(e.actorName || '').toLowerCase().includes(q) ||
+                String(e.ticketCode || '').toLowerCase().includes(q) ||
+                String(e.ticketTitle || '').toLowerCase().includes(q) ||
+                String(e.note || '').toLowerCase().includes(q)
+            );
+        });
+    }
+
+    function applyFilters() {
+        renderRows(getFilteredEvents());
+    }
+
+    if (rangeBtn) {
+        rangeBtn.addEventListener('click', () => {
+            state.rangeIdx = (state.rangeIdx + 1) % RANGES.length;
+            const r = RANGES[state.rangeIdx];
+            setChipLabel(rangeBtn, 'Range', r === 'all' ? 'All' : 'Last ' + r + ' Days');
+            applyFilters();
+        });
+    }
+
+    if (actorBtn) {
+        actorBtn.addEventListener('click', () => {
+            state.actorIdx = (state.actorIdx + 1) % state.actors.length;
+            const val = state.actors[state.actorIdx];
+            setChipLabel(actorBtn, 'Actor', val === 'all' ? 'All' : val);
+            applyFilters();
+        });
+    }
+
+    if (actionBtn) {
+        actionBtn.addEventListener('click', () => {
+            state.actionIdx = (state.actionIdx + 1) % state.actions.length;
+            const val = state.actions[state.actionIdx];
+            setChipLabel(actionBtn, 'Action Type', val === 'all' ? 'All Actions' : formatAction(val));
+            applyFilters();
+        });
+    }
+
+    if (targetBtn) {
+        targetBtn.addEventListener('click', () => {
+            state.targetIdx = (state.targetIdx + 1) % state.targets.length;
+            const val = state.targets[state.targetIdx];
+            setChipLabel(targetBtn, 'Target', val === 'all' ? 'All' : val);
+            applyFilters();
+        });
+    }
+
+    if (searchInput) {
+        let timer = null;
+        searchInput.addEventListener('input', () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                state.search = searchInput.value;
+                applyFilters();
+            }, 150);
+        });
+    }
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            state.rangeIdx = 0;
+            state.actorIdx = 0;
+            state.actionIdx = 0;
+            state.targetIdx = 0;
+            state.search = '';
+            if (searchInput) searchInput.value = '';
+            setChipLabel(rangeBtn, 'Range', 'All');
+            setChipLabel(actorBtn, 'Actor', 'All');
+            setChipLabel(actionBtn, 'Action Type', 'All Actions');
+            setChipLabel(targetBtn, 'Target', 'All');
+            applyFilters();
+        });
+    }
+
     if (exportBtn) {
         exportBtn.addEventListener('click', () => {
             const header = ['Timestamp', 'Actor', 'Role', 'Action', 'Ticket', 'Details'];
-            const rows = currentEvents.map((e) => [
+            const rows = getFilteredEvents().map((e) => [
                 e.at,
                 '"' + String(e.actorName || '').replace(/"/g, '""') + '"',
                 e.actorRole || '',
