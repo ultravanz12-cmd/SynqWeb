@@ -609,8 +609,8 @@
                     <!-- Filter Toolbar -->
                     <div class="toolbar">
                         <div class="toolbar__group">
-                            <div class="segmented-bar" role="group" aria-label="Date range">
-                                <button type="button" class="seg-btn is-active">
+                            <div id="sla-range-bar" class="segmented-bar" role="group" aria-label="Date range">
+                                <button type="button" class="seg-btn is-active" data-range="30">
                                     <!-- Heroicon: calendar-days -->
                                     <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                         stroke-width="1.5" aria-hidden="true">
@@ -619,18 +619,17 @@
                                     </svg>
                                     <span>Last 30 Days</span>
                                 </button>
-                                <button type="button" class="seg-btn">Last 7 Days</button>
-                                <button type="button" class="seg-btn">This Quarter</button>
-                                <button type="button" class="seg-btn">Custom Range (May 1 - Jun 30)</button>
+                                <button type="button" class="seg-btn" data-range="7">Last 7 Days</button>
+                                <button type="button" class="seg-btn" data-range="90">This Quarter</button>
+                                <button type="button" class="seg-btn" data-range="all">All Time</button>
                             </div>
 
-                            <button type="button" class="filter-chip">Priority: <strong>All</strong></button>
-                            <button type="button" class="filter-chip">Team: <strong>All Devs</strong></button>
-                            <button type="button" class="filter-chip">Category: <strong>All</strong></button>
+                            <button type="button" id="sla-filter-priority" class="filter-chip">Priority: <strong>All</strong></button>
+                            <button type="button" id="sla-filter-category" class="filter-chip">Category: <strong>All</strong></button>
                         </div>
 
                         <div class="toolbar__group">
-                            <button type="button" class="btn btn--outline btn--sm">
+                            <button type="button" id="sla-export-btn" class="btn btn--outline btn--sm">
                                 <!-- Heroicon: arrow-down-tray -->
                                 <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="1.5" aria-hidden="true">
@@ -639,7 +638,7 @@
                                 </svg>
                                 <span>Export Report</span>
                             </button>
-                            <button type="button" class="btn btn--outline btn--sm">
+                            <button type="button" id="sla-settings-btn" class="btn btn--outline btn--sm">
                                 <!-- Heroicon: cog-6-tooth -->
                                 <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="1.5" aria-hidden="true">
@@ -658,33 +657,32 @@
                         <article class="card kpi-card kpi-card--compact">
                             <p class="kpi-card__label">Overall SLA Compliance</p>
                             <div class="kpi-card__spark-row">
-                                <p class="kpi-card__value text-success">94.2%</p>
+                                <p id="sla-kpi-compliance" class="kpi-card__value text-success">--</p>
                                 <svg class="sparkline" viewBox="0 0 72 24" fill="none" aria-hidden="true">
                                     <polyline points="2,18 16,13 28,15 44,7 58,12 68,10" stroke="#16a34a"
                                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                                     <circle cx="68" cy="10" r="3" fill="#16a34a" />
                                 </svg>
                             </div>
-                            <p class="kpi-card__sub">Target: &gt;95.0% &bull; <span class="text-danger">-0.8%</span> vs
-                                last month</p>
+                            <p id="sla-kpi-compliance-sub" class="kpi-card__sub">Target: &gt;95.0%</p>
                         </article>
 
                         <article class="card kpi-card kpi-card--compact">
                             <p class="kpi-card__label">Avg. First Response Time</p>
-                            <p class="kpi-card__value">18 mins</p>
-                            <p class="kpi-card__sub">Target: 30m &bull; <span class="text-success">-4m faster</span></p>
+                            <p id="sla-kpi-response" class="kpi-card__value">--</p>
+                            <p id="sla-kpi-response-sub" class="kpi-card__sub">Target: 30m</p>
                         </article>
 
                         <article class="card kpi-card kpi-card--compact">
                             <p class="kpi-card__label">Avg. Time to Resolution</p>
-                            <p class="kpi-card__value">2.4 hrs</p>
-                            <p class="kpi-card__sub">Target: 4h &bull; <span class="text-success">On track</span></p>
+                            <p id="sla-kpi-resolution" class="kpi-card__value">--</p>
+                            <p id="sla-kpi-resolution-sub" class="kpi-card__sub">Target: 4h</p>
                         </article>
 
                         <article class="card kpi-card kpi-card--compact">
-                            <p class="kpi-card__label">SLA Breaches This Week</p>
-                            <p class="kpi-card__value text-danger">4</p>
-                            <p class="kpi-card__sub">2 Critical &bull; 2 High priority</p>
+                            <p class="kpi-card__label">SLA Breaches</p>
+                            <p id="sla-kpi-breaches" class="kpi-card__value text-danger">0</p>
+                            <p id="sla-kpi-breaches-sub" class="kpi-card__sub">0 overdue or missed</p>
                         </article>
                     </div>
 
@@ -722,20 +720,20 @@
                                     </g>
 
                                     <!-- Critical Bars -->
-                                    <rect x="74" y="31" width="32" height="133" rx="4" fill="#e14d58" />
-                                    <rect x="110" y="106" width="32" height="58" rx="4" fill="#ef7a83" />
+                                    <rect id="sla-bar-critical" x="74" y="31" width="32" height="133" rx="4" fill="#e14d58" />
+                                    <rect x="110" y="106" width="32" height="58" rx="4" fill="#ef7a83" opacity="0.35" />
 
                                     <!-- High Bars -->
-                                    <rect x="186" y="28" width="32" height="136" rx="4" fill="#f58a36" />
-                                    <rect x="222" y="84" width="32" height="80" rx="4" fill="#f9ad6a" />
+                                    <rect id="sla-bar-high" x="186" y="28" width="32" height="136" rx="4" fill="#f58a36" />
+                                    <rect x="222" y="84" width="32" height="80" rx="4" fill="#f9ad6a" opacity="0.35" />
 
                                     <!-- Medium Bars -->
-                                    <rect x="298" y="25" width="32" height="139" rx="4" fill="#f2be35" />
-                                    <rect x="334" y="66" width="32" height="98" rx="4" fill="#f7d36f" />
+                                    <rect id="sla-bar-medium" x="298" y="25" width="32" height="139" rx="4" fill="#f2be35" />
+                                    <rect x="334" y="66" width="32" height="98" rx="4" fill="#f7d36f" opacity="0.35" />
 
                                     <!-- Low Bars -->
-                                    <rect x="410" y="24" width="32" height="140" rx="4" fill="#294491" />
-                                    <rect x="446" y="48" width="32" height="116" rx="4" fill="#086288" />
+                                    <rect id="sla-bar-low" x="410" y="24" width="32" height="140" rx="4" fill="#294491" />
+                                    <rect x="446" y="48" width="32" height="116" rx="4" fill="#086288" opacity="0.35" />
                                 </svg>
 
                                 <div class="bar-chart-labels">
@@ -2044,6 +2042,7 @@
 
     <!-- Dev Team: status messages (fixed position, so they never shift the layout) -->
     <div id="team-toast" class="team-toast" role="status" aria-live="polite" hidden></div>
+    <script src="/synqweb/sla-analytics.js" defer></script>
 </body>
 
 </html>

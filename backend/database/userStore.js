@@ -1,12 +1,8 @@
 "use strict";
 
 const crypto = require("crypto");
-const fs = require("fs/promises");
-const path = require("path");
-const { formatTimestamp, pick, safeJsonParse } = require("../global");
-
-const STORE_DIR = path.join(__dirname, "data");
-const STORE_PATH = path.join(STORE_DIR, "users-store.json");
+const { pick } = require("../global");
+const pool = require("./db");
 
 const DEFAULT_APP_SETTINGS = Object.freeze({
   appName: "SynqWeb",
@@ -16,14 +12,6 @@ const DEFAULT_APP_SETTINGS = Object.freeze({
   allowSelfRegistration: false,
   maintenanceMode: false,
   updatedAt: "2026-01-01T00:00:00.000Z",
-});
-
-const SEED_PASSWORDS = Object.freeze({
-  "admin@gmail.com": "password",
-  leadtech: "lead123",
-  admin: "admin123",
-  dev: "dev123",
-  enduser: "user123",
 });
 
 const ALL_MODULES = Object.freeze([
@@ -157,102 +145,116 @@ function sanitizeUser(user) {
   return safe;
 }
 
-async function buildInitialStore() {
-  const now = formatTimestamp();
-  const seedUsers = [
-    {
-      id: "usr-admin-main",
-      username: "admin@gmail.com",
-      email: "admin@gmail.com",
-      displayName: "Main Admin",
-      role: "leadtech",
-      roleLabel: "Admin",
-      specialty: "Platform",
-      status: "active",
-      isMain: true,
-    },
-    {
-      id: "usr-leadtech",
-      username: "leadtech",
-      email: "leadtech@synqweb.local",
-      displayName: "Lead Engineer",
-      role: "leadtech",
-      roleLabel: "Lead Tech",
-      specialty: "Operations",
-      status: "active",
-      isMain: false,
-    },
-    {
-      id: "usr-admin",
-      username: "admin",
-      email: "admin@synqweb.local",
-      displayName: "Lead Engineer",
-      role: "leadtech",
-      roleLabel: "Lead Tech",
-      specialty: "Operations",
-      status: "active",
-      isMain: false,
-    },
-    {
-      id: "usr-dev-alex",
-      username: "dev",
-      email: "alex.rivera@synqweb.local",
-      displayName: "Alex Rivera",
-      role: "dev",
-      roleLabel: "Backend Dev",
-      specialty: "Backend",
-      status: "active",
-      isMain: false,
-    },
-    {
-      id: "usr-enduser-demo",
-      username: "enduser",
-      email: "enduser@synqweb.local",
-      displayName: "Jamie Santos",
-      role: "enduser",
-      roleLabel: "End User",
-      specialty: "",
-      status: "active",
-      isMain: false,
-    },
-  ];
+const toDate = (value) => {
+  const date = value ? new Date(value) : new Date();
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+};
 
-  const users = await Promise.all(
-    seedUsers.map(async (u) => ({
-      ...u,
-      passwordHash: await hashPassword(SEED_PASSWORDS[u.username] || "changeme123"),
-      createdAt: now,
-      updatedAt: now,
-    }))
-  );
+const toIso = (date) => (date ? date.toISOString() : null);
 
+function rowToUser(row) {
   return {
-    users,
-    settings: { ...DEFAULT_APP_SETTINGS, updatedAt: now },
+    id: row.id,
+    username: row.username,
+    email: row.email,
+    passwordHash: row.password_hash,
+    displayName: row.display_name,
+    role: row.role,
+    roleLabel: row.role_label,
+    specialty: row.specialty,
+    status: row.status,
+    isMain: row.is_main,
+    allowedModules: row.allowed_modules,
+    createdAt: toIso(row.created_at),
+    updatedAt: toIso(row.updated_at),
   };
 }
 
-async function readStore() {
-  try {
-    const raw = await fs.readFile(STORE_PATH, "utf8");
-    const parsed = safeJsonParse(raw, null);
-    if (parsed && Array.isArray(parsed.users) && parsed.settings) {
-      return parsed;
-    }
-  } catch (err) {
-    if (err.code !== "ENOENT") throw err;
-  }
+// Settings are saved as text, so turn them back into numbers and true/false
+function parseSetting(key, text) {
+  const type = typeof DEFAULT_APP_SETTINGS[key];
+  if (type === "number") return Number(text);
+  if (type === "boolean") return text === "true";
+  return text;
+}
 
-  const initial = await buildInitialStore();
-  await writeStore(initial);
-  return initial;
+async function readStore() {
+  const [users, settings] = await Promise.all([
+    pool.query("SELECT * FROM users ORDER BY created_at, id"),
+    pool.query("SELECT * FROM app_settings WHERE setting_key <> 'usersImported'"),
+  ]);
+
+  const appSettings = { ...DEFAULT_APP_SETTINGS };
+  let updatedAt = null;
+  for (const row of settings.rows) {
+    appSettings[row.setting_key] = parseSetting(row.setting_key, row.setting_value);
+    if (!updatedAt || row.updated_at > updatedAt) updatedAt = row.updated_at;
+  }
+  if (updatedAt) appSettings.updatedAt = toIso(updatedAt);
+
+  return { users: users.rows.map(rowToUser), settings: appSettings };
 }
 
 async function writeStore(store) {
-  await fs.mkdir(STORE_DIR, { recursive: true });
-  const tempPath = `${STORE_PATH}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(tempPath, JSON.stringify(store, null, 2), "utf8");
-  await fs.rename(tempPath, STORE_PATH);
+  // An empty list would delete every account
+  if (!store || !Array.isArray(store.users) || store.users.length === 0 || !store.settings) {
+    throw new Error("Refusing to save a store without users and settings.");
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("LOCK TABLE users IN EXCLUSIVE MODE");
+
+    await client.query("DELETE FROM users WHERE id <> ALL($1::text[])", [store.users.map((u) => u.id)]);
+
+    for (const u of store.users) {
+      await client.query(
+        `INSERT INTO users (id, username, email, password_hash, display_name, role, role_label,
+                            specialty, status, is_main, allowed_modules, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         ON CONFLICT (id) DO UPDATE SET
+           username = EXCLUDED.username, email = EXCLUDED.email,
+           password_hash = EXCLUDED.password_hash, display_name = EXCLUDED.display_name,
+           role = EXCLUDED.role, role_label = EXCLUDED.role_label,
+           specialty = EXCLUDED.specialty, status = EXCLUDED.status,
+           is_main = EXCLUDED.is_main, allowed_modules = EXCLUDED.allowed_modules,
+           updated_at = EXCLUDED.updated_at`,
+        [
+          u.id,
+          u.username,
+          u.email,
+          u.passwordHash,
+          u.displayName || u.username,
+          u.role,
+          u.roleLabel || ROLE_LABELS[u.role],
+          u.specialty || "",
+          u.status || "active",
+          Boolean(u.isMain),
+          Array.isArray(u.allowedModules) ? u.allowedModules : [],
+          toDate(u.createdAt),
+          toDate(u.updatedAt),
+        ]
+      );
+    }
+
+    const { updatedAt, ...settings } = store.settings;
+    for (const [key, value] of Object.entries(settings)) {
+      await client.query(
+        `INSERT INTO app_settings (setting_key, setting_value, updated_at) VALUES ($1, $2, $3)
+         ON CONFLICT (setting_key) DO UPDATE SET
+           setting_value = EXCLUDED.setting_value, updated_at = EXCLUDED.updated_at`,
+        [key, String(value), toDate(updatedAt)]
+      );
+    }
+
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 module.exports = {

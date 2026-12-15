@@ -1,6 +1,72 @@
 {
   "users": [
     {
+      "id": "usr-eaa52aa5",
+      "username": "admizzz",
+      "email": "kupal@gmail.com",
+      "displayName": "ADMIN",
+      "role": "dev",
+      "roleLabel": "Frontend Dev",
+      "specialty": "Frontend",
+      "status": "active",
+      "isMain": false,
+      "allowedModules": [
+        "dashboard",
+        "my-queue",
+        "all-assigned",
+        "resolved-history",
+        "portfolio",
+        "profile-availability"
+      ],
+      "passwordHash": "b126974c5fe3377d667a36c702e13d9e:0a269fe2e50a9385a92f3a51a41cbad84a79d3b95f743507e3295b08b8c1a1bcfacea0ac9f175ecfc423a4072073a064589a23184ae4189a123912a84167297e",
+      "createdAt": "2026-12-15T01:17:04.152Z",
+      "updatedAt": "2026-12-15T01:17:04.152Z"
+    },
+    {
+      "id": "usr-8673df66",
+      "username": "test",
+      "email": "test12345@gmail.com",
+      "displayName": "jax",
+      "role": "dev",
+      "roleLabel": "Backend Dev",
+      "specialty": "Backend",
+      "status": "active",
+      "isMain": false,
+      "allowedModules": [
+        "dashboard",
+        "my-queue",
+        "all-assigned",
+        "resolved-history",
+        "portfolio",
+        "profile-availability"
+      ],
+      "passwordHash": "9baf97d3ed6064e932c5d50c2b736071:823cda89ce3ac157004b5aeeea1b93a82e0b79fa3009c09533dfe25c425f77174a9f45f9dd67744f60278119967816d68bf9e54be0f5d4d250cc7da195ef998f",
+      "createdAt": "2026-12-15T01:13:14.537Z",
+      "updatedAt": "2026-12-15T01:13:14.537Z"
+    },
+    {
+      "id": "usr-42121392",
+      "username": "jay",
+      "email": "test123@gmail.com",
+      "displayName": "jay",
+      "role": "dev",
+      "roleLabel": "Backend Dev",
+      "specialty": "Backend",
+      "status": "active",
+      "isMain": false,
+      "allowedModules": [
+        "dashboard",
+        "my-queue",
+        "all-assigned",
+        "resolved-history",
+        "portfolio",
+        "profile-availability"
+      ],
+      "passwordHash": "88b8667133eb28705c9659fdb246a1df:91d21530d31882e05dfa4b8bda94d6be73ce5698054c49f2cf14ef9defe19658d6116dd29052928614c6660faba22381e8fdf9d9284ae952273a4930c5d2c8d7",
+      "createdAt": "2026-12-15T00:13:05.989Z",
+      "updatedAt": "2026-12-15T00:13:05.989Z"
+    },
+    {
       "id": "usr-admin-main",
       "username": "admin@gmail.com",
       "email": "admin@gmail.com",
@@ -54,7 +120,7 @@
       "isMain": false,
       "passwordHash": "ad30047360d5da9f98a014ea1688879e:b9718e19156dc0022fbc233c739ecb36be3b0b5ce112492e87904b6e59a55ec5e162dfaa74379c780a851a7775979b4d22f578b170b6ec04db9cb0ed49d48eee",
       "createdAt": "2026-12-14T05:40:31.793Z",
-      "updatedAt": "2026-12-14T05:40:31.793Z"
+      "updatedAt": "2026-12-15T01:11:49.508Z"
     },
     {
       "id": "usr-enduser-demo",

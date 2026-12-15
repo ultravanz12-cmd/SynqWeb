@@ -30,6 +30,11 @@ if (!tokenSecret && nodeEnv === "production") {
   throw new Error("SESSION_SECRET must be set in production to sign login tokens.");
 }
 
+const dbPort = Number.parseInt(process.env.PGPORT || process.env.DB_PORT || "5432", 10);
+if (Number.isNaN(dbPort) || dbPort < 1 || dbPort > 65535) {
+  throw new Error(`Invalid DB_PORT environment variable: "${process.env.PGPORT || process.env.DB_PORT}"`);
+}
+
 module.exports = Object.freeze({
   rootDir: ROOT_DIR,
   nodeEnv,
@@ -41,5 +46,17 @@ module.exports = Object.freeze({
   tokenSecret: tokenSecret || "synqweb-development-only-token-secret",
   tokenTtlHours: 12,
   logLevel: process.env.LOG_LEVEL || (nodeEnv === "production" ? "info" : "debug"),
+  db: Object.freeze({
+    client: process.env.DB_CLIENT || "postgres",
+    connectionString: process.env.DATABASE_URL || "",
+    host: process.env.PGHOST || process.env.DB_HOST || "localhost",
+    port: dbPort,
+    database: process.env.PGDATABASE || process.env.DB_NAME || "synqweb",
+    user: process.env.PGUSER || process.env.DB_USER || "postgres",
+    password: process.env.PGPASSWORD ?? process.env.DB_PASSWORD ?? "",
+    max: Number.parseInt(process.env.DB_POOL_MAX || "20", 10) || 20,
+    idleTimeoutMillis: Number.parseInt(process.env.DB_IDLE_TIMEOUT_MS || "30000", 10) || 30000,
+    connectionTimeoutMillis: Number.parseInt(process.env.DB_CONNECT_TIMEOUT_MS || "5000", 10) || 5000,
+  }),
 });
 
