@@ -129,6 +129,14 @@
         const allowedModules = resolveAllowedModules();
         const allowedModulesSet = new Set(allowedModules.length ? allowedModules : ['dashboard']);
         const topbarRoleBadge = document.getElementById('topbar-role-badge');
+        const topbarProfileBtn = document.getElementById('topbar-profile-btn');
+
+        if (topbarProfileBtn) {
+            topbarProfileBtn.addEventListener('click', function () {
+                const targetModule = allowedModulesSet.has('settings') ? 'settings' : 'dashboard';
+                activateModule(targetModule, true);
+            });
+        }
 
         navButtons.forEach(function (button) {
             const mod = button.dataset.module;
