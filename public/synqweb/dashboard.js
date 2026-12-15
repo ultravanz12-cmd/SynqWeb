@@ -77,6 +77,15 @@
         }
     }
 
+    function getAuthHeaders(extra) {
+        const headers = Object.assign({ 'X-SynqWeb-Portal': 'leadtech' }, extra || {});
+        const active = getActiveSession();
+        if (active && active.token) {
+            headers.Authorization = 'Bearer ' + active.token;
+        }
+        return headers;
+    }
+
     function initDashboard() {
         const navButtons = Array.from(document.querySelectorAll('.nav-item[data-module]'));
         const moduleViews = Array.from(document.querySelectorAll('.module-view'));
@@ -276,7 +285,10 @@
             }
         });
 
-        function performLogout() {
+        async function performLogout() {
+            if (window.SynqAudit && typeof window.SynqAudit.notifyLogout === 'function') {
+                await window.SynqAudit.notifyLogout('manual');
+            }
             clearActiveSession();
             window.location.href = '../login.html';
         }
@@ -596,7 +608,7 @@
             try {
                 const res = await fetch('/api/settings/users/' + encodeURIComponent(user.id), {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify({ status: nextStatus })
                 });
                 const data = await res.json();
@@ -659,7 +671,7 @@
                     const method = editingUserId ? 'PATCH' : 'POST';
                     const res = await fetch(url, {
                         method: method,
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         body: JSON.stringify(payload)
                     });
                     const data = await res.json();
@@ -691,7 +703,8 @@
                 if (!pendingDeleteUser) return;
                 try {
                     const res = await fetch('/api/settings/users/' + encodeURIComponent(pendingDeleteUser.id), {
-                        method: 'DELETE'
+                        method: 'DELETE',
+                        headers: getAuthHeaders()
                     });
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.error || 'Failed to remove account.');
@@ -722,7 +735,7 @@
                 try {
                     const res = await fetch('/api/settings/app', {
                         method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         body: JSON.stringify({
                             appName: settingAppName ? settingAppName.value.trim() : 'SynqWeb',
                             defaultSlaHours: settingSlaHours ? Number(settingSlaHours.value) : 4,
@@ -889,7 +902,10 @@
 
         async function deletePortfolio(id) {
             try {
-                const res = await fetch('/api/workspace/portfolio/' + encodeURIComponent(id), { method: 'DELETE' });
+                const res = await fetch('/api/workspace/portfolio/' + encodeURIComponent(id), {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
+                });
                 if (res.ok) loadPortfolio();
             } catch (_err) {
                 // Ignore transient errors
@@ -1139,7 +1155,7 @@
             try {
                 const res = await fetch('/api/workspace/projects/' + encodeURIComponent(id), {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify({ status: 'completed', progressPct: 100 })
                 });
                 if (res.ok) loadProjects();
@@ -1150,7 +1166,10 @@
 
         async function deleteProject(id) {
             try {
-                const res = await fetch('/api/workspace/projects/' + encodeURIComponent(id), { method: 'DELETE' });
+                const res = await fetch('/api/workspace/projects/' + encodeURIComponent(id), {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
+                });
                 if (res.ok) loadProjects();
             } catch (_err) {
                 // Ignore transient errors
@@ -1274,7 +1293,7 @@
                 try {
                     const res = await fetch('/api/workspace/portfolio', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         body: JSON.stringify({
                             title: portfolioTitleInput ? portfolioTitleInput.value.trim() : '',
                             category: portfolioCategoryInput ? portfolioCategoryInput.value : 'Backend',
@@ -1325,7 +1344,7 @@
                     const logoUrl = await readProjectLogoFile(selectedLogoFile);
                     const res = await fetch('/api/workspace/projects', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         body: JSON.stringify({
                             name: projectNameInput ? projectNameInput.value.trim() : '',
                             clientName: projectClientInput ? projectClientInput.value.trim() : '',

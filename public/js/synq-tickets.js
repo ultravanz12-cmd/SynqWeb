@@ -60,7 +60,10 @@
         }
     }
 
-    function signOut() {
+    async function signOut() {
+        if (window.SynqAudit && typeof window.SynqAudit.notifyLogout === 'function') {
+            await window.SynqAudit.notifyLogout('manual');
+        }
         clearSession();
         window.location.href = LOGIN_PATH;
     }

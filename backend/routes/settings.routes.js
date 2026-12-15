@@ -1,6 +1,7 @@
 "use strict";
 
 const express = require("express");
+const { attachOptionalAuth } = require("../middleware/auth");
 const {
   listUsers,
   createUser,
@@ -11,6 +12,7 @@ const {
 } = require("../controllers/settingsController");
 
 const router = express.Router();
+router.use(attachOptionalAuth);
 
 router.get("/users", listUsers);
 router.post("/users", createUser);
