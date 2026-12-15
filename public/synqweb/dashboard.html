@@ -858,7 +858,7 @@
                                             <th scope="col" class="text-right">Tickets</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody id="audit-logs-tbody">
                                         <tr>
                                             <td class="cell-primary">Auth &amp; Access</td>
                                             <td>
@@ -952,7 +952,7 @@
                                             <th scope="col" class="text-right">SLA Met %</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody id="audit-logs-tbody">
                                         <tr>
                                             <td class="cell-primary">Alex Rivera</td>
                                             <td>35 tickets</td>
@@ -1035,7 +1035,7 @@
                         </div>
 
                         <div class="toolbar__group">
-                            <button type="button" class="btn btn--outline btn--sm">
+                            <button type="button" id="audit-export-btn" class="btn btn--outline btn--sm">
                                 <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="1.5" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -1059,23 +1059,23 @@
                     <div class="kpi-grid">
                         <article class="card kpi-card kpi-card--compact">
                             <p class="kpi-card__label">Total Events</p>
-                            <p class="kpi-card__value">1,428</p>
-                            <p class="kpi-card__sub text-success">+12% vs last week</p>
+                            <p id="audit-kpi-total" class="kpi-card__value">0</p>
+                            <p class="kpi-card__sub text-success">Live ticket history</p>
                         </article>
                         <article class="card kpi-card kpi-card--compact">
                             <p class="kpi-card__label">Actions by Lead</p>
-                            <p class="kpi-card__value">342</p>
+                            <p id="audit-kpi-lead" class="kpi-card__value">0</p>
                             <p class="kpi-card__sub">Assignments &amp; triage</p>
                         </article>
                         <article class="card kpi-card kpi-card--compact">
                             <p class="kpi-card__label">Dev Accounts</p>
-                            <p class="kpi-card__value">12 active</p>
-                            <p class="kpi-card__sub">1 pending invite</p>
+                            <p id="audit-kpi-devs" class="kpi-card__value">0 active</p>
+                            <p class="kpi-card__sub">On developer roster</p>
                         </article>
                         <article class="card kpi-card kpi-card--compact">
                             <p class="kpi-card__label">Critical Events</p>
-                            <p class="kpi-card__value text-danger">14</p>
-                            <p class="kpi-card__sub">Priority &amp; SLA overrides</p>
+                            <p id="audit-kpi-critical" class="kpi-card__value text-danger">0</p>
+                            <p class="kpi-card__sub">Critical priority events</p>
                         </article>
                     </div>
 
@@ -1097,7 +1097,7 @@
                                         <th scope="col">IP / Source</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="audit-logs-tbody">
                                     <tr>
                                         <td class="cell-nowrap">Jun 8, 11:24 AM</td>
                                         <td>
@@ -2043,6 +2043,7 @@
     <!-- Dev Team: status messages (fixed position, so they never shift the layout) -->
     <div id="team-toast" class="team-toast" role="status" aria-live="polite" hidden></div>
     <script src="/synqweb/sla-analytics.js" defer></script>
+    <script src="/synqweb/audit-logs.js" defer></script>
 </body>
 
 </html>
