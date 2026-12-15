@@ -12,18 +12,6 @@
       "status": "featured",
       "publishedAt": "2026-12-14T05:42:06.546Z",
       "createdAt": "2026-12-14T05:42:06.546Z"
-    },
-    {
-      "id": "prt-synq-02",
-      "projectId": "prj-synq-02",
-      "title": "Accessible Triage & SLA Dashboard UI",
-      "category": "Frontend",
-      "ownerName": "Maya Lin",
-      "ticketRef": "TCK-1018",
-      "impactSummary": "Full keyboard navigation, Ctrl+K search, and WCAG 2.1 AA compliance.",
-      "status": "verified",
-      "publishedAt": "2026-12-14T05:42:06.546Z",
-      "createdAt": "2026-12-14T05:42:06.546Z"
     }
   ],
   "teamProfiles": [

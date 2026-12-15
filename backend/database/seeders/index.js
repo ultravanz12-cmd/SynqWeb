@@ -1,6 +1,7 @@
 "use strict";
 
 const { seedUsers } = require("./users.seeder");
+const { closeDatabasePool } = require("../connection");
 
 async function runSeeders() {
   const seeders = [seedUsers];
@@ -19,11 +20,17 @@ if (require.main === module) {
   runSeeders()
     .then(() => {
       console.log("[Seeder] All seeders completed.");
-      process.exit(0);
     })
     .catch((err) => {
       console.error("[Seeder] Failed:", err);
-      process.exit(1);
+      process.exitCode = 1;
+    })
+    .finally(() => closeDatabasePool().catch((err) => {
+      console.error("[Seeder] Failed to close database pool:", err.message);
+      process.exitCode = 1;
+    }))
+    .finally(() => {
+      if (process.exitCode !== undefined) process.exit(process.exitCode);
     });
 }
 
