@@ -2859,8 +2859,6 @@ dd {
     border: 1px solid var(--border-subtle, #e2e8f0);
 }
 
-<<<<<<< HEAD
-
 /* ==========================================================================
    Tickets Module: Reference-Inspired Toolbar, Table, Avatars, Actions & Grid
    ========================================================================== */
@@ -3359,7 +3357,9 @@ dd {
     .tickets-subbar,
     .tickets-footer {
         padding: 10px 12px;
-=======
+    }
+}
+
 /* ==========================================================================
    Audit Logs & Session Tracking Enhancements
    ========================================================================== */
@@ -3470,6 +3470,5 @@ dd {
 @media (max-width: 600px) {
     .audit-filter-select {
         width: 100%;
->>>>>>> 01daf7c4ae3d6f81b7b5e4f2f14d3e1502804f12
     }
 }

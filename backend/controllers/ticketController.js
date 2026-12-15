@@ -687,10 +687,7 @@ const getTicket = asyncHandler(async (req, res) => {
   );
 
   const ctx = await loadContext();
-<<<<<<< HEAD
-  res.status(200).json({ ticket: toDetail(normalizeDbTicket(ticket[0], events), ctx, Date.now()) });
-=======
-  const detail = toDetail(ticket[0], ctx, Date.now());
+  const detail = toDetail(normalizeDbTicket(ticket[0], events), ctx, Date.now());
   await logAuditFromReq(req, {
     category: "ticket",
     action: "ticket.viewed",
@@ -702,7 +699,6 @@ const getTicket = asyncHandler(async (req, res) => {
     metadata: { ticketId: ticket[0].id, priority: ticket[0].priority, status: ticket[0].status },
   });
   res.status(200).json({ ticket: detail });
->>>>>>> 01daf7c4ae3d6f81b7b5e4f2f14d3e1502804f12
 });
 
 function validateReport(body, ctx) {
