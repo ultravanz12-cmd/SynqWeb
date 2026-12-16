@@ -304,4 +304,3 @@ module.exports = {
   readStore,
   writeStore,
 };
-

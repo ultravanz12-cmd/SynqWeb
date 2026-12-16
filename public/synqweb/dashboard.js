@@ -254,6 +254,8 @@
             });
         });
 
+
+        
         // Support browser hash navigation
         window.addEventListener('hashchange', function () {
             activateModule(window.location.hash.replace(/^#/, ''), false);
@@ -391,7 +393,6 @@
         const accountDisplayName = document.getElementById('account-display-name');
         const accountUsername = document.getElementById('account-username');
         const accountEmail = document.getElementById('account-email');
-        const accountRole = document.getElementById('account-role');
         const accountRoleLabel = document.getElementById('account-role-label');
         const accountSpecialty = document.getElementById('account-specialty');
         const accountStatus = document.getElementById('account-status');
@@ -413,20 +414,6 @@
             dev: 'badge badge--primary-soft',
             enduser: 'badge badge--neutral-soft'
         };
-        const ROLE_HINTS = {
-            leadtech: 'Creates Admin accounts and monitors SynqWeb for errors.',
-            admin: 'Runs the system projects and assigns reported tickets to developers.',
-            dev: 'Fixes the tickets an Admin assigns to them.',
-            enduser: 'Reports bugs and errors in the systems they use.'
-        };
-        const ALL_ROLES = ['leadtech', 'admin', 'dev', 'enduser'];
-        const accountSpecialtyField = document.getElementById('account-specialty-field');
-        const accountRoleHint = document.getElementById('account-role-hint');
-        const settingsSubtitle = document.getElementById('settings-subtitle');
-        const settingsHeading = document.getElementById('heading-settings');
-        const specialtyRequestsCard = document.getElementById('specialty-requests-card');
-        const systemConfigCard = document.getElementById('system-config-card');
-
         // The descriptive option text from the markup, reused when the options are rebuilt
         const ROLE_OPTION_TEXT = {};
         if (accountRole) {
@@ -507,14 +494,8 @@
             }
         }
 
-        if (accountRole) {
-            accountRole.addEventListener('change', function () {
-                const known = Object.keys(ROLE_TITLES).map(function (k) { return ROLE_TITLES[k]; });
-                if (accountRoleLabel && (!accountRoleLabel.value.trim() || known.indexOf(accountRoleLabel.value.trim()) !== -1)) {
-                    accountRoleLabel.value = ROLE_TITLES[accountRole.value] || '';
-                }
-                syncAccountRoleFields();
-            });
+        if (accountRoleLabel) {
+            accountRoleLabel.addEventListener('change', syncAccountRoleFields);
         }
 
         let cachedUsers = [];
@@ -815,6 +796,15 @@
                 if (accountFormError) {
                     accountFormError.hidden = true;
                     accountFormError.textContent = '';
+                }
+
+                const selectedLabel = accountRoleLabel ? accountRoleLabel.value : '';
+                if (!selectedLabel) {
+                    if (accountFormError) {
+                        accountFormError.textContent = 'Please select a role.';
+                        accountFormError.hidden = false;
+                    }
+                    return;
                 }
 
                 const payload = {
