@@ -44,15 +44,13 @@
     function initLeadTickets() {
         const views = {
             dashboard: byId('view-dashboard'),
-            triage: byId('view-triage-queue'),
             tickets: byId('view-tickets')
         };
-        if (!views.dashboard && !views.triage && !views.tickets) return;
+        if (!views.dashboard && !views.tickets) return;
 
         const dom = {
             search: byId('global-search-input'),
             kpi: {
-                triage: byId('lead-kpi-triage'),
                 critical: byId('lead-kpi-critical'),
                 overdue: byId('lead-kpi-overdue'),
                 overdueSub: byId('lead-kpi-overdue-sub'),
@@ -304,7 +302,6 @@
 
         function renderKpis(counts) {
             const k = dom.kpi;
-            if (k.triage) k.triage.textContent = String(counts.open || 0);
             if (k.critical) k.critical.textContent = String(counts.criticalActive || 0);
             if (k.overdue) k.overdue.textContent = String((counts.overdue || 0) + (counts.atRisk || 0));
             if (k.overdueSub) k.overdueSub.textContent = (counts.overdue || 0) + ' overdue • ' + (counts.atRisk || 0) + ' at risk';
@@ -398,56 +395,6 @@
             state.queueFilter = QUEUE_FILTERS.indexOf(tab.dataset.queueFilter) !== -1 ? tab.dataset.queueFilter : 'all';
             renderQueue();
         });
-
-        // ------------------------------------------------------------------
-        // Triage Queue: open tickets, most urgent first
-        // ------------------------------------------------------------------
-        function buildTriageRow(ticket) {
-            const tr = T.el('tr');
-            tr.appendChild(T.el('td', 'cell-mono', ticket.code));
-            tr.appendChild(ticketCell(ticket));
-            tr.appendChild(T.el('td', null, ticket.category));
-            tr.appendChild(badgeCell(T.priorityBadge(ticket.priority)));
-            const reported = T.el('td', 'cell-nowrap', T.timeAgo(ticket.createdAt));
-            reported.title = T.formatDateTime(ticket.createdAt);
-            tr.appendChild(reported);
-            tr.appendChild(badgeCell(T.slaNode(ticket)));
-            const actions = T.el('td');
-            const group = T.el('div', 'btn-group');
-            group.appendChild(assignButton(ticket, 'Assign', 'btn btn--primary btn--xs'));
-            group.appendChild(viewButton(ticket));
-            actions.appendChild(group);
-            tr.appendChild(actions);
-            return tr;
-        }
-
-        function renderTriage() {
-            if (!dom.triageBody) return;
-            const rows = state.triage.filter(matchesQuery);
-            const fragment = document.createDocumentFragment();
-            rows.forEach(function (t) { fragment.appendChild(buildTriageRow(t)); });
-            if (!rows.length) {
-                fragment.appendChild(T.emptyRow(7, state.triage.length
-                    ? 'No reports match "' + state.query + '".'
-                    : 'Nothing waiting. Every reported issue has a developer.'));
-            }
-            dom.triageBody.textContent = '';
-            dom.triageBody.appendChild(fragment);
-            if (dom.triageCount) dom.triageCount.textContent = state.triage.length + ' waiting';
-        }
-
-        async function loadTriage() {
-            try {
-                const data = await T.api('/api/tickets?status=open&sort=priority&limit=' + QUEUE_LIMIT);
-                state.triage = data.tickets || [];
-                renderTriage();
-            } catch (err) {
-                if (dom.triageBody) {
-                    dom.triageBody.textContent = '';
-                    dom.triageBody.appendChild(T.emptyRow(7, 'Could not load reports: ' + err.message));
-                }
-            }
-        }
 
         // ------------------------------------------------------------------
         // Tickets list (server-side filters, search, view toggle, bulk & paging)
@@ -1145,7 +1092,6 @@
             if (sourceInput === dom.search && dom.ticketsSearch) dom.ticketsSearch.value = val;
             state.query = val.toLowerCase();
             if (isVisible(views.dashboard)) renderQueue();
-            if (isVisible(views.triage)) renderTriage();
             if (isVisible(views.tickets)) {
                 state.list.page = 1;
                 loadTickets();
@@ -1636,7 +1582,7 @@
         // Row buttons (event delegation on each list)
         // ------------------------------------------------------------------
         function findLoaded(id) {
-            return state.queue.concat(state.triage, state.list.items).find(function (t) { return t.id === id; }) || null;
+            return state.queue.concat(state.list.items).find(function (t) { return t.id === id; }) || null;
         }
 
         async function handleRowAction(event) {
@@ -1709,7 +1655,7 @@
             }
         }
 
-        [dom.queueBody, dom.triageBody, dom.ticketsBody, dom.ticketsGrid, dom.escalations].forEach(function (container) {
+        [dom.queueBody, dom.ticketsBody, dom.ticketsGrid, dom.escalations].forEach(function (container) {
             if (container) container.addEventListener('click', handleRowAction);
         });
 
@@ -1772,12 +1718,11 @@
         function refreshVisible() {
             const loads = [];
             if (isVisible(views.dashboard)) loads.push(loadDashboard());
-            if (isVisible(views.triage)) loads.push(loadTriage());
             if (isVisible(views.tickets)) loads.push(loadTickets());
             return Promise.all(loads);
         }
 
-        [[views.dashboard, loadDashboard], [views.triage, loadTriage], [views.tickets, loadTickets]].forEach(function (pair) {
+        [[views.dashboard, loadDashboard], [views.tickets, loadTickets]].forEach(function (pair) {
             const view = pair[0];
             const load = pair[1];
             if (!view) return;

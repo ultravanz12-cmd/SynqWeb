@@ -201,10 +201,16 @@
         }
 
         // Keep the button locked after a page refresh
-        const savedUntil = Number(safeStorageGet(window.localStorage, STORAGE_KEYS.LOCKOUT_UNTIL));
-        if (savedUntil > Date.now()) {
-            startLockout(savedUntil);
-            setFormStatus('error', 'Too many failed attempts. Please wait for the timer to finish.');
+        // Skip lockout in development mode (?dev=true on URL or window.DEV_MODE=true)
+        const isDev =
+            window.DEV_MODE === true ||
+            window.location.search.includes('dev=true');
+        if (!isDev) {
+            const savedUntil = Number(safeStorageGet(window.localStorage, STORAGE_KEYS.LOCKOUT_UNTIL));
+            if (savedUntil > Date.now()) {
+                startLockout(savedUntil);
+                setFormStatus('error', 'Too many failed attempts. Please wait for the timer to finish.');
+            }
         }
 
         // Toggle password visibility cleanly using SVG icons

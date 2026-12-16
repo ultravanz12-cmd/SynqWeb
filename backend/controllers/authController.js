@@ -8,6 +8,7 @@ const { issueToken } = require("../middleware/auth");
 
 const MAX_ATTEMPTS = 3;
 const LOCKOUT_MS = 15 * 60 * 1000;
+const IS_DEV = process.env.NODE_ENV !== "production";
 const loginAttempts = new Map(); // Map<username, { attempts, lockoutUntil }>
 
 function getAuthStatus(_req, res) {
@@ -41,12 +42,13 @@ const loginUser = asyncHandler(async (req, res) => {
   const key = user ? user.username.toLowerCase() : identifier;
   const now = Date.now();
 
-  let record = loginAttempts.get(key);
+  // In development, skip attempt tracking and lockout entirely
+  let record = IS_DEV ? { attempts: 0, lockoutUntil: 0 } : loginAttempts.get(key);
   if (!record || (record.lockoutUntil && record.lockoutUntil <= now)) {
     record = { attempts: 0, lockoutUntil: 0 };
   }
 
-  if (record.lockoutUntil > now) {
+  if (!IS_DEV && record.lockoutUntil > now) {
     await logAuditFromReq(req, {
       actor: user || null,
       actorName: user ? user.displayName : identifier,
@@ -66,11 +68,13 @@ const loginUser = asyncHandler(async (req, res) => {
   }
 
   // Count the attempt BEFORE the slow password check
-  record.attempts += 1;
-  if (record.attempts >= MAX_ATTEMPTS) {
-    record.lockoutUntil = now + LOCKOUT_MS;
+  if (!IS_DEV) {
+    record.attempts += 1;
+    if (record.attempts >= MAX_ATTEMPTS) {
+      record.lockoutUntil = now + LOCKOUT_MS;
+    }
+    loginAttempts.set(key, record);
   }
-  loginAttempts.set(key, record);
 
   if (user && user.status === "disabled") {
     await logAuditFromReq(req, {

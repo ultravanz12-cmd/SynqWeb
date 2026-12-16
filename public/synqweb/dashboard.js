@@ -28,12 +28,6 @@
             searchPlaceholder: 'Search ticket ID, subject, or requester...',
             title: 'Tickets | SynqWeb'
         },
-        'triage-queue': {
-            section: 'Triage Queue',
-            page: 'Intake & Assignment',
-            searchPlaceholder: 'Search unassigned tickets or categories...',
-            title: 'Triage Queue | SynqWeb'
-        },
         'dev-team': {
             section: 'Dev Team',
             page: 'Engineers & Capacity',
