@@ -2,7 +2,7 @@
 
 const crypto = require("crypto");
 const { asyncHandler, formatTimestamp, getClientIp, getUserAgent } = require("../global");
-const { ROLE_HOME, readStore, sanitizeUser, verifyPassword } = require("../database/userStore");
+const { ROLE_HOME, readStore, writeStore, sanitizeUser, verifyPassword, hashPassword } = require("../database/userStore");
 const { createSession, endSession, logAuditFromReq } = require("../database/auditStore");
 const { issueToken } = require("../middleware/auth");
 
@@ -211,4 +211,59 @@ const logoutUser = asyncHandler(async (req, res) => {
   res.status(200).json({ status: "signed_out", sessionId: sessionId || null });
 });
 
-module.exports = { getAuthStatus, loginUser, logoutUser };
+// PATCH /api/auth/profile  (any signed-in user updates their own display name / password)
+const updateProfile = asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  const displayName = String(body.displayName || "").trim();
+  const currentPassword = String(body.currentPassword || "");
+  const newPassword = String(body.newPassword || "");
+
+  const fieldErrors = {};
+  if (!displayName) fieldErrors.displayName = "Display name is required.";
+  else if (displayName.length > 80) fieldErrors.displayName = "Keep display name to 80 characters or fewer.";
+
+  if (newPassword) {
+    if (!currentPassword) fieldErrors.currentPassword = "Enter your current password to change it.";
+    if (newPassword.length < 6) fieldErrors.newPassword = "New password must be at least 6 characters.";
+  }
+
+  if (Object.keys(fieldErrors).length) {
+    return res.status(400).json({ error: "Please fix the highlighted fields.", fieldErrors });
+  }
+
+  const store = await readStore();
+  const user = store.users.find((u) => u.id === req.user.id);
+  if (!user) {
+    return res.status(404).json({ error: "Account not found." });
+  }
+
+  if (newPassword) {
+    const valid = await verifyPassword(currentPassword, user.passwordHash);
+    if (!valid) {
+      return res.status(400).json({
+        error: "Current password is incorrect.",
+        fieldErrors: { currentPassword: "Current password is incorrect." },
+      });
+    }
+    user.passwordHash = await hashPassword(newPassword);
+  }
+
+  user.displayName = displayName;
+  user.updatedAt = formatTimestamp();
+  await writeStore(store);
+
+  await logAuditFromReq(req, {
+    actor: user,
+    category: "auth",
+    action: "auth.profile_updated",
+    severity: "info",
+    targetType: "account",
+    targetId: user.id,
+    targetLabel: `${user.username} (${user.role})`,
+    details: `${user.displayName} updated their profile${newPassword ? " and password" : ""}.`,
+  });
+
+  res.status(200).json({ user: sanitizeUser(user) });
+});
+
+module.exports = { getAuthStatus, loginUser, logoutUser, updateProfile };
