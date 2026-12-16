@@ -22,6 +22,7 @@
         'report-issue': { page: 'Report an Issue', title: 'Report an Issue | SynqWeb Support' },
         'my-reports': { page: 'My Reports', title: 'My Reports | SynqWeb Support' },
         updates: { page: 'Updates', title: 'Updates | SynqWeb Support' },
+        'help-faq': { page: 'Help / FAQ', title: 'Help / FAQ | SynqWeb Support' },
         'profile-settings': { page: 'Profile Settings', title: 'Profile Settings | SynqWeb Support' }
     };
     const REPORT_FIELDS = ['title', 'category', 'projectId', 'priority', 'description', 'steps'];
