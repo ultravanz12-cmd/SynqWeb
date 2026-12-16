@@ -82,7 +82,7 @@
     const ROLE_TITLES = { leadtech: 'Super Admin', admin: 'Admin', dev: 'Developer', enduser: 'End User' };
     // Same as ROLE_DEFAULT_MODULES on the server; used when the session has none
     const ROLE_DEFAULT_MODULES = {
-        leadtech: ['system-monitor', 'audit-logs', 'sla-analytics', 'settings'],
+        leadtech: ['system-monitor', 'audit-logs', 'sla-analytics', 'settings', 'tickets'],
         admin: ['dashboard', 'tickets', 'projects', 'dev-team', 'portfolio', 'sla-analytics', 'settings']
     };
     const ROLE_HOME = { dev: '../dev/dev-dashboard.html', enduser: '../enduser/portal.html' };
