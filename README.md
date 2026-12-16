@@ -1,6 +1,10 @@
 # SynqWeb Ticketing System
 
-Express-powered ticketing portal with three user roles (Lead Tech, Developer, End User), Tailwind CSS build pipeline, and containerized Docker deployment.
+SynqWeb is an **application maintenance and support platform** for an organization that runs many software systems. The people who use those systems report bugs and errors as tickets, with a description and screenshots. An Admin assigns each ticket to a developer and follows it until the reporter confirms the fix, with an SLA target for each priority. Admins also track new custom-development projects for the organization. A Super Admin manages the Admin accounts and keeps SynqWeb itself healthy through the System Monitor.
+
+In industry terms SynqWeb covers **application maintenance & support** (corrective maintenance through an issue tracker, like a help desk for in-house systems) plus **project tracking** for custom software development. It does not build or deploy code, so it is not a CI/CD (continuous integration / continuous delivery) tool.
+
+Built with Express and PostgreSQL, four user roles (Super Admin, Admin, Developer, End User), a Tailwind CSS build pipeline, and a containerized Docker deployment.
 
 ## Project Structure
 
@@ -26,12 +30,13 @@ Express-powered ticketing portal with three user roles (Lead Tech, Developer, En
 │   │   ├── index.js             # Central route registry
 │   │   ├── health.routes.js     # GET /health, GET /ready
 │   │   ├── auth.routes.js       # /api/auth/* & /login_routes/*
-│   │   └── tickets.routes.js    # /api/tickets/*
+│   │   ├── monitoring.routes.js # /api/monitoring/* (System Monitor)
+│   │   └── tickets.routes.js    # /api/tickets/* (including screenshots)
 │   ├── app.js                   # Express app assembly
 │   └── server.js                # HTTP server + graceful shutdown
 ├── frontend/                    # Tailwind CSS source (styles.css is generated, not committed)
 ├── public/                      # Static web root (login, css, assets)
-│   ├── synqweb/                 # Lead Tech portal
+│   ├── synqweb/                 # Staff portal (Super Admin and Admin)
 │   ├── dev/                     # Developer portal
 │   ├── enduser/                 # End User portal (report issues, track them)
 │   └── js/synq-tickets.js       # Shared ticket helpers used by all three portals
@@ -106,13 +111,37 @@ The demo sign-ins are listed under [Demo Accounts](#demo-accounts).
 
 ## User Roles
 
-| Role | Signs in to | Can do |
+| Role (`role` value) | Signs in to | Responsibilities |
 | --- | --- | --- |
-| **Lead Tech** | `/synqweb/dashboard.html` | Creates developer accounts, builds the Dev Team, assigns reported issues to developers, sets priority, closes tickets. The main account (`roleLabel` Admin) and any Lead Tech with the App Settings module also manage all accounts and approve specialty changes. |
-| **Developer** | `/dev/dev-dashboard.html` | Sees only the tickets assigned to them. Starts work, then marks the ticket resolved with a note on what was fixed. |
-| **End User** | `/enduser/portal.html` | Reports bugs and issues, follows their own reports, and confirms the fix or sends it back. |
+| **Super Admin** (`leadtech`, also called Lead Tech) | `/synqweb/dashboard.html` | Creates and manages **Admin** accounts. Monitors SynqWeb itself in **System Monitor** (server and browser errors, app and database health). Reads the Audit Logs and SLA & Analytics, changes the system configuration, and approves developer specialty changes. |
+| **Admin** (`admin`) | `/synqweb/dashboard.html` | Creates and manages **Developer** and **End User** accounts. Creates and runs the system projects. Receives the End Users' tickets and assigns each one to a developer, sets priority, and closes tickets. Manages the Dev Team. |
+| **Developer** (`dev`) | `/dev/dev-dashboard.html` | The programmers. Sees only the tickets an Admin assigned to them, opens the reporter's screenshots, starts work, and marks the ticket resolved with a note on what was fixed. |
+| **End User** (`enduser`) | `/enduser/portal.html` | Reports bugs and errors in the systems they use, with a description and up to 5 screenshots. Follows their own reports and confirms the fix or sends it back. |
 
-Each role is sent to its own portal at sign-in, and opening another role's portal redirects back. End User accounts are created by an Admin in **App Settings** (role: End User).
+Each role is sent to its own portal at sign-in, and opening another role's portal redirects to the right one. The Super Admin and the Admin share the staff portal but see different modules.
+
+### Who manages which accounts
+
+| Signed in as | Creates, edits, disables, removes | Can see |
+| --- | --- | --- |
+| Main Super Admin (`admin@gmail.com`) | Super Admin and Admin accounts | Every account |
+| Super Admin | Admin accounts | Every account (Developers and End Users read-only) |
+| Admin | Developer and End User accounts | Developer and End User accounts |
+| Developer, End User | None | None |
+
+Everyone can change their own name, username, email and password, but not their own role or status. The main Super Admin account cannot be removed. A developer who still has unfinished tickets cannot be removed until they are reassigned. The server enforces all of this (`backend/controllers/settingsController.js`); the screens only hide what a role cannot do.
+
+### Staff portal modules
+
+| Module | Super Admin | Admin |
+| --- | --- | --- |
+| System Monitor | Yes | |
+| Audit Logs | Yes | |
+| SLA & Analytics | Yes | Yes |
+| App Settings (accounts, specialty requests, system configuration) | Yes | Accounts only |
+| Dashboard, Tickets, Projects, Dev Team, Portfolio | | Yes |
+
+A Super Admin can narrow an Admin's modules in the account dialog (Allowed Modules).
 
 ### Demo Accounts
 
@@ -120,22 +149,22 @@ Sign in at `http://localhost:3000` with either the email or the username. Change
 
 | Role | Email | Username | Password | Notes |
 | --- | --- | --- | --- | --- |
-| **Lead Tech** | `admin@gmail.com` | `admin@gmail.com` | `password` | Main Admin: manages all accounts in App Settings |
-| **Lead Tech** | `leadtech@synqweb.local` | `leadtech` | `lead123` | |
-| **Lead Tech** | `admin@synqweb.local` | `admin` | `admin123` | |
+| **Super Admin** | `admin@gmail.com` | `admin@gmail.com` | `password` | Main Super Admin: also manages other Super Admins |
+| **Super Admin** | `leadtech@synqweb.local` | `leadtech` | `lead123` | Lead Tech |
+| **Admin** | `admin@synqweb.local` | `admin` | `admin123` | System Admin: projects, tickets, Developer and End User accounts |
 | **Developer** | `alex.rivera@synqweb.local` | `dev` | `dev123` | Backend Dev (Alex Rivera) |
 | **End User** | `enduser@synqweb.local` | `enduser` | `user123` | Reports issues (Jamie Santos) |
 
-Sign-in currently reads accounts from `backend/database/data/users-store.json`, not from PostgreSQL. The default accounts are written to that file only when it does not exist yet, so an account added to the defaults later must be added to an existing file by hand or created in **App Settings**.
+Accounts are stored in the PostgreSQL `users` table. Migration `010` changed the `admin` account from Lead Tech to Admin on databases that already existed. Anyone signed in before that change must sign out and in again to see the new portal.
 
 Open the sign-in page from the backend (`http://localhost:3000`), not from Live Server or by opening the file: the page sends the password to `/api/auth/login` on the same address, and any other server answers with "Invalid username or password".
 
 ## Ticket Flow
 
-1. **Report.** An End User fills in **Report an Issue** (title, kind of problem, optional project, how serious, what happened, steps). The ticket gets a code such as `TCK-1001` and the status **Open**.
-2. **Assign.** A Lead Tech sees it in **Triage** and on the dashboard queue, picks a developer (only active team members who are not out of office), and can change the priority and leave a note.
-3. **Fix.** The developer clicks **Start Work** (**In Progress**), then **Mark Resolved** with a fix note (**Resolved**).
-4. **Confirm.** The End User checks the fix: **Yes, It Is Fixed** closes the ticket; **Still Not Fixed** reopens it with a note and sends it back to the same developer (or to Triage if that developer is no longer available). A Lead Tech can also close a resolved ticket.
+1. **Report.** An End User fills in **Report an Issue** (title, kind of problem, optional project, how serious, what happened, steps) and can attach up to 5 screenshots (PNG, JPEG or WebP, 3 MB each). The ticket gets a code such as `TCK-1001` and the status **Open**.
+2. **Assign.** An Admin sees it on the dashboard queue and in **Tickets**, opens it (screenshots included), picks a developer (only active team members who are not out of office), and can change the priority and leave a note.
+3. **Fix.** The developer opens the ticket and its screenshots, clicks **Start Work** (**In Progress**), then **Mark Resolved** with a fix note (**Resolved**).
+4. **Confirm.** The End User checks the fix: **Yes, It Is Fixed** closes the ticket; **Still Not Fixed** reopens it with a note and sends it back to the same developer (or back to the Admin's queue if that developer is no longer available). An Admin can also close a resolved ticket.
 
 Every step is kept in the ticket's history. The SLA clock depends on priority: Critical 4 h, High 8 h, Medium 24 h, Low 72 h.
 
@@ -144,13 +173,15 @@ API (all calls need the `Authorization: Bearer <token>` header from sign-in):
 | Method & path | Who | Purpose |
 | --- | --- | --- |
 | `GET /api/tickets/meta` | all | Categories, priorities, SLA hours, field limits, open projects |
-| `GET /api/tickets` | all | List visible tickets: `status`, `priority`, `q`, `assigneeId` (Lead Tech), `sort=priority`, `page`, `limit` (max 100) |
-| `GET /api/tickets/:id` | all | One ticket with its history |
-| `POST /api/tickets` | End User | Report an issue |
-| `PATCH /api/tickets/:id/assign` | Lead Tech | `{ assigneeId, priority, note }` |
-| `PATCH /api/tickets/:id/status` | depends on action | `{ action, note }`: `start`, `resolve` (Developer); `confirm`, `reopen` (End User); `close` (Lead Tech) |
+| `GET /api/tickets` | all | List visible tickets: `status`, `priority`, `q`, `assigneeId` (staff), `sort=priority`, `page`, `limit` (max 100) |
+| `GET /api/tickets/:id` | all | One ticket with its history and its screenshots (`attachments`) |
+| `POST /api/tickets` | End User, Admin | Report an issue |
+| `POST /api/tickets/:id/attachments` | End User (own ticket), Admin | Upload one screenshot: the raw image as the body, `Content-Type: image/png`, `image/jpeg` or `image/webp`, optional `X-File-Name` header. Max 3 MB, 5 per ticket, not on closed tickets. The server checks the file really is that image type. |
+| `GET /api/tickets/:id/attachments/:attachmentId` | anyone who can see the ticket | The image |
+| `PATCH /api/tickets/:id/assign` | Admin | `{ assigneeId, priority, note }` |
+| `PATCH /api/tickets/:id/status` | depends on action | `{ action, note }`: `start`, `resolve` (Developer); `confirm`, `reopen` (End User); `close` (Admin) |
 
-Developers only see tickets assigned to them; End Users only see their own reports. Tables: `tickets` and `ticket_events` (migration `005`).
+Developers only see tickets assigned to them; End Users only see their own reports. Tables: `tickets` and `ticket_events` (migration `005`), `ticket_attachments` (migration `010`).
 
 ### Sign-in token
 
@@ -158,14 +189,33 @@ Sign-in returns a token signed with `SESSION_SECRET` (or the older `JWT` variabl
 
 ## Dev Team
 
-A Lead Tech manages developers in **Dev Team** (`/synqweb/dashboard.html#dev-team`):
+An Admin manages developers in **Dev Team** (`/synqweb/dashboard.html#dev-team`):
 
-1. **Add Developer > New account** creates the developer's sign-in (name, username, email, specialty, password) and adds them to the team in one step. **Existing account** adds a developer account an Admin already made in App Settings.
+1. **Add Developer > New account** creates the developer's sign-in (name, username, email, specialty, password) and adds them to the team in one step. **Existing account** adds a developer account already made in **Accounts**.
 2. The row menu edits capacity and availability (Out of Office with a note), disables or re-enables sign-in, and removes the developer from the team (their account stays). A developer who still has unfinished tickets cannot be removed until those are reassigned.
 3. Workload (active, critical, resolved, SLA on time) comes from the real tickets.
-4. A specialty is locked. **Request specialty change** sends a request with a reason; an Admin approves or rejects it under **App Settings > Specialty Change Requests**. The specialty changes only on approval.
+4. A specialty is locked. **Request specialty change** sends a request with a reason; a Super Admin approves or rejects it under **App Settings > Specialty Change Requests**. The specialty changes only on approval.
 
 API: `/api/workspace/team` (see `backend/controllers/teamController.js`). Tables: `team_profiles` and `specialty_change_requests` (migration `004`).
+
+## System Monitor
+
+The Super Admin's **System Monitor** (`/synqweb/dashboard.html#system-monitor`) shows whether SynqWeb itself is healthy:
+
+- **Errors.** Every server error (HTTP 5xx, and unhandled promise rejections) is recorded automatically. Every portal also reports script errors that people hit in their browser (each distinct error once, at most 5 per page load). The same error is counted, not repeated, while it is open. Mark it **Resolved** after fixing it; if it happens again it opens as a new entry.
+- **Health.** App server uptime, memory and Node version; database connection and response time; open errors and errors in the last 24 hours.
+- **Activity.** People signed in now, accounts per role, tickets waiting for an Admin, being fixed and overdue, and security warnings from the audit log.
+
+The overview refreshes every minute while the screen is open.
+
+| Method & path | Who | Purpose |
+| --- | --- | --- |
+| `GET /api/monitoring/overview` | Super Admin | Health and counts |
+| `GET /api/monitoring/errors` | Super Admin | `status` (`open`, `resolved` or `all`), `source` (`server` or `client`), `q`, `page`, `limit` (max 100) |
+| `PATCH /api/monitoring/errors/:id` | Super Admin | `{ resolved: true }` or `{ resolved: false }` |
+| `POST /api/monitoring/client-errors` | any signed-in account | A portal reports a browser error |
+
+Table: `system_errors` (migration `010`).
 
 ## Health & Verification
 

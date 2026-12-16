@@ -89,7 +89,7 @@ const loginUser = asyncHandler(async (req, res) => {
       portal: "login",
       touchSession: false,
     });
-    return res.status(403).json({ error: "This account has been disabled. Contact your Lead Tech admin." });
+    return res.status(403).json({ error: "This account has been disabled. Contact your administrator." });
   }
 
   const valid = user && (await verifyPassword(password, user.passwordHash));

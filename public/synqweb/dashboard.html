@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="SynqWeb Ticketing System — Dashboard, Dev Team, SLA Analytics, and Audit Logs.">
     <title>SynqWeb | Ticketing System</title>
+    <link rel="icon" href="data:,">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
@@ -16,6 +17,7 @@
     <script src="dashboard.js" defer></script>
     <script src="dev-team.js" defer></script>
     <script src="tickets.js" defer></script>
+    <script src="system-monitor.js" defer></script>
 </head>
 
 <body class="app-body">
@@ -108,6 +110,17 @@
                         </button>
                     </li>
                     <li>
+                        <button type="button" class="nav-item" data-module="system-monitor">
+                            <!-- Monitor with a pulse line -->
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                                aria-hidden="true">
+                                <rect x="3" y="4.5" width="18" height="15" rx="2" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 12h3l1.5-3 2 6 1.5-3h3" />
+                            </svg>
+                            <span>System Monitor</span>
+                        </button>
+                    </li>
+                    <li>
                         <button type="button" class="nav-item" data-module="sla-analytics">
                             <!-- Heroicon: chart-bar -->
                             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
@@ -139,7 +152,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round"
                                     d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                             </svg>
-                            <span>App Settings</span>
+                            <span id="nav-settings-label">App Settings</span>
                         </button>
                     </li>
                 </ul>
@@ -147,8 +160,8 @@
 
             <div class="sidebar__footer">
                 <div class="sidebar-user">
-                    <span class="avatar avatar--lead" aria-hidden="true">LE</span>
-                    <span id="sidebar-user-name" class="sidebar-user__name">Lead Engineer</span>
+                    <span id="sidebar-user-avatar" class="avatar avatar--lead" aria-hidden="true">SW</span>
+                    <span id="sidebar-user-name" class="sidebar-user__name">Staff</span>
                 </div>
                 <button type="button" id="logout-btn" class="sidebar-logout" title="Sign out"
                     aria-label="Sign out and return to login">
@@ -243,8 +256,8 @@
 
                     <button type="button" id="topbar-profile-btn" class="topbar-profile"
                         aria-label="Open application settings">
-                        <span class="avatar avatar--lead" aria-hidden="true">LT</span>
-                        <span id="topbar-role-badge" class="role-badge">Lead Tech</span>
+                        <span id="topbar-user-avatar" class="avatar avatar--lead" aria-hidden="true">SW</span>
+                        <span id="topbar-role-badge" class="role-badge">Staff</span>
                     </button>
                 </div>
             </header>
@@ -267,6 +280,7 @@
                                     stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round"
                                         d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z" />
+                                </svg>
                             </div>
                             <p id="lead-kpi-triage" class="kpi-card__value">0</p>
                             <p class="kpi-card__sub">Waiting for assignment</p>
@@ -1247,6 +1261,148 @@
 
 
                 <!-- =========================================================
+                     SYSTEM MONITOR (Super Admin): errors and health of SynqWeb
+                     ========================================================= -->
+                <section id="view-system-monitor" class="module-view" aria-labelledby="heading-system-monitor" hidden>
+                    <div class="page-header">
+                        <div>
+                            <h1 id="heading-system-monitor" class="page-title">System Monitor</h1>
+                            <p class="page-subtitle">Errors and health of SynqWeb itself. Server errors are recorded
+                                automatically, and every portal reports the errors people hit in their browser.</p>
+                        </div>
+                        <div class="page-actions">
+                            <p id="monitor-checked-at" class="cell-secondary" aria-live="polite"></p>
+                            <button type="button" id="monitor-refresh-btn" class="btn btn--outline btn--sm">
+                                <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                                </svg>
+                                <span>Refresh</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <p id="monitor-banner" class="settings-banner settings-banner--error" role="alert" hidden></p>
+
+                    <div class="kpi-grid">
+                        <article class="card kpi-card kpi-card--compact">
+                            <p class="kpi-card__label">Open Errors</p>
+                            <p id="monitor-kpi-open" class="kpi-card__value">&ndash;</p>
+                            <p id="monitor-kpi-open-sub" class="kpi-card__sub">Loading...</p>
+                        </article>
+                        <article class="card kpi-card kpi-card--compact">
+                            <p class="kpi-card__label">Errors in the Last 24 Hours</p>
+                            <p id="monitor-kpi-recent" class="kpi-card__value">&ndash;</p>
+                            <p id="monitor-kpi-recent-sub" class="kpi-card__sub">Loading...</p>
+                        </article>
+                        <article class="card kpi-card kpi-card--compact">
+                            <p class="kpi-card__label">App Server</p>
+                            <p id="monitor-kpi-app" class="kpi-card__value">&ndash;</p>
+                            <p id="monitor-kpi-app-sub" class="kpi-card__sub">Loading...</p>
+                        </article>
+                        <article class="card kpi-card kpi-card--compact">
+                            <p class="kpi-card__label">Database</p>
+                            <p id="monitor-kpi-db" class="kpi-card__value">&ndash;</p>
+                            <p id="monitor-kpi-db-sub" class="kpi-card__sub">Loading...</p>
+                        </article>
+                    </div>
+
+                    <article class="card panel-card" aria-labelledby="monitor-activity-title">
+                        <div class="card__header">
+                            <h2 id="monitor-activity-title" class="card__title">System Activity</h2>
+                        </div>
+                        <dl id="monitor-activity" class="monitor-stats">
+                            <div class="monitor-stats__item">
+                                <dt>Signed in now</dt>
+                                <dd id="monitor-stat-sessions">&ndash;</dd>
+                            </div>
+                            <div class="monitor-stats__item">
+                                <dt>Accounts</dt>
+                                <dd id="monitor-stat-accounts">&ndash;</dd>
+                            </div>
+                            <div class="monitor-stats__item">
+                                <dt>Tickets waiting for an Admin</dt>
+                                <dd id="monitor-stat-open-tickets">&ndash;</dd>
+                            </div>
+                            <div class="monitor-stats__item">
+                                <dt>Tickets being fixed</dt>
+                                <dd id="monitor-stat-active-tickets">&ndash;</dd>
+                            </div>
+                            <div class="monitor-stats__item">
+                                <dt>Overdue tickets</dt>
+                                <dd id="monitor-stat-overdue">&ndash;</dd>
+                            </div>
+                            <div class="monitor-stats__item">
+                                <dt>Security warnings (24h)</dt>
+                                <dd id="monitor-stat-audit">&ndash;</dd>
+                            </div>
+                        </dl>
+                    </article>
+
+                    <article class="card panel-card" aria-labelledby="monitor-errors-title">
+                        <div class="card__header card__header--between">
+                            <div>
+                                <h2 id="monitor-errors-title" class="card__title">System Errors</h2>
+                                <p class="cell-secondary">The same error is counted once while it is open. Mark it
+                                    resolved after it is fixed; if it happens again, it opens as a new entry.</p>
+                            </div>
+                        </div>
+
+                        <div class="toolbar">
+                            <div class="toolbar__group">
+                                <div class="pill-tabs" role="group" aria-label="Error status">
+                                    <button type="button" class="pill-tab is-active" data-monitor-status="open"
+                                        aria-pressed="true">Open</button>
+                                    <button type="button" class="pill-tab" data-monitor-status="resolved"
+                                        aria-pressed="false">Resolved</button>
+                                    <button type="button" class="pill-tab" data-monitor-status="all"
+                                        aria-pressed="false">All</button>
+                                </div>
+                                <label for="monitor-source-filter" class="visually-hidden">Where the error happened</label>
+                                <select id="monitor-source-filter" class="form-select form-select--compact">
+                                    <option value="">Source: All</option>
+                                    <option value="server">Server</option>
+                                    <option value="client">Browser</option>
+                                </select>
+                            </div>
+                            <div class="toolbar__group monitor-search">
+                                <label for="monitor-search" class="visually-hidden">Search errors</label>
+                                <input type="search" id="monitor-search" class="form-input form-input--compact"
+                                    placeholder="Search message or page..." autocomplete="off" maxlength="100">
+                            </div>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table class="data-table monitor-table" aria-labelledby="monitor-errors-title">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Last Seen</th>
+                                        <th scope="col">Source</th>
+                                        <th scope="col">Error</th>
+                                        <th scope="col">Who</th>
+                                        <th scope="col">Count</th>
+                                        <th scope="col">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="monitor-errors-body">
+                                    <tr class="empty-state-row">
+                                        <td colspan="6">Loading errors...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <nav id="monitor-pager" class="pager" aria-label="Error pages" hidden>
+                            <button type="button" id="monitor-prev" class="btn btn--outline btn--xs"
+                                aria-label="Previous page">Previous</button>
+                            <span id="monitor-page-label" class="cell-secondary"></span>
+                            <button type="button" id="monitor-next" class="btn btn--outline btn--xs"
+                                aria-label="Next page">Next</button>
+                        </nav>
+                    </article>
+                </section>
+
+                <!-- =========================================================
                      MODULE 6: AUDIT LOGS
                      ========================================================= -->
                 <section id="view-audit-logs" class="module-view" aria-labelledby="heading-audit-logs" hidden>
@@ -1585,11 +1741,11 @@
                     <div class="page-header">
                         <div>
                             <h1 id="heading-settings" class="page-title">Application Settings</h1>
-                            <p class="page-subtitle">Create, edit, disable, or remove user accounts and configure system
+                            <p id="settings-subtitle" class="page-subtitle">Create, edit, disable, or remove user accounts and configure system
                                 defaults.</p>
                         </div>
                         <div class="page-actions">
-                            <button type="button" id="create-account-btn" class="btn btn--primary btn--sm">+ Create
+                            <button type="button" id="create-account-btn" class="btn btn--primary btn--sm">Create
                                 Account</button>
                         </div>
                     </div>
@@ -1602,7 +1758,7 @@
                         <div class="card__header card__header--between">
                             <div>
                                 <h2 class="card__title">User Accounts &amp; Access Control</h2>
-                                <p class="cell-secondary">Accounts created here can immediately sign in at the login
+                                <p id="settings-accounts-note" class="cell-secondary">Accounts created here can immediately sign in at the login
                                     portal.</p>
                             </div>
                             <div class="toolbar-inline">
@@ -1612,7 +1768,8 @@
                                 <label for="settings-role-filter" class="visually-hidden">Filter by role</label>
                                 <select id="settings-role-filter" class="form-select form-select--compact">
                                     <option value="all">All Roles</option>
-                                    <option value="leadtech">Lead Tech / Admin</option>
+                                    <option value="leadtech">Super Admin</option>
+                                    <option value="admin">Admin</option>
                                     <option value="dev">Developer</option>
                                     <option value="enduser">End User</option>
                                 </select>
@@ -1640,12 +1797,12 @@
                         </div>
                     </article>
 
-                    <!-- Specialty Change Requests (Admin review; filed from Dev Team) -->
-                    <article class="card panel-card" aria-labelledby="specialty-requests-title">
+                    <!-- Specialty Change Requests (Super Admin review; Admins file them from Dev Team) -->
+                    <article id="specialty-requests-card" class="card panel-card" aria-labelledby="specialty-requests-title">
                         <div class="card__header card__header--between">
                             <div>
                                 <h2 id="specialty-requests-title" class="card__title">Specialty Change Requests</h2>
-                                <p class="cell-secondary">Lead Techs file these from Dev Team. Approving updates the
+                                <p class="cell-secondary">Admins file these from Dev Team. Approving updates the
                                     developer's specialty.</p>
                             </div>
                             <span id="specialty-requests-count" class="badge badge--neutral-soft">0 pending</span>
@@ -1670,8 +1827,8 @@
                         </div>
                     </article>
 
-                    <!-- System Defaults -->
-                    <article class="card panel-card">
+                    <!-- System Defaults (Super Admin only) -->
+                    <article id="system-config-card" class="card panel-card">
                         <div class="card__header">
                             <h2 class="card__title">System &amp; Security Configuration</h2>
                         </div>
@@ -1713,7 +1870,7 @@
         </div>
     </div>
 
-    <!-- Ticket details (Lead Tech) -->
+    <!-- Ticket details (Admin) -->
     <div id="ticket-detail-modal" class="modal-backdrop" hidden>
         <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="ticket-detail-title"
             aria-describedby="ticket-detail-code">
@@ -1755,6 +1912,11 @@
                     <h3 id="ticket-detail-resolution-label" class="ticket-section__title">How it was fixed</h3>
                     <p id="ticket-detail-resolution" class="ticket-section__text"></p>
                 </section>
+                <section id="ticket-detail-attachments-wrap" class="ticket-section"
+                    aria-labelledby="ticket-detail-attachments-label" hidden>
+                    <h3 id="ticket-detail-attachments-label" class="ticket-section__title">Screenshots</h3>
+                    <ul id="ticket-detail-attachments" class="attachment-list"></ul>
+                </section>
                 <section class="ticket-section" aria-labelledby="ticket-detail-history-label">
                     <h3 id="ticket-detail-history-label" class="ticket-section__title">History</h3>
                     <ol id="ticket-detail-timeline" class="timeline"></ol>
@@ -1774,7 +1936,7 @@
         </div>
     </div>
 
-    <!-- Assign a ticket to a developer (Lead Tech) -->
+    <!-- Assign a ticket to a developer (Admin) -->
     <div id="ticket-assign-modal" class="modal-backdrop" hidden>
         <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ticket-assign-title"
             aria-describedby="ticket-assign-summary">
@@ -1964,11 +2126,13 @@
                     </div>
                     <div class="form-field">
                         <label for="account-role" class="form-label">Portal Role</label>
-                        <select id="account-role" name="role" class="form-select">
-                            <option value="dev">Developer (fixes assigned issues)</option>
-                            <option value="leadtech">Lead Tech / Admin (assigns issues)</option>
+                        <select id="account-role" name="role" class="form-select" aria-describedby="account-role-hint">
+                            <option value="leadtech">Super Admin (creates Admins, monitors SynqWeb)</option>
+                            <option value="admin">Admin (runs projects, assigns tickets)</option>
+                            <option value="dev">Developer (fixes assigned tickets)</option>
                             <option value="enduser">End User (reports issues)</option>
                         </select>
+                        <p id="account-role-hint" class="field-help"></p>
                     </div>
                     <div class="form-field">
                         <label for="account-role-label" class="form-label">Role Title</label>
@@ -2003,27 +2167,24 @@
                             aria-describedby="account-form-error">
                     </div>
                 </div>
-                <fieldset id="account-allowed-modules" class="module-perm-group">
-                    <legend class="form-label">Allowed Modules (Lead Tech portal only)</legend>
+                <fieldset id="account-allowed-modules" class="module-perm-group" aria-describedby="account-modules-hint">
+                    <legend class="form-label">Allowed Modules (Admin accounts only)</legend>
+                    <p id="account-modules-hint" class="field-help">Pick the staff portal screens this Admin can open. Keep at least one.</p>
                     <div class="module-perm-grid">
                         <label class="toggle-row"><input type="checkbox" name="allowedModules" value="dashboard"
                                 checked><span>Dashboard</span></label>
-                        <label class="toggle-row"><input type="checkbox" name="allowedModules" value="portfolio"
-                                checked><span>Portfolio</span></label>
-                        <label class="toggle-row"><input type="checkbox" name="allowedModules" value="projects"
-                                checked><span>Projects</span></label>
                         <label class="toggle-row"><input type="checkbox" name="allowedModules" value="tickets"
                                 checked><span>Tickets</span></label>
-                        <label class="toggle-row"><input type="checkbox" name="allowedModules" value="triage-queue"
-                                checked><span>Triage Queue</span></label>
+                        <label class="toggle-row"><input type="checkbox" name="allowedModules" value="projects"
+                                checked><span>Projects</span></label>
                         <label class="toggle-row"><input type="checkbox" name="allowedModules" value="dev-team"
                                 checked><span>Dev Team</span></label>
+                        <label class="toggle-row"><input type="checkbox" name="allowedModules" value="portfolio"
+                                checked><span>Portfolio</span></label>
                         <label class="toggle-row"><input type="checkbox" name="allowedModules" value="sla-analytics"
                                 checked><span>SLA &amp; Analytics</span></label>
-                        <label class="toggle-row"><input type="checkbox" name="allowedModules" value="audit-logs"
-                                checked><span>Audit Logs</span></label>
-                        <label class="toggle-row"><input type="checkbox" name="allowedModules"
-                                value="settings"><span>App Settings</span></label>
+                        <label class="toggle-row"><input type="checkbox" name="allowedModules" value="settings"
+                                checked><span>Accounts (Developers &amp; End Users)</span></label>
                     </div>
                 </fieldset>
                 <p id="account-form-error" class="form-error" role="alert" hidden></p>
@@ -2033,6 +2194,45 @@
                         Account</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- System error details (Super Admin) -->
+    <div id="monitor-error-modal" class="modal-backdrop" hidden>
+        <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="monitor-error-title"
+            aria-describedby="monitor-error-message">
+            <div class="modal-card__header">
+                <h2 id="monitor-error-title" class="modal-card__title">System Error</h2>
+                <button type="button" id="monitor-error-close" class="icon-btn" aria-label="Close error details">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-card__body">
+                <p id="monitor-error-message" class="monitor-detail__message"></p>
+                <dl class="monitor-detail">
+                    <div><dt>Status</dt><dd id="monitor-error-status"></dd></div>
+                    <div><dt>Source</dt><dd id="monitor-error-source"></dd></div>
+                    <div><dt>Request</dt><dd id="monitor-error-request" class="cell-mono"></dd></div>
+                    <div><dt>Times seen</dt><dd id="monitor-error-count"></dd></div>
+                    <div><dt>First seen</dt><dd id="monitor-error-first"></dd></div>
+                    <div><dt>Last seen</dt><dd id="monitor-error-last"></dd></div>
+                    <div><dt>Last account</dt><dd id="monitor-error-user"></dd></div>
+                    <div><dt>IP address</dt><dd id="monitor-error-ip" class="cell-mono"></dd></div>
+                    <div class="monitor-detail__wide"><dt>Browser</dt><dd id="monitor-error-agent"></dd></div>
+                </dl>
+                <section class="ticket-section" aria-labelledby="monitor-error-detail-title">
+                    <h3 id="monitor-error-detail-title" class="ticket-section__title">Technical detail</h3>
+                    <pre id="monitor-error-detail" class="monitor-detail__trace" tabindex="0"></pre>
+                </section>
+                <p id="monitor-error-form-error" class="form-error" role="alert" hidden></p>
+            </div>
+            <div class="modal-card__footer">
+                <button type="button" id="monitor-error-cancel" class="btn btn--outline btn--sm">Close</button>
+                <button type="button" id="monitor-error-toggle" class="btn btn--primary btn--sm">Mark Resolved</button>
+            </div>
         </div>
     </div>
 

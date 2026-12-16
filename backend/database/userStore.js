@@ -14,6 +14,26 @@ const DEFAULT_APP_SETTINGS = Object.freeze({
   updatedAt: "2026-01-01T00:00:00.000Z",
 });
 
+/**
+ * The four account types:
+ *   leadtech  Super Admin (Lead Tech). Creates Admin accounts and monitors
+ *             SynqWeb itself: system errors, health, audit logs, system settings.
+ *             Approves developer specialty changes.
+ *   admin     Admin. Creates Developer and End User accounts, creates and runs
+ *             the system projects, assigns reported tickets to developers.
+ *   dev       Developer. Fixes the tickets an Admin assigned to them.
+ *   enduser   End User. Reports bugs and errors in the systems they use.
+ */
+const ROLES = Object.freeze(["leadtech", "admin", "dev", "enduser"]);
+
+const ROLE_LABELS = Object.freeze({
+  leadtech: "Super Admin",
+  admin: "Admin",
+  dev: "Developer",
+  enduser: "End User",
+});
+
+// Modules of the staff portal (synqweb/dashboard.html), shared by Super Admin and Admin
 const ALL_MODULES = Object.freeze([
   "dashboard",
   "portfolio",
@@ -21,21 +41,15 @@ const ALL_MODULES = Object.freeze([
   "tickets",
   "dev-team",
   "sla-analytics",
+  "system-monitor",
   "audit-logs",
   "settings",
 ]);
 
+// The first module is where the portal opens.
 const ROLE_DEFAULT_MODULES = Object.freeze({
-  admin: [...ALL_MODULES],
-  leadtech: [
-    "dashboard",
-    "portfolio",
-    "projects",
-    "tickets",
-    "dev-team",
-    "sla-analytics",
-    "audit-logs",
-  ],
+  leadtech: ["system-monitor", "audit-logs", "sla-analytics", "settings"],
+  admin: ["dashboard", "tickets", "projects", "dev-team", "portfolio", "sla-analytics", "settings"],
   dev: [
     "dashboard",
     "my-queue",
@@ -47,51 +61,64 @@ const ROLE_DEFAULT_MODULES = Object.freeze({
   enduser: ["report-issue", "my-reports"],
 });
 
-/**
- * The three account types:
- *   leadtech  creates developer accounts and assigns reported issues
- *             (the main admin is a leadtech with isMain and owns App Settings)
- *   dev       works on the issues a Lead Tech assigned to them
- *   enduser   reports bugs and issues and follows them until they are fixed
- */
-const ROLES = Object.freeze(["leadtech", "dev", "enduser"]);
-
-const ROLE_LABELS = Object.freeze({
-  leadtech: "Lead Tech",
-  dev: "Developer",
-  enduser: "End User",
-});
-
-// Modules each portal can show; anything else saved on an account is ignored.
-const ROLE_MODULE_SETS = Object.freeze({
-  leadtech: new Set(ALL_MODULES),
-  dev: new Set(ROLE_DEFAULT_MODULES.dev),
-  enduser: new Set(ROLE_DEFAULT_MODULES.enduser),
-});
+// Modules each role can ever have; anything else saved on an account is ignored.
+const ROLE_MODULE_SETS = Object.freeze(
+  Object.fromEntries(ROLES.map((role) => [role, new Set(ROLE_DEFAULT_MODULES[role])]))
+);
 
 // Where each role lands after signing in (relative to the public folder).
 const ROLE_HOME = Object.freeze({
   leadtech: "synqweb/dashboard.html",
+  admin: "synqweb/dashboard.html",
   dev: "dev/dev-dashboard.html",
   enduser: "enduser/portal.html",
 });
 
-function isAdminUser(user) {
-  return Boolean(
-    user &&
-      user.role === "leadtech" &&
-      (user.isMain || String(user.roleLabel || "").toLowerCase() === "admin")
-  );
+// Account types each role creates and manages. The main Super Admin also
+// manages the other Super Admin accounts.
+const MANAGED_ROLES = Object.freeze({
+  leadtech: Object.freeze(["admin"]),
+  admin: Object.freeze(["dev", "enduser"]),
+});
+
+// Account types each role can see in the account list. The Super Admin sees
+// every account (read-only outside the ones they manage).
+const VISIBLE_ROLES = Object.freeze({
+  leadtech: ROLES,
+  admin: MANAGED_ROLES.admin,
+});
+
+function isSuperAdmin(user) {
+  return Boolean(user && user.role === "leadtech");
+}
+
+function managedRolesFor(user) {
+  if (!user) return [];
+  if (user.role === "leadtech" && user.isMain) return ["leadtech", ...MANAGED_ROLES.leadtech];
+  return [...(MANAGED_ROLES[user.role] || [])];
+}
+
+function visibleRolesFor(user) {
+  return user ? [...(VISIBLE_ROLES[user.role] || [])] : [];
+}
+
+/** Can `actor` edit, disable or remove `target`? Nobody manages their own account here. */
+function canManageAccount(actor, target) {
+  if (!actor || !target || actor.id === target.id || target.isMain) return false;
+  return managedRolesFor(actor).includes(target.role);
 }
 
 function getDefaultModulesForUser(user) {
-  if (user && user.isMain) return [...ROLE_DEFAULT_MODULES.admin];
-  if (user && user.role === "dev") return [...ROLE_DEFAULT_MODULES.dev];
-  if (user && user.role === "enduser") return [...ROLE_DEFAULT_MODULES.enduser];
-  if (user && String(user.roleLabel || "").toLowerCase() === "admin") {
-    return [...ROLE_DEFAULT_MODULES.admin];
-  }
-  return [...ROLE_DEFAULT_MODULES.leadtech];
+  return [...(ROLE_DEFAULT_MODULES[user && user.role] || [])];
+}
+
+/** Saved modules the account's role allows, in the role's order; the role's defaults when none. */
+function effectiveModules(user) {
+  const allowed = ROLE_MODULE_SETS[user && user.role];
+  if (!allowed) return [];
+  const saved = new Set(Array.isArray(user.allowedModules) ? user.allowedModules : []);
+  const kept = ROLE_DEFAULT_MODULES[user.role].filter((m) => saved.has(m) && allowed.has(m));
+  return kept.length ? kept : getDefaultModulesForUser(user);
 }
 
 const PUBLIC_USER_FIELDS = [
@@ -137,9 +164,7 @@ function verifyPassword(password, storedHash) {
 
 function sanitizeUser(user) {
   const safe = pick(user, PUBLIC_USER_FIELDS);
-  if (!Array.isArray(safe.allowedModules) || safe.allowedModules.length === 0) {
-    safe.allowedModules = getDefaultModulesForUser(user);
-  }
+  safe.allowedModules = effectiveModules(user);
   return safe;
 }
 
@@ -262,8 +287,13 @@ module.exports = {
   ROLE_HOME,
   ROLE_LABELS,
   ROLE_MODULE_SETS,
+  ROLE_DEFAULT_MODULES,
   getDefaultModulesForUser,
-  isAdminUser,
+  effectiveModules,
+  isSuperAdmin,
+  managedRolesFor,
+  visibleRolesFor,
+  canManageAccount,
   hashPassword,
   verifyPassword,
   sanitizeUser,

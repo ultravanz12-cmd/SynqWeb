@@ -35,9 +35,12 @@
         categories: ['all'],
     };
 
+    // The login token lives in the signed-in session (same key as every portal)
     function getToken() {
         try {
-            return sessionStorage.getItem('synqweb_token') || localStorage.getItem('synqweb_token') || '';
+            const raw = sessionStorage.getItem('ticketing_active_session');
+            const session = raw ? JSON.parse(raw) : null;
+            return session && session.token ? String(session.token) : '';
         } catch {
             return '';
         }

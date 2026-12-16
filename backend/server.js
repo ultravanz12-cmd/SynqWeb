@@ -3,6 +3,7 @@ const config = require("./config/env");
 const app = require("./app");
 const { closeDatabasePool } = require("./database/connection");
 const { runMigrations } = require("./database/migrate");
+const { recordError } = require("./database/monitoringStore");
 
 const server = http.createServer(app);
 
@@ -62,3 +63,12 @@ function shutdown(signal) {
 
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
+
+// A promise rejected with no handler is a bug: log it and show it in the
+// Super Admin's System Monitor, then keep serving.
+process.on("unhandledRejection", (reason) => {
+  const err = reason instanceof Error ? reason : new Error(String(reason));
+  console.error("[SynqWeb] Unhandled promise rejection:", err);
+  recordError({ source: "server", message: `Unhandled rejection: ${err.message}`, detail: err.stack || "" })
+    .catch((recordErr) => console.error("[Monitor] Could not record the rejection:", recordErr.message));
+});

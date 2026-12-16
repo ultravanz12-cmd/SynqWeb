@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Audit Logs & Login Sessions Module (Lead Tech Portal).
+ * Audit Logs & Login Sessions Module (Super Admin, staff portal).
  *
  * Backed by PostgreSQL via:
  *   GET /api/audit/logs      (paginated events + KPI summary + facets)
@@ -17,6 +17,18 @@
 
     const T = window.SynqTickets;
     const SESSION_KEY = 'ticketing_active_session';
+
+    // Only the Super Admin reads the audit trail (the API answers 403 to others)
+    function signedInRole() {
+        try {
+            const raw = window.sessionStorage.getItem(SESSION_KEY);
+            const parsed = raw ? JSON.parse(raw) : null;
+            return parsed && parsed.role ? parsed.role : '';
+        } catch (_err) {
+            return '';
+        }
+    }
+    if (signedInRole() !== 'leadtech') return;
 
     const els = {
         tabEvents: document.getElementById('audit-tab-events'),
@@ -114,7 +126,8 @@
     };
 
     const PORTAL_LABELS = {
-        leadtech: 'Lead Console',
+        leadtech: 'Super Admin Console',
+        admin: 'Admin Console',
         dev: 'Dev Portal',
         enduser: 'End User Portal',
         login: 'Login Page',
@@ -204,7 +217,7 @@
     }
 
     function avatarClass(role) {
-        if (role === 'leadtech') return 'avatar avatar--xs avatar--lead';
+        if (role === 'leadtech' || role === 'admin') return 'avatar avatar--xs avatar--lead';
         if (role === 'dev') return 'avatar avatar--xs avatar--blue';
         return 'avatar avatar--xs avatar--neutral';
     }
@@ -519,8 +532,8 @@
             // 2. Role
             const tdRole = document.createElement('td');
             const roleBadge = document.createElement('span');
-            roleBadge.className = s.role === 'leadtech' ? 'badge badge--primary-soft' : s.role === 'dev' ? 'badge badge--tertiary-soft' : 'badge badge--neutral-soft';
-            roleBadge.textContent = String(s.role || '').toUpperCase();
+            roleBadge.className = s.role === 'leadtech' || s.role === 'admin' ? 'badge badge--primary-soft' : s.role === 'dev' ? 'badge badge--tertiary-soft' : 'badge badge--neutral-soft';
+            roleBadge.textContent = ({ leadtech: 'SUPER ADMIN', admin: 'ADMIN', dev: 'DEVELOPER', enduser: 'END USER' })[s.role] || String(s.role || '').toUpperCase();
             tdRole.appendChild(roleBadge);
             tr.appendChild(tdRole);
 
