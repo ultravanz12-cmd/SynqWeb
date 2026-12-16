@@ -9,6 +9,8 @@ COPY package.json ./
 RUN npm install --no-audit --no-fund
 
 COPY frontend ./frontend
+# Tailwind scans public/ for class names (see frontend/css/input.css)
+COPY public ./public
 RUN npm run build:css
 
 # ---- Stage 2: Production runtime ----
