@@ -6,6 +6,7 @@ const config = require("./config/env");
 const securityHeaders = require("./middleware/security");
 const requestLogger = require("./middleware/requestLogger");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
+const { autoAudit } = require("./middleware/audit");
 const routes = require("./routes");
 
 const app = express();
@@ -22,6 +23,10 @@ app.use("/api", (_req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
   next();
 });
+
+// Automatic audit logging for every API request (runs before routes so
+// res.on("finish") captures after req.user has been populated by auth).
+app.use(autoAudit);
 
 // Application & API routes
 app.use(routes);

@@ -10,7 +10,7 @@ const {
   createPortfolioItem,
   deletePortfolioItem,
 } = require("../controllers/workspaceController");
-const { requireAuth, attachOptionalAuth, requireAdmin } = require("../middleware/auth");
+const { requireAuth, requireAdmin } = require("../middleware/auth");
 const {
   getTeam,
   createDeveloper,
@@ -25,14 +25,17 @@ const {
 
 const router = express.Router();
 
-router.get("/projects", attachOptionalAuth, listProjects);
-router.post("/projects", attachOptionalAuth, createProject);
-router.patch("/projects/:id", attachOptionalAuth, updateProject);
-router.delete("/projects/:id", attachOptionalAuth, deleteProject);
+// Reading projects / portfolio: any signed-in account can view.
+router.get("/projects", requireAuth("leadtech", "dev", "enduser"), listProjects);
+router.get("/portfolio", requireAuth("leadtech", "dev", "enduser"), listPortfolio);
 
-router.get("/portfolio", attachOptionalAuth, listPortfolio);
-router.post("/portfolio", attachOptionalAuth, createPortfolioItem);
-router.delete("/portfolio/:id", attachOptionalAuth, deletePortfolioItem);
+// Writing projects / portfolio: Lead Tech creates and manages; Admin approval
+// is not required for project/portfolio CRUD (handled by Lead Tech role).
+router.post("/projects", requireAuth("leadtech"), createProject);
+router.patch("/projects/:id", requireAuth("leadtech"), updateProject);
+router.delete("/projects/:id", requireAuth("leadtech"), deleteProject);
+router.post("/portfolio", requireAuth("leadtech"), createPortfolioItem);
+router.delete("/portfolio/:id", requireAuth("leadtech"), deletePortfolioItem);
 
 // Dev Team: Lead Tech only. Reviewing specialty requests needs App Settings access.
 const leadOnly = requireAuth("leadtech");
