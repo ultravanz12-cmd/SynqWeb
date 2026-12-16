@@ -237,6 +237,65 @@
                         </div>
                     </div>
 
+                    <!-- 4 My Reports KPI Cards -->
+                    <div class="kpi-grid">
+                        <button type="button" class="card kpi-card kpi-card--interactive is-active"
+                            data-report-kpi="all" aria-pressed="true">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">Total</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-all" class="kpi-card__value">0</span>
+                            <span id="reports-kpi-all-sub" class="kpi-card__sub">0 closed</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-report-kpi="resolved" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--success-solid">Check the Fix</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-resolved" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Waiting for confirmation</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-report-kpi="open" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--warning-solid">Waiting</span>
+                                <svg class="icon kpi-icon kpi-icon--warning" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-open" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Waiting for assignment</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-report-kpi="active" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">Being Fixed</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-active" class="kpi-card__value">0</span>
+                            <span id="reports-kpi-active-sub" class="kpi-card__sub">0 assigned • 0 working</span>
+                        </button>
+                    </div>
+
                     <article class="card panel-card">
                         <div id="reports-tabs" class="segmented-tabs" role="tablist" aria-label="Report status">
                             <button type="button" id="reports-tab-all" class="seg-tab is-active" role="tab" aria-selected="true" aria-controls="reports-panel" data-report-status="all">All <span data-report-count="all">(0)</span></button>

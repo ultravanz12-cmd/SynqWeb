@@ -271,6 +271,15 @@
     function initReports() {
         const body = byId('reports-body');
         const tabs = Array.from(document.querySelectorAll('#reports-tabs [data-report-status]'));
+        const kpiCards = Array.from(document.querySelectorAll('#view-my-reports .kpi-card--interactive[data-report-kpi]'));
+        const kpi = {
+            all: byId('reports-kpi-all'),
+            allSub: byId('reports-kpi-all-sub'),
+            resolved: byId('reports-kpi-resolved'),
+            open: byId('reports-kpi-open'),
+            active: byId('reports-kpi-active'),
+            activeSub: byId('reports-kpi-active-sub')
+        };
         const panel = byId('reports-panel');
         const search = byId('reports-search');
         const attention = byId('reports-attention');
@@ -363,6 +372,13 @@
         }
 
         function renderCounts(counts) {
+            if (kpi.all) kpi.all.textContent = String(counts.all || 0);
+            if (kpi.allSub) kpi.allSub.textContent = (counts.closed || 0) + ' closed';
+            if (kpi.resolved) kpi.resolved.textContent = String(counts.resolved || 0);
+            if (kpi.open) kpi.open.textContent = String(counts.open || 0);
+            if (kpi.active) kpi.active.textContent = String(counts.active || 0);
+            if (kpi.activeSub) kpi.activeSub.textContent = (counts.assigned || 0) + ' assigned • ' + (counts.in_progress || 0) + ' working';
+
             tabs.forEach(function (tab) {
                 const badge = tab.querySelector('[data-report-count]');
                 if (badge) badge.textContent = '(' + (counts[tab.dataset.reportStatus] || 0) + ')';
@@ -389,21 +405,31 @@
             }
         }
 
+        function syncKpiCards(status) {
+            kpiCards.forEach(function (card) {
+                const on = card.dataset.reportKpi === status;
+                card.classList.toggle('is-active', on);
+                card.setAttribute('aria-pressed', String(on));
+            });
+        }
+
+        function selectStatus(target, moveFocus) {
+            tabs.forEach(function (t) {
+                const on = t === target;
+                t.classList.toggle('is-active', on);
+                t.setAttribute('aria-selected', String(on));
+                t.tabIndex = on ? 0 : -1;
+            });
+            if (panel) panel.setAttribute('aria-labelledby', target.id);
+            if (moveFocus) target.focus();
+            state.filter = STATUS_FILTERS.indexOf(target.dataset.reportStatus) !== -1 ? target.dataset.reportStatus : 'all';
+            syncKpiCards(state.filter);
+            render();
+        }
+
         // Tabs with arrow keys (roving tabindex)
         tabs.forEach(function (tab, index) {
-            function select(target, moveFocus) {
-                tabs.forEach(function (t) {
-                    const on = t === target;
-                    t.classList.toggle('is-active', on);
-                    t.setAttribute('aria-selected', String(on));
-                    t.tabIndex = on ? 0 : -1;
-                });
-                if (panel) panel.setAttribute('aria-labelledby', target.id);
-                if (moveFocus) target.focus();
-                state.filter = STATUS_FILTERS.indexOf(target.dataset.reportStatus) !== -1 ? target.dataset.reportStatus : 'all';
-                render();
-            }
-            tab.addEventListener('click', function () { select(tab, false); });
+            tab.addEventListener('click', function () { selectStatus(tab, false); });
             tab.addEventListener('keydown', function (event) {
                 let next = null;
                 if (event.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
@@ -412,8 +438,16 @@
                 else if (event.key === 'End') next = tabs[tabs.length - 1];
                 if (next) {
                     event.preventDefault();
-                    select(next, true);
+                    selectStatus(next, true);
                 }
+            });
+        });
+
+        kpiCards.forEach(function (card) {
+            card.addEventListener('click', function () {
+                const status = card.dataset.reportKpi || 'all';
+                const targetTab = tabs.find(function (t) { return t.dataset.reportStatus === status; });
+                if (targetTab) selectStatus(targetTab, false);
             });
         });
 
