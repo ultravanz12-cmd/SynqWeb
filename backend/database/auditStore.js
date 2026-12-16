@@ -205,6 +205,11 @@ async function recordAuditBatch(entries) {
     for (let j = 1; j <= columnsPerRow; j += 1) {
       group.push(`$${base + j}`);
     }
+    // A sign-in token can outlive its session row (e.g. one issued before
+    // user_sessions existed) or its account. Store NULL for a missing link
+    // instead of losing the whole batch to a foreign key error.
+    group[0] = `(SELECT id FROM user_sessions WHERE id = ${group[0]})`;
+    group[1] = `(SELECT id FROM users WHERE id = ${group[1]})`;
     placeholders.push(`(${group.join(", ")})`);
     values.push(
       e.sessionId,
