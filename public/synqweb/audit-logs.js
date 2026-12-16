@@ -132,6 +132,8 @@
         eventsById: new Map(),
         activeEvent: null,
         actorsLoaded: false,
+        eventsReqSeq: 0,
+        sessionsReqSeq: 0,
     };
 
     function getToken() {
@@ -352,7 +354,7 @@
         navEl.appendChild(frag);
     }
 
-    const EVENT_COLUMNS = 6;
+    const EVENT_COLUMNS = 5;
     const SESSION_COLUMNS = 9;
 
     // One full-width row for an empty table or a load error (announced to screen readers).
@@ -395,6 +397,8 @@
         for (const ev of events) {
             state.eventsById.set(ev.id, ev);
             const tr = document.createElement('tr');
+            tr.className = 'audit-row--clickable';
+            tr.title = 'Click to view full event details';
 
             // 1. Timestamp
             const tdTime = document.createElement('td');
@@ -433,13 +437,21 @@
             tdAction.appendChild(badge);
             tr.appendChild(tdAction);
 
-            // 4. Target
+            // 4. Target (includes native keyboard-focusable button trigger)
             const tdTarget = document.createElement('td');
             const targetText = ev.targetLabel || ev.targetId || '—';
-            const ref = document.createElement('span');
-            ref.className = ev.targetType === 'ticket' ? 'link-ref' : 'cell-mono';
-            ref.textContent = targetText.length > 36 ? targetText.slice(0, 35) + '\u2026' : targetText;
-            tdTarget.appendChild(ref);
+            const triggerBtn = document.createElement('button');
+            triggerBtn.type = 'button';
+            triggerBtn.className = 'audit-row-trigger ' + (ev.targetType === 'ticket' ? 'link-ref' : 'cell-mono');
+            triggerBtn.textContent = targetText.length > 36 ? targetText.slice(0, 35) + '\u2026' : targetText;
+            triggerBtn.setAttribute('aria-label', 'Inspect ' + formatAction(ev.action) + ' on ' + targetText);
+            triggerBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const fromKeyboard = e.detail === 0;
+                if (!fromKeyboard) triggerBtn.blur();
+                openEventModal(ev, triggerBtn, fromKeyboard);
+            });
+            tdTarget.appendChild(triggerBtn);
             tr.appendChild(tdTarget);
 
             // 5. Details
@@ -448,17 +460,12 @@
             tdDetails.textContent = ev.details || ev.path || '—';
             tr.appendChild(tdDetails);
 
-            // 6. Inspect action
-            const tdInspect = document.createElement('td');
-            tdInspect.className = 'text-right cell-nowrap';
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'btn btn--outline btn--xs';
-            btn.textContent = 'Details';
-            btn.setAttribute('aria-label', 'Inspect audit event ' + ev.id);
-            btn.addEventListener('click', (e) => openEventModal(ev, e.currentTarget));
-            tdInspect.appendChild(btn);
-            tr.appendChild(tdInspect);
+            // Clicking anywhere on the row opens the Event Details popup
+            tr.addEventListener('click', () => {
+                const selection = window.getSelection ? String(window.getSelection()) : '';
+                if (selection.trim()) return;
+                openEventModal(ev, triggerBtn, false);
+            });
 
             frag.appendChild(tr);
         }
@@ -483,6 +490,8 @@
         const frag = document.createDocumentFragment();
         for (const s of sessions) {
             const tr = document.createElement('tr');
+            tr.className = 'audit-row--clickable';
+            tr.title = 'Click to view all events from this session';
 
             // 1. Account
             const tdAcct = document.createElement('td');
@@ -566,9 +575,18 @@
             btn.type = 'button';
             btn.className = 'btn btn--outline btn--xs';
             btn.textContent = 'View Events';
-            btn.addEventListener('click', () => filterBySession(s.id, (s.displayName || s.username) + ' (' + s.ipAddress + ')'));
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                filterBySession(s.id, (s.displayName || s.username) + ' (' + s.ipAddress + ')');
+            });
             tdTrail.appendChild(btn);
             tr.appendChild(tdTrail);
+
+            tr.addEventListener('click', () => {
+                const selection = window.getSelection ? String(window.getSelection()) : '';
+                if (selection.trim()) return;
+                filterBySession(s.id, (s.displayName || s.username) + ' (' + s.ipAddress + ')');
+            });
 
             frag.appendChild(tr);
         }
@@ -576,7 +594,7 @@
         els.sessionsTbody.appendChild(frag);
     }
 
-    function openEventModal(ev, opener) {
+    function openEventModal(ev, opener, fromKeyboard) {
         if (!els.detailModal) return;
         state.activeEvent = ev;
 
@@ -625,7 +643,20 @@
         }
 
         if (T && typeof T.openDialog === 'function') {
-            T.openDialog(els.detailModal, els.detailClose, opener);
+            T.openDialog(
+                els.detailModal,
+                els.detailClose,
+                fromKeyboard ? opener : null,
+                fromKeyboard
+                    ? null
+                    : () => {
+                          window.requestAnimationFrame(() => {
+                              if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                                  document.activeElement.blur();
+                              }
+                          });
+                      }
+            );
         } else {
             els.detailModal.hidden = false;
         }
@@ -685,6 +716,7 @@
     async function loadAuditLogs() {
         const token = getToken();
         if (!token) return;
+        const reqId = ++state.eventsReqSeq;
 
         // Flush pending UI events first so the latest actions appear immediately
         if (window.SynqAudit && typeof window.SynqAudit.flush === 'function') {
@@ -700,6 +732,7 @@
                     'X-SynqWeb-Portal': 'leadtech',
                 },
             });
+            if (reqId !== state.eventsReqSeq) return;
             if (!res.ok) {
                 const message = await readErrorMessage(res, 'Audit logs could not be loaded.');
                 state.eventsById.clear();
@@ -707,6 +740,7 @@
                 return;
             }
             const data = await res.json();
+            if (reqId !== state.eventsReqSeq) return;
 
             renderKpis(data.summary);
             if (data.facets && Array.isArray(data.facets.actors)) {
@@ -735,6 +769,7 @@
     async function loadSessions() {
         const token = getToken();
         if (!token) return;
+        const reqId = ++state.sessionsReqSeq;
 
         const params = new URLSearchParams();
         params.set('page', String(state.sessionsPage));
@@ -754,12 +789,14 @@
                     'X-SynqWeb-Portal': 'leadtech',
                 },
             });
+            if (reqId !== state.sessionsReqSeq) return;
             if (!res.ok) {
                 const message = await readErrorMessage(res, 'Login sessions could not be loaded.');
                 renderMessageRow(els.sessionsTbody, SESSION_COLUMNS, 'Could not load login sessions: ' + message, true);
                 return;
             }
             const data = await res.json();
+            if (reqId !== state.sessionsReqSeq) return;
             renderSessionRows(Array.isArray(data.sessions) ? data.sessions : []);
             renderPagination(els.sessionsPageNav, els.sessionsPageInfo, data.pagination, 'sessions', (nextPage) => {
                 state.sessionsPage = nextPage;
@@ -835,12 +872,24 @@
 
     if (els.searchInput) {
         let timer = null;
+        const triggerEventSearch = () => {
+            window.clearTimeout(timer);
+            state.eventsPage = 1;
+            loadAuditLogs();
+        };
         els.searchInput.addEventListener('input', () => {
             window.clearTimeout(timer);
             timer = window.setTimeout(() => {
                 state.eventsPage = 1;
                 loadAuditLogs();
             }, 220);
+        });
+        els.searchInput.addEventListener('search', triggerEventSearch);
+        els.searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                triggerEventSearch();
+            }
         });
     }
 
@@ -882,12 +931,24 @@
     }
     if (els.sessionsSearch) {
         let sTimer = null;
+        const triggerSessionSearch = () => {
+            window.clearTimeout(sTimer);
+            state.sessionsPage = 1;
+            loadSessions();
+        };
         els.sessionsSearch.addEventListener('input', () => {
             window.clearTimeout(sTimer);
             sTimer = window.setTimeout(() => {
                 state.sessionsPage = 1;
                 loadSessions();
             }, 220);
+        });
+        els.sessionsSearch.addEventListener('search', triggerSessionSearch);
+        els.sessionsSearch.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                triggerSessionSearch();
+            }
         });
     }
 

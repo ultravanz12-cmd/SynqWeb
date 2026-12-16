@@ -1347,7 +1347,7 @@
                                     <option value="critical">Critical</option>
                                 </select>
 
-                                <div class="inline-search">
+                                <div class="inline-search audit-inline-search">
                                     <label for="audit-search-input" class="visually-hidden">Search audit logs</label>
                                     <svg class="icon icon--xs inline-search__icon" viewBox="0 0 24 24" fill="none"
                                         stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -1355,7 +1355,7 @@
                                             d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                                     </svg>
                                     <input type="search" id="audit-search-input" class="inline-search__input"
-                                        placeholder="Search actor, IP, action, target, or session...">
+                                        placeholder="Search actor, action, target, IP, or session...">
                                 </div>
                             </div>
 
@@ -1381,8 +1381,11 @@
 
                         <!-- Audit Logs Table Card -->
                         <article class="card panel-card">
-                            <div class="card__header">
-                                <h2 class="card__title card__title--caps">LIVE AUDIT ACTIVITY STREAM</h2>
+                            <div class="card__header card__header--between">
+                                <div>
+                                    <h2 class="card__title card__title--caps">LIVE AUDIT ACTIVITY STREAM</h2>
+                                    <p class="cell-secondary">Click any event row to inspect full details, IP address, and metadata</p>
+                                </div>
                                 <span id="audit-last-updated" class="cell-secondary">Synced</span>
                             </div>
 
@@ -1395,12 +1398,11 @@
                                             <th scope="col">Action</th>
                                             <th scope="col">Target</th>
                                             <th scope="col">Details</th>
-                                            <th scope="col" class="text-right">Inspect</th>
                                         </tr>
                                     </thead>
                                     <tbody id="audit-logs-tbody">
                                         <tr class="empty-state-row">
-                                            <td colspan="6">Loading audit events...</td>
+                                            <td colspan="5">Loading audit events...</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -1425,7 +1427,7 @@
                                     <option value="expired">Expired</option>
                                 </select>
 
-                                <div class="inline-search">
+                                <div class="inline-search audit-inline-search">
                                     <label for="audit-sessions-search" class="visually-hidden">Search sessions</label>
                                     <svg class="icon icon--xs inline-search__icon" viewBox="0 0 24 24" fill="none"
                                         stroke="currentColor" stroke-width="1.5" aria-hidden="true">

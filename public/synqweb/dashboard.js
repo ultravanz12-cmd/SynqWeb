@@ -92,6 +92,7 @@
         const breadcrumbSection = document.getElementById('breadcrumb-section');
         const breadcrumbPage = document.getElementById('breadcrumb-page');
         const searchInput = document.getElementById('global-search-input');
+        const globalSearchWrap = searchInput ? searchInput.closest('.global-search') : null;
         const sidebar = document.getElementById('app-sidebar');
         const backdrop = document.getElementById('sidebar-backdrop');
         const mobileMenuBtn = document.getElementById('mobile-menu-btn');
@@ -207,6 +208,9 @@
             if (searchInput) {
                 searchInput.placeholder = meta.searchPlaceholder;
             }
+            if (globalSearchWrap) {
+                globalSearchWrap.hidden = safeModuleId === 'audit-logs';
+            }
             document.title = meta.title;
 
             if (updateHash && window.location.hash !== '#' + safeModuleId) {
@@ -253,7 +257,19 @@
         document.addEventListener('keydown', function (event) {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault();
-                if (searchInput) {
+                const auditView = document.getElementById('view-audit-logs');
+                if (auditView && !auditView.hidden) {
+                    const sessionsPanel = document.getElementById('audit-panel-sessions');
+                    const targetInput = sessionsPanel && !sessionsPanel.hidden
+                        ? document.getElementById('audit-sessions-search')
+                        : document.getElementById('audit-search-input');
+                    if (targetInput) {
+                        targetInput.focus();
+                        targetInput.select();
+                        return;
+                    }
+                }
+                if (searchInput && (!globalSearchWrap || !globalSearchWrap.hidden)) {
                     searchInput.focus();
                     searchInput.select();
                 }
