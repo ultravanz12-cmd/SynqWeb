@@ -1067,7 +1067,7 @@
             const fragment = document.createDocumentFragment();
             if (!tickets.length) {
                 fragment.appendChild(el('li', 'ticket-mini-empty',
-                    'Nothing assigned right now. Assign tickets from the Triage Queue.'));
+                    'Nothing assigned right now.'));
             }
             tickets.forEach(function (ticket) {
                 const li = el('li', 'ticket-mini-item');
