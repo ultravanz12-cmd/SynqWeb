@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Ticket screenshots (table ticket_attachments, migration 010).
+ * Ticket screenshots (table ticket_attachments, migration 011).
  *
  * The image bytes are stored in PostgreSQL (BYTEA) so every app instance
  * behind a load balancer serves the same files. Lists never select the bytes.

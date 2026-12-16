@@ -155,7 +155,7 @@ Sign in at `http://localhost:3000` with either the email or the username. Change
 | **Developer** | `alex.rivera@synqweb.local` | `dev` | `dev123` | Backend Dev (Alex Rivera) |
 | **End User** | `enduser@synqweb.local` | `enduser` | `user123` | Reports issues (Jamie Santos) |
 
-Accounts are stored in the PostgreSQL `users` table. Migration `010` changed the `admin` account from Lead Tech to Admin on databases that already existed. Anyone signed in before that change must sign out and in again to see the new portal.
+Accounts are stored in the PostgreSQL `users` table. Migration `011` changed the `admin` account from Lead Tech to Admin on databases that already existed. Anyone signed in before that change must sign out and in again to see the new portal.
 
 Open the sign-in page from the backend (`http://localhost:3000`), not from Live Server or by opening the file: the page sends the password to `/api/auth/login` on the same address, and any other server answers with "Invalid username or password".
 
@@ -181,7 +181,7 @@ API (all calls need the `Authorization: Bearer <token>` header from sign-in):
 | `PATCH /api/tickets/:id/assign` | Admin | `{ assigneeId, priority, note }` |
 | `PATCH /api/tickets/:id/status` | depends on action | `{ action, note }`: `start`, `resolve` (Developer); `confirm`, `reopen` (End User); `close` (Admin) |
 
-Developers only see tickets assigned to them; End Users only see their own reports. Tables: `tickets` and `ticket_events` (migration `005`), `ticket_attachments` (migration `010`).
+Developers only see tickets assigned to them; End Users only see their own reports. Tables: `tickets` and `ticket_events` (migration `005`), `ticket_attachments` (migration `011`).
 
 ### Sign-in token
 
@@ -215,7 +215,7 @@ The overview refreshes every minute while the screen is open.
 | `PATCH /api/monitoring/errors/:id` | Super Admin | `{ resolved: true }` or `{ resolved: false }` |
 | `POST /api/monitoring/client-errors` | any signed-in account | A portal reports a browser error |
 
-Table: `system_errors` (migration `010`).
+Table: `system_errors` (migration `011`).
 
 ## Health & Verification
 

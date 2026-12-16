@@ -223,7 +223,7 @@ CREATE INDEX IF NOT EXISTS idx_specialty_requests_status_created ON specialty_ch
 -- ==============================================================================
 
 -- Allow the End User role (safe to run again: the old check is dropped first).
--- 'admin' is listed too: migration 010 adds that role, and synqweb.sql runs every
+-- 'admin' is listed too: migration 011 adds that role, and synqweb.sql runs every
 -- migration again (as does the server on a database loaded from that file).
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('leadtech', 'admin', 'dev', 'enduser'));
@@ -446,7 +446,19 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_ip_created        ON audit_logs (ip_ad
 CREATE INDEX IF NOT EXISTS idx_audit_logs_target            ON audit_logs (target_type, target_id);
 
 -- ------------------------------------------------------------------------------
--- Migration: builder_db/010_add_admin_role_system_errors_and_attachments.sql
+-- Migration: builder_db/010_add_user_avatar.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- SynqWeb Ticketing System — User profile avatar support
+-- Placed in backend/database/migrations/builder_db/ per system SOP.
+-- ==============================================================================
+
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS avatar_url TEXT NOT NULL DEFAULT '';
+
+-- ------------------------------------------------------------------------------
+-- Migration: builder_db/011_add_admin_role_system_errors_and_attachments.sql
 -- ------------------------------------------------------------------------------
 
 -- ==============================================================================

@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * System Monitor data (migration 010): system errors and the counts the Super
+ * System Monitor data (migration 011): system errors and the counts the Super
  * Admin's overview shows. Each function is one query (or a fixed set run in
  * parallel), never a query per row.
  */

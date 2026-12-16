@@ -14,7 +14,7 @@
 -- ==============================================================================
 
 -- Allow the End User role (safe to run again: the old check is dropped first).
--- 'admin' is listed too: migration 010 adds that role, and synqweb.sql runs every
+-- 'admin' is listed too: migration 011 adds that role, and synqweb.sql runs every
 -- migration again (as does the server on a database loaded from that file).
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('leadtech', 'admin', 'dev', 'enduser'));
