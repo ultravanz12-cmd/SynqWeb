@@ -439,29 +439,6 @@
               <span class="avatar avatar--lead" aria-hidden="true">LT</span>
               <span id="topbar-role-badge" class="role-badge">Lead Tech</span>
             </div>
-
-            <button
-              type="button"
-              id="topbar-logout-btn"
-              class="btn btn--outline btn--sm topbar-logout-btn"
-              aria-label="Log out"
-            >
-              <svg
-                class="icon icon--xs"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"
-                />
-              </svg>
-              <span>Log out</span>
-            </button>
           </div>
         </header>
 
@@ -2954,9 +2931,11 @@
               <select
                 id="account-role-label"
                 name="roleLabel"
+                placeholder="Select Role"
                 class="form-select"
                 required
               >
+                <option value="" disabled selected hidden>Select a role</option>
                 <option value="Super Admin">Super Admin</option>
                 <option value="Admin">Admin</option>
                 <option value="Dev">Dev</option>
@@ -4105,5 +4084,16 @@
     ></div>
     <script src="/synqweb/sla-analytics.js" defer></script>
     <script src="/synqweb/audit-logs.js" defer></script>
+
+    <script>
+      (() => {
+        const modal = document.getElementById("account-modal");
+        const select = document.getElementById("account-role-label");
+        new MutationObserver(() => {
+          if (!modal.hidden && select.selectedIndex === -1)
+            select.selectedIndex = 0;
+        }).observe(modal, { attributes: true, attributeFilter: ["hidden"] });
+      })();
+    </script>
   </body>
 </html>

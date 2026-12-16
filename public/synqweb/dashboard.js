@@ -228,6 +228,8 @@
             });
         });
 
+
+        
         // Support browser hash navigation
         window.addEventListener('hashchange', function () {
             const hashModule = window.location.hash.replace(/^#/, '');
@@ -359,7 +361,6 @@
         const accountDisplayName = document.getElementById('account-display-name');
         const accountUsername = document.getElementById('account-username');
         const accountEmail = document.getElementById('account-email');
-        const accountRole = document.getElementById('account-role');
         const accountRoleLabel = document.getElementById('account-role-label');
         const accountSpecialty = document.getElementById('account-specialty');
         const accountStatus = document.getElementById('account-status');
@@ -380,24 +381,36 @@
             dev: 'badge badge--primary-soft',
             enduser: 'badge badge--tertiary-soft'
         };
-        const ROLE_TITLES = { leadtech: 'Lead Tech', dev: 'Developer', enduser: 'End User' };
         const accountSpecialtyField = document.getElementById('account-specialty-field');
+
+        // Role Title is the role picker. Super Admin and Admin both use the leadtech portal.
+        const LABEL_TO_ROLE = { 'Super Admin': 'leadtech', 'Admin': 'leadtech', 'Dev': 'dev', 'End User': 'enduser' };
+
+        if (accountRoleLabel && !accountRoleLabel.querySelector('option[value=""]')) {
+            const placeholder = new Option('Select a role', '');
+            placeholder.disabled = true;
+            placeholder.hidden = true;
+            accountRoleLabel.prepend(placeholder);
+        }
+
+        function roleLabelForUser(user) {
+            if (!user) return '';
+            if (user.isMain) return 'Super Admin';
+            if (Object.prototype.hasOwnProperty.call(LABEL_TO_ROLE, user.roleLabel)
+                && LABEL_TO_ROLE[user.roleLabel] === user.role) return user.roleLabel;
+            return { leadtech: 'Admin', dev: 'Dev', enduser: 'End User' }[user.role] || '';
+        }
 
         // Module checkboxes only apply to the Lead Tech portal; End Users have no specialty
         function syncAccountRoleFields() {
-            const role = accountRole ? accountRole.value : 'dev';
-            if (accountAllowedContainer) accountAllowedContainer.hidden = role !== 'leadtech';
+            const label = accountRoleLabel ? accountRoleLabel.value : '';
+            const role = LABEL_TO_ROLE[label];
+            if (accountAllowedContainer) accountAllowedContainer.hidden = label !== 'Admin';
             if (accountSpecialtyField) accountSpecialtyField.hidden = role === 'enduser';
         }
 
-        if (accountRole) {
-            accountRole.addEventListener('change', function () {
-                const known = Object.keys(ROLE_TITLES).map(function (k) { return ROLE_TITLES[k]; });
-                if (accountRoleLabel && (!accountRoleLabel.value.trim() || known.indexOf(accountRoleLabel.value.trim()) !== -1)) {
-                    accountRoleLabel.value = ROLE_TITLES[accountRole.value] || '';
-                }
-                syncAccountRoleFields();
-            });
+        if (accountRoleLabel) {
+            accountRoleLabel.addEventListener('change', syncAccountRoleFields);
         }
 
         let cachedUsers = [];
@@ -520,7 +533,7 @@
             if (role && role !== 'all') params.set('role', role);
 
             try {
-                const res = await fetch('/api/settings/users?' + params.toString());
+                const res = await fetch('/api/settings/users?' + params.toString(), { headers: getAuthHeaders() });
                 const data = await res.json();
                 if (!res.ok) {
                     throw new Error(data.error || 'Failed to load user accounts.');
@@ -535,7 +548,7 @@
         async function loadAppSettings() {
             if (!appSettingsForm) return;
             try {
-                const res = await fetch('/api/settings/app');
+                const res = await fetch('/api/settings/app', { headers: getAuthHeaders() });
                 const data = await res.json();
                 if (!res.ok || !data.settings) return;
                 const s = data.settings;
@@ -569,8 +582,7 @@
             if (accountDisplayName) accountDisplayName.value = user ? (user.displayName || '') : '';
             if (accountUsername) accountUsername.value = user ? (user.username || '') : '';
             if (accountEmail) accountEmail.value = user ? (user.email || '') : '';
-            if (accountRole) accountRole.value = user ? (user.role || 'dev') : 'dev';
-            if (accountRoleLabel) accountRoleLabel.value = user ? (user.roleLabel || '') : 'Developer';
+            if (accountRoleLabel) accountRoleLabel.value = roleLabelForUser(user);
             if (accountSpecialty) accountSpecialty.value = user ? (user.specialty || 'Fullstack') : 'Fullstack';
             if (accountStatus) {
                 accountStatus.value = user ? (user.status || 'active') : 'active';
@@ -578,7 +590,7 @@
             }
             if (accountPassword) accountPassword.value = '';
             if (accountAllowedContainer) {
-                const defaultForRole = user && Array.isArray(user.allowedModules)
+                const defaultForRole = user && user.role === 'leadtech' && Array.isArray(user.allowedModules)
                     ? user.allowedModules
                     : ALL_LEAD_MODULES.filter(function (m) { return m !== 'settings'; });
                 const permSet = new Set(defaultForRole);
@@ -651,13 +663,21 @@
                     accountFormError.textContent = '';
                 }
 
+                const selectedLabel = accountRoleLabel ? accountRoleLabel.value : '';
+                if (!selectedLabel) {
+                    if (accountFormError) {
+                        accountFormError.textContent = 'Please select a role.';
+                        accountFormError.hidden = false;
+                    }
+                    return;
+                }
+
                 const payload = {
                     displayName: accountDisplayName ? accountDisplayName.value.trim() : '',
                     username: accountUsername ? accountUsername.value.trim() : '',
                     email: accountEmail ? accountEmail.value.trim() : '',
-                    role: accountRole ? accountRole.value : 'dev',
-                    roleLabel: accountRoleLabel ? accountRoleLabel.value.trim() : 'Developer',
-                    specialty: accountSpecialty ? accountSpecialty.value : 'Fullstack',
+                    role: LABEL_TO_ROLE[selectedLabel],
+                    roleLabel: selectedLabel,
                     status: accountStatus ? accountStatus.value : 'active'
                 };
                 if (accountAllowedContainer && payload.role === 'leadtech') {

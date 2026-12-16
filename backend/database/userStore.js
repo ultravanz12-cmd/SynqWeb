@@ -80,7 +80,7 @@ function isAdminUser(user) {
   return Boolean(
     user &&
       user.role === "leadtech" &&
-      (user.isMain || String(user.roleLabel || "").toLowerCase() === "admin")
+      (user.isMain || String(user.roleLabel || "").toLowerCase() === "super admin")
   );
 }
 
@@ -88,7 +88,7 @@ function getDefaultModulesForUser(user) {
   if (user && user.isMain) return [...ROLE_DEFAULT_MODULES.admin];
   if (user && user.role === "dev") return [...ROLE_DEFAULT_MODULES.dev];
   if (user && user.role === "enduser") return [...ROLE_DEFAULT_MODULES.enduser];
-  if (user && String(user.roleLabel || "").toLowerCase() === "admin") {
+  if (user && String(user.roleLabel || "").toLowerCase() === "super admin") {
     return [...ROLE_DEFAULT_MODULES.admin];
   }
   return [...ROLE_DEFAULT_MODULES.leadtech];
@@ -270,4 +270,3 @@ module.exports = {
   readStore,
   writeStore,
 };
-
