@@ -2858,9 +2858,12 @@ dd {
     }
 }
 
-/* End User report form */
+/* End User report & profile forms */
+#view-report-issue .page-header,
+#view-profile-settings .page-header,
 .report-card {
     max-width: 860px;
+    margin-inline: auto;
 }
 
 .report-form {
