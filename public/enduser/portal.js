@@ -16,6 +16,7 @@
 
     const ROLE_HOME = {
         leadtech: '../synqweb/dashboard.html',
+        admin: '../synqweb/dashboard.html',
         dev: '../dev/dev-dashboard.html'
     };
     const MODULES = {
@@ -120,6 +121,140 @@
     }
 
     // ---------------------------------------------------------------------
+    // Screenshot picker: keeps the chosen images in a list the reporter can
+    // add to (several picks) and remove from before sending
+    // ---------------------------------------------------------------------
+    function initScreenshotPicker() {
+        const input = byId('report-screenshots');
+        const list = byId('report-screenshot-list');
+        const error = byId('report-screenshots-error');
+        let chosen = [];
+        let previews = [];
+
+        function sameFile(a, b) {
+            return a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+        }
+
+        // Mirror the list into the native input so it shows the right count
+        function syncInput() {
+            if (!input) return;
+            try {
+                const transfer = new DataTransfer();
+                chosen.forEach(function (file) { transfer.items.add(file); });
+                input.files = transfer.files;
+            } catch (_unsupported) {
+                input.value = '';
+            }
+        }
+
+        function releasePreviews() {
+            previews.forEach(function (url) { URL.revokeObjectURL(url); });
+            previews = [];
+        }
+
+        function buildItem(file, index) {
+            const li = T.el('li', 'file-pick');
+            const url = URL.createObjectURL(file);
+            previews.push(url);
+            const img = T.el('img', 'file-pick__thumb');
+            img.src = url;
+            img.alt = '';
+            img.decoding = 'async';
+            li.appendChild(img);
+
+            const meta = T.el('p', 'file-pick__meta');
+            meta.appendChild(T.el('span', 'file-pick__name', file.name));
+            meta.appendChild(T.el('span', 'file-pick__size', T.formatBytes(file.size)));
+            li.appendChild(meta);
+
+            const remove = T.el('button', 'btn btn--outline btn--xs', 'Remove');
+            remove.type = 'button';
+            remove.dataset.index = String(index);
+            remove.setAttribute('aria-label', 'Remove ' + file.name);
+            li.appendChild(remove);
+            return li;
+        }
+
+        function render() {
+            if (!list) return;
+            releasePreviews();
+            list.textContent = '';
+            list.hidden = chosen.length === 0;
+            const fragment = document.createDocumentFragment();
+            chosen.forEach(function (file, index) { fragment.appendChild(buildItem(file, index)); });
+            list.appendChild(fragment);
+        }
+
+        function validate() {
+            const text = T.checkScreenshots(chosen);
+            T.setFieldError(input, error, text);
+            return text;
+        }
+
+        // Only valid images join the list; the first problem is shown under the field
+        if (input) {
+            input.addEventListener('change', function () {
+                let problem = '';
+                Array.from(input.files || []).forEach(function (file) {
+                    if (chosen.some(function (c) { return sameFile(c, file); })) return;
+                    const text = T.checkScreenshots(chosen.concat([file]));
+                    if (text) {
+                        if (!problem) problem = text;
+                        return;
+                    }
+                    chosen.push(file);
+                });
+                syncInput();
+                render();
+                T.setFieldError(input, error, problem);
+            });
+        }
+
+        if (list) {
+            list.addEventListener('click', function (event) {
+                const button = event.target.closest('button[data-index]');
+                if (!button) return;
+                const index = Number(button.dataset.index);
+                chosen.splice(index, 1);
+                syncInput();
+                render();
+                validate();
+                // Keep keyboard focus in the list, or return it to the picker
+                const buttons = list.querySelectorAll('button[data-index]');
+                const next = buttons[Math.min(index, buttons.length - 1)];
+                if (next) next.focus();
+                else if (input) input.focus();
+            });
+        }
+
+        return {
+            input: input,
+            files: function () { return chosen.slice(); },
+            validate: validate,
+            clear: function () {
+                chosen = [];
+                syncInput();
+                render();
+                T.setFieldError(input, error, '');
+            }
+        };
+    }
+
+    // Uploads the screenshots in order (at most 5) so the server's per-ticket
+    // limit check sees each one; returns the messages of any that failed
+    async function uploadScreenshots(ticketId, files) {
+        const failed = [];
+        for (const file of files) {
+            try {
+                await T.uploadScreenshot(ticketId, file);
+            } catch (err) {
+                failed.push(err.message);
+            }
+        }
+        return failed;
+    }
+
+    // ---------------------------------------------------------------------
     // Report form
     // ---------------------------------------------------------------------
     function initReportForm(shell, onReported) {
@@ -129,6 +264,8 @@
         const successCode = byId('report-success-code');
         const submit = byId('report-submit');
         const formError = byId('report-form-error');
+        const successWarning = byId('report-success-warning');
+        const screenshots = initScreenshotPicker();
         const inputs = {
             title: byId('report-title'),
             category: byId('report-category'),
@@ -216,6 +353,7 @@
 
         function showForm() {
             if (success) success.hidden = true;
+            T.setFormError(successWarning, '');
             form.hidden = false;
             form.reset();
             REPORT_FIELDS.forEach(function (f) { showError(f, ''); });
@@ -227,6 +365,7 @@
             window.setTimeout(function () {
                 REPORT_FIELDS.forEach(function (f) { showError(f, ''); });
                 T.setFormError(formError, '');
+                screenshots.clear();
             }, 0);
         });
 
@@ -234,7 +373,8 @@
             event.preventDefault();
             if (busy) return;
             T.setFormError(formError, '');
-            const invalid = validate();
+            let invalid = validate();
+            if (screenshots.validate() && !invalid) invalid = screenshots.input;
             if (invalid) {
                 invalid.focus();
                 return;
@@ -242,6 +382,8 @@
             busy = true;
             submit.disabled = true;
             submit.textContent = 'Sending...';
+            const files = screenshots.files();
+            let created = null;
             try {
                 const data = await T.api('/api/tickets', {
                     method: 'POST',
@@ -254,7 +396,19 @@
                         steps: inputs.steps.value.trim()
                     }
                 });
-                if (successCode) successCode.textContent = data.ticket.code;
+                created = data.ticket;
+                let failed = [];
+                if (files.length) {
+                    submit.textContent = files.length === 1 ? 'Uploading screenshot...' : 'Uploading screenshots...';
+                    failed = await uploadScreenshots(created.id, files);
+                }
+                if (successCode) successCode.textContent = created.code;
+                T.setFormError(successWarning, failed.length
+                    ? 'The report was sent, but ' + failed.length + ' of ' + files.length +
+                      ' screenshots did not upload: ' + failed.join(' ') +
+                      ' Describe what they showed in a note on the ticket instead.'
+                    : '');
+                screenshots.clear();
                 form.hidden = true;
                 if (success) {
                     success.hidden = false;
@@ -262,6 +416,11 @@
                 }
                 onReported();
             } catch (err) {
+                if (created) {
+                    // The ticket exists; never let a later error invite a duplicate report
+                    T.setFormError(formError, 'Your report ' + created.code + ' was sent, but something went wrong after it: ' + err.message);
+                    return;
+                }
                 const fe = err.fieldErrors || {};
                 let first = null;
                 Object.keys(fe).forEach(function (field) {
@@ -327,6 +486,8 @@
             steps: byId('ticket-detail-steps'),
             resolutionWrap: byId('ticket-detail-resolution-wrap'),
             resolution: byId('ticket-detail-resolution'),
+            attachmentsWrap: byId('ticket-detail-attachments-wrap'),
+            attachments: byId('ticket-detail-attachments'),
             timeline: byId('ticket-detail-timeline'),
             error: byId('ticket-detail-error'),
             done: byId('ticket-detail-done'),
@@ -348,7 +509,7 @@
         const state = { tickets: [], filter: 'all', updateFilter: 'all', query: '', current: null, busy: false };
 
         const CALLOUTS = {
-            open: 'Waiting for a Lead Tech to assign a developer.',
+            open: 'Waiting for an Admin to assign a developer.',
             assigned: 'A developer has it in their queue.',
             in_progress: 'A developer is working on it now.',
             resolved: 'The developer says it is fixed. Please check, then confirm or send it back.',
@@ -927,7 +1088,7 @@
             return;
         }
         if (session.role !== 'enduser') {
-            window.location.replace(ROLE_HOME[session.role] || ROLE_HOME.leadtech);
+            window.location.replace(ROLE_HOME[session.role] || '/login');
             return;
         }
 

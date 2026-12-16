@@ -1,6 +1,6 @@
 /**
- * Dev Team module for the Lead Tech dashboard (#dev-team), the Dashboard's
- * "Dev Team Capacity" card, and the Admin review card for specialty change
+ * Dev Team module for the Admin (#dev-team), the Dashboard's "Dev Team
+ * Capacity" card, and the Super Admin review card for specialty change
  * requests in App Settings (#settings).
  *
  * Data comes from GET /api/workspace/team: developers on the team (account
@@ -8,9 +8,9 @@
  * developer accounts that can still be added. Tabs and the top-bar search
  * filter that cached data in the browser, so typing never triggers a request.
  *
- * A Lead Tech creates developer accounts here ("Add Developer"). A developer's
- * specialty is locked afterwards: a Lead Tech files a change request and an
- * Admin approves or rejects it in App Settings.
+ * An Admin creates developer accounts here ("Add Developer"). A developer's
+ * specialty is locked afterwards: the Admin files a change request and a
+ * Super Admin approves or rejects it in App Settings.
  *
  * Requests go through window.SynqTickets.api, which sends the login token.
  */
@@ -108,7 +108,7 @@
     })();
 
     // =====================================================================
-    // Dev Team (Lead Tech)
+    // Dev Team (Admin)
     // =====================================================================
     function initDevTeam() {
         const view = byId('view-dev-team');
@@ -1418,7 +1418,7 @@
     }
 
     // =====================================================================
-    // Specialty change review (Admin, App Settings)
+    // Specialty change review (Super Admin, App Settings)
     // =====================================================================
     function initSpecialtyReview() {
         const view = byId('view-settings');
@@ -1460,7 +1460,7 @@
             const reason = el('td', 'cell-reason', r.reason);
 
             const when = el('td');
-            when.appendChild(el('div', 'cell-primary', r.requestedBy || 'Lead Tech'));
+            when.appendChild(el('div', 'cell-primary', r.requestedBy || 'Admin'));
             when.appendChild(el('div', 'cell-secondary', timeAgo(r.createdAt)));
 
             const actions = el('td');
@@ -1551,9 +1551,12 @@
         if (!view.hidden) loadRequests();
     }
 
+    // Each part runs only for the role whose API it calls
     function init() {
-        initDevTeam();
-        initSpecialtyReview();
+        const session = window.SynqTickets ? window.SynqTickets.getSession() : null;
+        const role = session ? session.role : '';
+        if (role === 'admin') initDevTeam();
+        if (role === 'leadtech') initSpecialtyReview();
     }
 
     if (document.readyState === 'loading') {

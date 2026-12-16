@@ -76,9 +76,9 @@
         const topbarUserName = document.getElementById('topbar-user-name');
         const contentPane = document.querySelector('.content');
 
-        // Each account type has its own portal; send Lead Techs and End Users there
+        // Each account type has its own portal; send Super Admins, Admins and End Users there
         const session = getActiveSession();
-        if (session && session.role === 'leadtech') {
+        if (session && (session.role === 'leadtech' || session.role === 'admin')) {
             window.location.replace('../synqweb/dashboard.html');
             return;
         }

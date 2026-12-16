@@ -10,6 +10,7 @@
     // Where each account type lands after signing in
     const ROLE_HOME = {
         leadtech: 'synqweb/dashboard.html',
+        admin: 'synqweb/dashboard.html',
         dev: 'dev/dev-dashboard.html',
         enduser: 'enduser/portal.html'
     };
