@@ -343,6 +343,22 @@
 
                     <article class="card panel-card report-card">
                         <form id="profile-form" class="report-form" novalidate>
+                            <div class="profile-avatar-row">
+                                <span id="profile-avatar-preview" class="avatar avatar--xl avatar--teal" aria-hidden="true">EU</span>
+                                <div class="profile-avatar-meta">
+                                    <p class="form-label">Profile Picture</p>
+                                    <p class="field-help">PNG, JPG, or WebP. Resized automatically when you upload.</p>
+                                    <div class="profile-avatar-actions">
+                                        <input id="profile-avatar-input" name="avatar" type="file"
+                                            accept="image/png,image/jpeg,image/webp" class="visually-hidden"
+                                            aria-describedby="profile-avatar-error">
+                                        <label for="profile-avatar-input" class="btn btn--outline btn--sm">Change Photo</label>
+                                        <button type="button" id="profile-avatar-remove" class="btn btn--outline btn--sm" hidden>Remove</button>
+                                    </div>
+                                    <p id="profile-avatar-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+                            </div>
+
                             <div class="form-grid-2">
                                 <div class="form-field">
                                     <label for="profile-username" class="form-label">Username</label>
