@@ -21,6 +21,7 @@
     const MODULES = {
         'report-issue': { page: 'Report an Issue', title: 'Report an Issue | SynqWeb Support' },
         'my-reports': { page: 'My Reports', title: 'My Reports | SynqWeb Support' },
+        updates: { page: 'Updates', title: 'Updates | SynqWeb Support' },
         'profile-settings': { page: 'Profile Settings', title: 'Profile Settings | SynqWeb Support' }
     };
     const REPORT_FIELDS = ['title', 'category', 'projectId', 'priority', 'description', 'steps'];
@@ -289,6 +290,10 @@
     // ---------------------------------------------------------------------
     function initReports() {
         const body = byId('reports-body');
+        const updatesBody = byId('updates-body');
+        const updatesRefresh = byId('updates-refresh');
+        const updateTabs = Array.from(document.querySelectorAll('#updates-tabs [data-update-filter]'));
+        const updatesPanel = byId('updates-panel');
         const tabs = Array.from(document.querySelectorAll('#reports-tabs [data-report-status]'));
         const kpiCards = Array.from(document.querySelectorAll('#view-my-reports .kpi-card--interactive[data-report-kpi]'));
         const kpi = {
@@ -330,7 +335,7 @@
             cancel: byId('ticket-note-cancel'),
             close: byId('ticket-note-close')
         };
-        const state = { tickets: [], filter: 'all', query: '', current: null, busy: false };
+        const state = { tickets: [], filter: 'all', updateFilter: 'all', query: '', current: null, busy: false };
 
         const CALLOUTS = {
             open: 'Waiting for a Lead Tech to assign a developer.',
@@ -376,6 +381,63 @@
             return tr;
         }
 
+        function updateSummaryText(t) {
+            const dev = t.assignee ? t.assignee.displayName : 'a developer';
+            switch (t.status) {
+                case 'open': return 'Waiting for a Lead Tech to assign a developer.';
+                case 'assigned': return 'Assigned to ' + dev + ' and queued for work.';
+                case 'in_progress': return dev + ' is actively working on this issue.';
+                case 'resolved': return t.resolutionNote ? 'Fix ready: ' + t.resolutionNote : 'Marked resolved — please check and confirm.';
+                case 'closed': return 'Confirmed fixed and closed.';
+                default: return 'Ticket updated.';
+            }
+        }
+
+        function buildUpdateRow(t) {
+            const tr = T.el('tr');
+            tr.appendChild(T.el('td', 'cell-mono', t.code));
+            const info = T.el('td');
+            info.appendChild(T.el('div', 'cell-primary', t.title));
+            info.appendChild(T.el('div', 'cell-secondary', updateSummaryText(t)));
+            tr.appendChild(info);
+            const status = T.el('td');
+            status.appendChild(T.statusBadge(t.status));
+            tr.appendChild(status);
+            tr.appendChild(T.el('td', t.assignee ? null : 'text-muted', t.assignee ? t.assignee.displayName : 'Unassigned'));
+            const when = T.el('td', 'cell-nowrap', T.timeAgo(t.updatedAt));
+            when.title = T.formatDateTime(t.updatedAt);
+            tr.appendChild(when);
+            const actions = T.el('td');
+            actions.appendChild(t.status === 'resolved'
+                ? T.button('Check Fix', 'btn btn--primary btn--xs', { 'data-action': 'view', 'data-ticket-id': t.id, 'aria-label': 'Check the fix for ' + t.code })
+                : T.button('View', 'btn btn--outline btn--xs', { 'data-action': 'view', 'data-ticket-id': t.id, 'aria-label': 'View ' + t.code }));
+            tr.appendChild(actions);
+            return tr;
+        }
+
+        function renderUpdates() {
+            if (!updatesBody) return;
+            const rows = state.tickets
+                .filter(function (t) {
+                    if (state.updateFilter === 'all') return true;
+                    if (state.updateFilter === 'active') return t.status === 'assigned' || t.status === 'in_progress';
+                    return t.status === state.updateFilter;
+                })
+                .slice()
+                .sort(function (a, b) {
+                    return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+                });
+            const fragment = document.createDocumentFragment();
+            rows.forEach(function (t) { fragment.appendChild(buildUpdateRow(t)); });
+            if (!rows.length) {
+                fragment.appendChild(T.emptyRow(6, state.tickets.length
+                    ? 'No updates in this category.'
+                    : 'No updates yet. Report an issue to start tracking progress.'));
+            }
+            updatesBody.textContent = '';
+            updatesBody.appendChild(fragment);
+        }
+
         function render() {
             if (!body) return;
             const rows = state.tickets.filter(function (t) { return matchesFilter(t) && matchesQuery(t); });
@@ -416,10 +478,15 @@
                 state.tickets = data.tickets || [];
                 renderCounts(data.counts || {});
                 render();
+                renderUpdates();
             } catch (err) {
                 if (body) {
                     body.textContent = '';
                     body.appendChild(T.emptyRow(6, 'Could not load your reports: ' + err.message));
+                }
+                if (updatesBody) {
+                    updatesBody.textContent = '';
+                    updatesBody.appendChild(T.emptyRow(6, 'Could not load updates: ' + err.message));
                 }
             }
         }
@@ -505,10 +572,44 @@
 
         T.bindDialog(d.modal, [d.close, d.done]);
 
-        if (body) {
-            body.addEventListener('click', function (event) {
+        [body, updatesBody].forEach(function (tbody) {
+            if (!tbody) return;
+            tbody.addEventListener('click', function (event) {
                 const btn = event.target.closest('button[data-action="view"]');
                 if (btn && btn.dataset.ticketId) openDetail(btn.dataset.ticketId, btn);
+            });
+        });
+
+        updateTabs.forEach(function (tab, index) {
+            function selectUpdateTab(target, moveFocus) {
+                updateTabs.forEach(function (t) {
+                    const on = t === target;
+                    t.classList.toggle('is-active', on);
+                    t.setAttribute('aria-selected', String(on));
+                    t.tabIndex = on ? 0 : -1;
+                });
+                if (updatesPanel) updatesPanel.setAttribute('aria-labelledby', target.id);
+                if (moveFocus) target.focus();
+                state.updateFilter = target.dataset.updateFilter || 'all';
+                renderUpdates();
+            }
+            tab.addEventListener('click', function () { selectUpdateTab(tab, false); });
+            tab.addEventListener('keydown', function (event) {
+                let next = null;
+                if (event.key === 'ArrowRight') next = updateTabs[(index + 1) % updateTabs.length];
+                else if (event.key === 'ArrowLeft') next = updateTabs[(index - 1 + updateTabs.length) % updateTabs.length];
+                else if (event.key === 'Home') next = updateTabs[0];
+                else if (event.key === 'End') next = updateTabs[updateTabs.length - 1];
+                if (next) {
+                    event.preventDefault();
+                    selectUpdateTab(next, true);
+                }
+            });
+        });
+
+        if (updatesRefresh) {
+            updatesRefresh.addEventListener('click', function () {
+                load();
             });
         }
 
@@ -785,10 +886,11 @@
                 T.toast('success', 'Profile settings saved.');
             } catch (err) {
                 const fe = err.fieldErrors || {};
+                if (fe.avatarUrl && avatarErr) avatarErr.textContent = fe.avatarUrl;
                 if (fe.displayName) T.setFieldError(displayNameEl, displayNameErr, fe.displayName);
                 if (fe.currentPassword) T.setFieldError(currentPwEl, currentPwErr, fe.currentPassword);
                 if (fe.newPassword) T.setFieldError(newPwEl, newPwErr, fe.newPassword);
-                if (!fe.displayName && !fe.currentPassword && !fe.newPassword) {
+                if (!fe.avatarUrl && !fe.displayName && !fe.currentPassword && !fe.newPassword) {
                     T.setFormError(formError, err.message);
                 }
             } finally {
@@ -815,7 +917,7 @@
         const reports = initReports();
         let report = null;
         const shell = initShell(session, function (moduleId) {
-            if (moduleId === 'my-reports') reports.load();
+            if (moduleId === 'my-reports' || moduleId === 'updates') reports.load();
             if (moduleId === 'report-issue' && report) report.loadMeta();
         });
         report = initReportForm(shell, reports.load);

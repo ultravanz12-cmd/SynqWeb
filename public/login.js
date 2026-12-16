@@ -318,6 +318,7 @@
                 email: matchedAccount.email || '',
                 username: matchedAccount.username,
                 displayName: matchedAccount.displayName,
+                avatarUrl: matchedAccount.avatarUrl || '',
                 role: matchedAccount.role,
                 roleLabel: matchedAccount.roleLabel,
                 isMain: Boolean(matchedAccount.isMain),

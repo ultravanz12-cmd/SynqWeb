@@ -56,6 +56,15 @@
                         </button>
                     </li>
                     <li>
+                        <button type="button" class="nav-item" data-module="updates">
+                            <!-- Heroicon: bell -->
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                            </svg>
+                            <span>Updates</span>
+                        </button>
+                    </li>
+                    <li>
                         <button type="button" class="nav-item" data-module="profile-settings">
                             <!-- Heroicon: user-circle -->
                             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -413,6 +422,53 @@
                                 <button type="submit" id="profile-submit" class="btn btn--primary btn--sm">Save Changes</button>
                             </div>
                         </form>
+                    </article>
+                </section>
+
+                <!-- =========================================================
+                     UPDATES
+                     ========================================================= -->
+                <section id="view-updates" class="module-view" aria-labelledby="heading-updates" hidden>
+                    <div class="page-header">
+                        <div>
+                            <h1 id="heading-updates" class="page-title">Updates</h1>
+                            <p class="page-subtitle">Latest status changes and developer progress on your reported issues.</p>
+                        </div>
+                        <div class="page-actions">
+                            <button type="button" id="updates-refresh" class="btn btn--outline btn--sm">Refresh</button>
+                        </div>
+                    </div>
+
+                    <article class="card panel-card">
+                        <div id="updates-tabs" class="segmented-tabs" role="tablist" aria-label="Update filters">
+                            <button type="button" id="updates-tab-all" class="seg-tab is-active" role="tab" aria-selected="true" aria-controls="updates-panel" data-update-filter="all">All Updates</button>
+                            <button type="button" id="updates-tab-resolved" class="seg-tab" role="tab" aria-selected="false" aria-controls="updates-panel" tabindex="-1" data-update-filter="resolved">Needs Confirmation</button>
+                            <button type="button" id="updates-tab-active" class="seg-tab" role="tab" aria-selected="false" aria-controls="updates-panel" tabindex="-1" data-update-filter="active">In Progress</button>
+                            <button type="button" id="updates-tab-closed" class="seg-tab" role="tab" aria-selected="false" aria-controls="updates-panel" tabindex="-1" data-update-filter="closed">Closed</button>
+                        </div>
+
+                        <div id="updates-panel" role="tabpanel" aria-labelledby="updates-tab-all">
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <caption class="visually-hidden">Recent updates on your reported issues</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Ticket</th>
+                                            <th scope="col">Update</th>
+                                            <th scope="col">Status</th>
+                                            <th scope="col">Developer</th>
+                                            <th scope="col">When</th>
+                                            <th scope="col">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="updates-body">
+                                        <tr class="empty-state-row">
+                                            <td colspan="6">Loading updates...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </article>
                 </section>
             </main>
