@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redirecting...</title>
+    <script>
+        (function () {
+            'use strict';
+            try {
+                const raw = window.sessionStorage.getItem('ticketing_active_session');
+                const session = raw ? JSON.parse(raw) : null;
+                if (session && session.role === 'dev') {
+                    window.location.replace('dev/dev-dashboard.html');
+                    return;
+                }
+                if (session && session.role === 'enduser') {
+                    window.location.replace('enduser/portal.html');
+                    return;
+                }
+            } catch (_err) {
+                // Ignore storage errors and route to default portal
+            }
+            window.location.replace('synqweb/dashboard.html');
+        })();
+    </script>
+</head>
+
+<body>
+    <main>
+        <p>Redirecting to <a href="synqweb/dashboard.html">SynqWeb Dashboard</a>...</p>
+    </main>
+</body>
+
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SynqWeb Support Portal: report bugs and follow them until they are fixed.">
+    <title>Report an Issue | SynqWeb Support</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <script src="../js/synq-tickets.js" defer></script>
+    <script src="../js/synq-audit-tracker.js" defer></script>
+    <script src="portal.js" defer></script>
+</head>
+
+<body class="app-body">
+    <div class="app-shell">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+        <!-- Left Navigation Sidebar -->
+        <aside id="app-sidebar" class="sidebar" aria-label="Support portal navigation">
+            <div class="sidebar__brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg class="icon icon--brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-text__name">SynqWeb</span>
+                    <span class="brand-text__sub">SUPPORT</span>
+                </div>
+            </div>
+
+            <nav class="sidebar__nav" aria-label="Support modules">
+                <ul class="nav-list">
+                    <li>
+                        <button type="button" class="nav-item is-active" data-module="report-issue" aria-current="page">
+                            <!-- Heroicon: exclamation-triangle -->
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                            </svg>
+                            <span>Report an Issue</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="nav-item" data-module="my-reports">
+                            <!-- Heroicon: queue-list -->
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 0 1 0 3.75H5.625a1.875 1.875 0 0 1 0-3.75Z" />
+                            </svg>
+                            <span>My Reports</span>
+                            <span id="reports-attention" class="nav-badge" hidden></span>
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar__footer">
+                <div class="sidebar-user">
+                    <span id="sidebar-user-avatar" class="avatar avatar--teal" aria-hidden="true">EU</span>
+                    <div class="sidebar-user__meta">
+                        <span id="sidebar-user-name" class="sidebar-user__name">End User</span>
+                        <span class="sidebar-user__role">End User</span>
+                    </div>
+                </div>
+                <button type="button" id="logout-btn" class="sidebar-logout" aria-label="Sign out and return to login">
+                    <!-- Heroicon: arrow-right-on-rectangle -->
+                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+                    </svg>
+                    <span>Sign out</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Column -->
+        <div class="workspace">
+            <header class="topbar">
+                <div class="topbar__left">
+                    <button type="button" id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Open navigation menu" aria-controls="app-sidebar" aria-expanded="false">
+                        <!-- Heroicon: bars-3 -->
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                        </svg>
+                    </button>
+
+                    <div class="topbar__context">
+                        <nav class="breadcrumb" aria-label="Breadcrumb">
+                            <span id="breadcrumb-section" class="breadcrumb__section">Support</span>
+                            <span class="breadcrumb__sep" aria-hidden="true">/</span>
+                            <span id="breadcrumb-page" class="breadcrumb__page">Report an Issue</span>
+                        </nav>
+                    </div>
+                </div>
+
+                <div class="topbar__right">
+                    <div class="topbar-profile">
+                        <span id="topbar-user-name" class="topbar-user-name">End User</span>
+                    </div>
+                    <button type="button" id="topbar-logout-btn" class="btn btn--outline btn--sm topbar-logout-btn" aria-label="Log out">
+                        <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+                        </svg>
+                        <span>Log out</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="content">
+                <!-- =========================================================
+                     REPORT AN ISSUE
+                     ========================================================= -->
+                <section id="view-report-issue" class="module-view" aria-labelledby="heading-report">
+                    <div class="page-header">
+                        <div>
+                            <h1 id="heading-report" class="page-title">Report an Issue</h1>
+                            <p class="page-subtitle">Tell us what went wrong. A Lead Tech assigns it to a developer, and you can follow every step in My Reports.</p>
+                        </div>
+                    </div>
+
+                    <article class="card panel-card report-card">
+                        <form id="report-form" class="report-form" novalidate>
+                            <div class="form-field">
+                                <label for="report-title" class="form-label">Short title</label>
+                                <input type="text" id="report-title" name="title" class="form-input" maxlength="120" autocomplete="off"
+                                    placeholder="e.g. Checkout page shows an error after I pay"
+                                    aria-describedby="report-title-hint report-title-error" required>
+                                <p id="report-title-hint" class="field-help">One line that says what is wrong.</p>
+                                <p id="report-title-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="report-category" class="form-label">What kind of problem is it?</label>
+                                    <select id="report-category" name="category" class="form-select" required aria-describedby="report-category-error">
+                                        <option value="">Choose one...</option>
+                                        <option value="Login &amp; Account">Login &amp; Account</option>
+                                        <option value="Display &amp; Layout">Display &amp; Layout</option>
+                                        <option value="Feature Not Working">Feature Not Working</option>
+                                        <option value="Data Problem">Data Problem</option>
+                                        <option value="Performance">Performance</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                    <p id="report-category-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+                                <div class="form-field">
+                                    <label for="report-project" class="form-label">Which project or system? <span class="cell-secondary">(optional)</span></label>
+                                    <select id="report-project" name="projectId" class="form-select" aria-describedby="report-project-error">
+                                        <option value="">Not sure / not listed</option>
+                                    </select>
+                                    <p id="report-project-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+                            </div>
+
+                            <fieldset class="choice-group" aria-describedby="report-priority-error">
+                                <legend class="form-label">How serious is it?</legend>
+                                <div class="choice-group__options choice-group__options--grid">
+                                    <label class="choice-option choice-option--card">
+                                        <input type="radio" name="priority" value="critical">
+                                        <span><span class="choice-option__title">Critical</span>
+                                            <span class="choice-option__hint">I cannot work at all, or data is at risk</span></span>
+                                    </label>
+                                    <label class="choice-option choice-option--card">
+                                        <input type="radio" name="priority" value="high">
+                                        <span><span class="choice-option__title">High</span>
+                                            <span class="choice-option__hint">A main feature is broken</span></span>
+                                    </label>
+                                    <label class="choice-option choice-option--card">
+                                        <input type="radio" name="priority" value="medium" checked>
+                                        <span><span class="choice-option__title">Medium</span>
+                                            <span class="choice-option__hint">Something is wrong but I can work around it</span></span>
+                                    </label>
+                                    <label class="choice-option choice-option--card">
+                                        <input type="radio" name="priority" value="low">
+                                        <span><span class="choice-option__title">Low</span>
+                                            <span class="choice-option__hint">Small or cosmetic problem</span></span>
+                                    </label>
+                                </div>
+                                <p id="report-priority-error" class="field-error-msg" aria-live="polite"></p>
+                            </fieldset>
+
+                            <div class="form-field">
+                                <label for="report-description" class="form-label">What happened?</label>
+                                <textarea id="report-description" name="description" class="form-input form-textarea" rows="5" maxlength="2000"
+                                    autocomplete="off" placeholder="What were you doing, what did you expect, and what happened instead? Copy any error message you saw."
+                                    aria-describedby="report-description-hint report-description-error" required></textarea>
+                                <p id="report-description-hint" class="field-help">Up to 2000 characters.</p>
+                                <p id="report-description-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="report-steps" class="form-label">Steps to make it happen again <span class="cell-secondary">(optional)</span></label>
+                                <textarea id="report-steps" name="steps" class="form-input form-textarea" rows="4" maxlength="2000"
+                                    autocomplete="off" placeholder="1. Open the checkout page&#10;2. Click Pay&#10;3. An error appears"
+                                    aria-describedby="report-steps-error"></textarea>
+                                <p id="report-steps-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+
+                            <p id="report-form-error" class="form-error" role="alert" hidden></p>
+                            <div class="form-actions-row">
+                                <button type="reset" id="report-reset" class="btn btn--outline btn--sm">Clear Form</button>
+                                <button type="submit" id="report-submit" class="btn btn--primary btn--sm">Submit Report</button>
+                            </div>
+                        </form>
+
+                        <div id="report-success" class="report-success" role="status" tabindex="-1" hidden>
+                            <h2 class="report-success__title">Thanks, your report was sent.</h2>
+                            <p class="report-success__text">Your ticket number is <strong id="report-success-code" class="cell-mono">TCK-0000</strong>.
+                                A Lead Tech will assign it to a developer. You can follow its progress in My Reports.</p>
+                            <div class="form-actions-row">
+                                <button type="button" id="report-another" class="btn btn--outline btn--sm">Report Another Issue</button>
+                                <button type="button" id="report-view" class="btn btn--primary btn--sm">View My Reports</button>
+                            </div>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- =========================================================
+                     MY REPORTS
+                     ========================================================= -->
+                <section id="view-my-reports" class="module-view" aria-labelledby="heading-reports" hidden>
+                    <div class="page-header">
+                        <div>
+                            <h1 id="heading-reports" class="page-title">My Reports</h1>
+                            <p class="page-subtitle">Everything you reported. When a developer marks a fix, check it and confirm, or tell them it is still broken.</p>
+                        </div>
+                        <div class="page-actions">
+                            <label for="reports-search" class="visually-hidden">Search my reports</label>
+                            <input type="search" id="reports-search" class="form-input form-input--compact" placeholder="Search ticket number or title" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <article class="card panel-card">
+                        <div id="reports-tabs" class="segmented-tabs" role="tablist" aria-label="Report status">
+                            <button type="button" id="reports-tab-all" class="seg-tab is-active" role="tab" aria-selected="true" aria-controls="reports-panel" data-report-status="all">All <span data-report-count="all">(0)</span></button>
+                            <button type="button" id="reports-tab-resolved" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="resolved">Check the Fix <span data-report-count="resolved">(0)</span></button>
+                            <button type="button" id="reports-tab-open" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="open">Waiting <span data-report-count="open">(0)</span></button>
+                            <button type="button" id="reports-tab-active" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="active">Being Fixed <span data-report-count="active">(0)</span></button>
+                            <button type="button" id="reports-tab-closed" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="closed">Closed <span data-report-count="closed">(0)</span></button>
+                        </div>
+
+                        <div id="reports-panel" role="tabpanel" aria-labelledby="reports-tab-all">
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <caption class="visually-hidden">My reported issues</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Ticket</th>
+                                            <th scope="col">Issue</th>
+                                            <th scope="col">Status</th>
+                                            <th scope="col">Assigned To</th>
+                                            <th scope="col">Updated</th>
+                                            <th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="reports-body">
+                                        <tr class="empty-state-row">
+                                            <td colspan="6">Loading your reports...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </article>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Report details -->
+    <div id="ticket-detail-modal" class="modal-backdrop" hidden>
+        <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="ticket-detail-title"
+            aria-describedby="ticket-detail-code">
+            <div class="modal-card__header">
+                <div>
+                    <span id="ticket-detail-code" class="cell-mono text-primary">TCK-0000</span>
+                    <h2 id="ticket-detail-title" class="modal-card__title">Report Details</h2>
+                </div>
+                <button type="button" id="ticket-detail-close" class="icon-btn" aria-label="Close report details">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-card__body">
+                <p id="ticket-detail-callout" class="callout" hidden></p>
+                <dl id="ticket-detail-facts" class="detail-grid"></dl>
+                <section id="ticket-detail-resolution-wrap" class="ticket-section ticket-section--resolution"
+                    aria-labelledby="ticket-detail-resolution-label" hidden>
+                    <h3 id="ticket-detail-resolution-label" class="ticket-section__title">What the developer fixed</h3>
+                    <p id="ticket-detail-resolution" class="ticket-section__text"></p>
+                </section>
+                <section class="ticket-section" aria-labelledby="ticket-detail-desc-label">
+                    <h3 id="ticket-detail-desc-label" class="ticket-section__title">What you reported</h3>
+                    <p id="ticket-detail-description" class="ticket-section__text"></p>
+                </section>
+                <section class="ticket-section" aria-labelledby="ticket-detail-steps-label">
+                    <h3 id="ticket-detail-steps-label" class="ticket-section__title">Steps to reproduce</h3>
+                    <p id="ticket-detail-steps" class="ticket-section__text"></p>
+                </section>
+                <section class="ticket-section" aria-labelledby="ticket-detail-history-label">
+                    <h3 id="ticket-detail-history-label" class="ticket-section__title">Progress</h3>
+                    <ol id="ticket-detail-timeline" class="timeline"></ol>
+                </section>
+                <p id="ticket-detail-error" class="form-error" role="alert" hidden></p>
+                <div class="modal-card__footer modal-card__footer--split">
+                    <button type="button" id="ticket-detail-done" class="btn btn--outline btn--sm footer-start">Close</button>
+                    <button type="button" id="ticket-detail-reopen" class="btn btn--outline btn--sm" hidden>Still Not Fixed...</button>
+                    <button type="button" id="ticket-detail-confirm" class="btn btn--primary btn--sm" hidden>Yes, It Is Fixed</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send a resolved report back to the developer -->
+    <div id="ticket-note-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ticket-note-title"
+            aria-describedby="ticket-note-intro">
+            <div class="modal-card__header">
+                <div>
+                    <span id="ticket-note-code" class="cell-mono text-primary">TCK-0000</span>
+                    <h2 id="ticket-note-title" class="modal-card__title">Still Not Fixed?</h2>
+                </div>
+                <button type="button" id="ticket-note-close" class="icon-btn" aria-label="Close dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="ticket-note-form" class="modal-card__body" novalidate>
+                <p id="ticket-note-intro" class="cell-secondary">The report goes back to the developer with your note.</p>
+                <div class="form-field">
+                    <label for="ticket-note-input" class="form-label">What is still wrong?</label>
+                    <textarea id="ticket-note-input" name="note" class="form-input form-textarea" rows="4" maxlength="500"
+                        required autocomplete="off" aria-describedby="ticket-note-hint ticket-note-error"></textarea>
+                    <p id="ticket-note-hint" class="field-help">Up to 500 characters.</p>
+                    <p id="ticket-note-error" class="field-error-msg" aria-live="polite"></p>
+                </div>
+                <p id="ticket-note-form-error" class="form-error" role="alert" hidden></p>
+                <div class="modal-card__footer">
+                    <button type="button" id="ticket-note-cancel" class="btn btn--outline btn--sm">Cancel</button>
+                    <button type="submit" id="ticket-note-submit" class="btn btn--primary btn--sm">Send Back</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+
+</html>
