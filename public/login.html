@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Sign in to SynqWeb Hospital Ticketing System to manage clinical IT tickets, teams, SLAs, and audit logs.">
-    <title>Sign In | SynqWeb Hospital Ticketing</title>
+    <meta name="description" content="Sign in to SynqWeb Ticketing System to manage tickets, teams, SLAs, and audit logs.">
+    <title>Sign In | SynqWeb Ticketing System</title>
     <link rel="icon" href="data:,">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,9 +16,9 @@
 </head>
 
 <body class="auth-page">
-    <main class="split-shell" aria-label="SynqWeb Hospital Ticketing System sign-in">
-        <!-- Left Full-Bleed Atmospheric Hospital Hero + Glassmorphism Overlays -->
-        <section class="auth-hero" aria-label="SynqWeb Hospital IT Command Center overview">
+    <main class="split-shell" aria-label="SynqWeb Ticketing System sign-in">
+        <!-- Left Full-Bleed Atmospheric Hero + Glassmorphism Overlays -->
+        <section class="auth-hero" aria-label="SynqWeb Ticketing Portal overview">
             <div class="auth-hero__inner">
                 <header class="hero-brand">
                     <div class="brand-lockup">
@@ -36,7 +36,7 @@
                 <div class="hero-content">
                     <div class="hero-pill">
                         <span class="hero-pill__dot" aria-hidden="true"></span>
-                        <span>HOSPITAL IT COMMAND CENTER</span>
+                        <span>TICKETING PORTAL</span>
                     </div>
 
                     <h2 class="hero-title">
@@ -44,14 +44,10 @@
                         <span class="hero-title__accent">One Ticketing Hub.</span>
                     </h2>
 
-                    <p class="hero-subtitle">
-                        Monitor clinical IT incidents, ward systems, engineering queues, and SLA compliance across every hospital department from a single secure portal.
-                    </p>
-
                     <div id="system-status-pill" class="hero-meta" aria-live="polite">
                         <span class="hero-meta__item">
                             <span class="status-dot status-dot--online" aria-hidden="true"></span>
-                            <span id="system-status-text">All Portals Online</span>
+                            <span id="system-status-text">Ticketing Portal Online</span>
                         </span>
                         <span class="hero-meta__item">
                             <span class="status-dot status-dot--accent" aria-hidden="true"></span>
@@ -59,22 +55,6 @@
                         </span>
                     </div>
                 </div>
-
-                <!-- Bottom Glassmorphism Metrics Strip -->
-                <ul class="hero-metrics" aria-label="Hospital ticketing capabilities">
-                    <li class="glass-stat">
-                        <strong class="glass-stat__value">3 Portals</strong>
-                        <span class="glass-stat__label">Lead · Dev · Staff</span>
-                    </li>
-                    <li class="glass-stat">
-                        <strong class="glass-stat__value">4h SLA</strong>
-                        <span class="glass-stat__label">Critical Target</span>
-                    </li>
-                    <li class="glass-stat">
-                        <strong class="glass-stat__value">24/7</strong>
-                        <span class="glass-stat__label">Audited Trail</span>
-                    </li>
-                </ul>
             </div>
         </section>
 
@@ -88,7 +68,7 @@
             <div class="form-glass-card">
                 <header class="login-heading">
                     <h1 id="login-heading">Welcome back</h1>
-                    <p>Sign in to your hospital ticketing dashboard</p>
+                    <p>Sign in to your ticketing portal dashboard</p>
                 </header>
 
                 <form id="login-form" class="login-form" novalidate>
@@ -110,13 +90,7 @@
                     </div>
 
                     <div class="form-field">
-                        <div class="label-row">
-                            <label class="form-label" for="password">Password</label>
-                            <button type="button" id="help-toggle-btn" class="forgot-btn"
-                                aria-expanded="false" aria-controls="signin-help-panel">
-                                Forgot password?
-                            </button>
-                        </div>
+                        <label class="form-label" for="password">Password</label>
                         <div class="password-wrapper">
                             <svg class="input-leading-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="1.75" aria-hidden="true">
@@ -143,14 +117,6 @@
                         <p id="password-error" class="field-error" role="alert" aria-live="polite"></p>
                     </div>
 
-                    <div id="signin-help-panel" class="help-callout" hidden>
-                        <p class="help-callout__title">Hospital Account Recovery</p>
-                        <p class="help-callout__text">
-                            User accounts and password resets are managed by your Lead Tech Administrator in
-                            <strong>App Settings</strong>. Contact IT Operations to reset credentials or unlock your account.
-                        </p>
-                    </div>
-
                     <div class="form-switch-row">
                         <label class="switch-control" for="remember-username">
                             <input class="switch-control__input" id="remember-username" name="remember" type="checkbox">
@@ -174,7 +140,7 @@
                 </form>
 
                 <div class="portal-divider" aria-hidden="true">
-                    <span>SECURED HOSPITAL PORTAL</span>
+                    <span>SECURED TICKETING SYSTEM</span>
                 </div>
 
                 <div class="trust-row" aria-label="Security safeguards">
@@ -198,7 +164,7 @@
             </div>
 
             <footer class="pane-footer">
-                <p>&copy; 2026 SynqWeb Hospital Ticketing. All rights reserved.</p>
+                <p>&copy; 2026 SynqWeb Ticketing System. All rights reserved.</p>
             </footer>
         </section>
     </main>

@@ -217,8 +217,12 @@
                 return;
             }
 
-            // Logout buttons are handled by auth.logout directly
-            if (target.id === 'logout-btn' || target.id === 'topbar-logout-btn') {
+            // Logout buttons are handled by auth.logout directly; inspecting audit rows shouldn't self-log
+            if (
+                target.id === 'logout-btn' ||
+                target.id === 'topbar-logout-btn' ||
+                target.classList.contains('audit-row-trigger')
+            ) {
                 return;
             }
 
@@ -274,7 +278,7 @@
             const el = event.target;
             if (!el || el.tagName !== 'INPUT' || isSensitiveInput(el)) return;
             const isSearch = el.type === 'search' || (el.id && el.id.toLowerCase().indexOf('search') !== -1);
-            if (!isSearch) return;
+            if (!isSearch || el.id === 'audit-search-input' || el.id === 'audit-sessions-search') return;
 
             const prev = searchTimers.get(el);
             if (prev) window.clearTimeout(prev);

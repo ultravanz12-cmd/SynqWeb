@@ -27,6 +27,61 @@ const ALLOWED_CATEGORIES = new Set([
 const ALLOWED_SEVERITIES = new Set(["info", "warning", "critical"]);
 const SENSITIVE_KEY_PATTERN = /(password|passwd|secret|token|authorization|cookie|hash)/i;
 
+const ACTION_LABELS = Object.freeze({
+  "auth.login": "Signed In",
+  "auth.logout": "Signed Out",
+  "auth.login_failed": "Failed Login",
+  "auth.login_disabled": "Disabled Login Blocked",
+  "auth.login_locked": "Account Locked",
+  "view.page": "Page Viewed",
+  "view.module": "Module Viewed",
+  "ui.click": "Clicked Control",
+  "ui.filter": "Changed Filter",
+  "ui.search": "Searched",
+  "ui.submit": "Submitted Form",
+  "audit.exported": "Exported Audit CSV",
+  "ticket.created": "Ticket Reported",
+  "ticket.viewed": "Ticket Viewed",
+  "ticket.assigned": "Ticket Assigned",
+  "ticket.reassigned": "Ticket Reassigned",
+  "ticket.priority_changed": "Priority Changed",
+  "ticket.started": "Work Started",
+  "ticket.resolved": "Ticket Resolved",
+  "ticket.confirmed": "Fix Confirmed",
+  "ticket.reopened": "Ticket Reopened",
+  "ticket.closed": "Ticket Closed",
+  "team.developer_created": "Dev Account Created",
+  "team.member_added": "Added to Dev Team",
+  "team.member_updated": "Dev Profile Updated",
+  "team.member_removed": "Removed from Team",
+  "team.specialty_requested": "Specialty Requested",
+  "team.specialty_cancelled": "Specialty Cancelled",
+  "team.specialty_approved": "Specialty Approved",
+  "team.specialty_rejected": "Specialty Rejected",
+  "account.created": "Account Created",
+  "account.updated": "Account Updated",
+  "account.disabled": "Account Disabled",
+  "account.deleted": "Account Deleted",
+  "settings.updated": "Settings Updated",
+  "project.created": "Project Created",
+  "project.updated": "Project Updated",
+  "project.deleted": "Project Deleted",
+  "portfolio.created": "Portfolio Added",
+  "portfolio.deleted": "Portfolio Deleted",
+});
+
+function matchingActionsForSearch(term) {
+  const lower = String(term || "").trim().toLowerCase();
+  if (!lower) return [];
+  const matches = [];
+  for (const [code, label] of Object.entries(ACTION_LABELS)) {
+    if (label.toLowerCase().includes(lower) || code.toLowerCase().includes(lower)) {
+      matches.push(code);
+    }
+  }
+  return matches;
+}
+
 function clip(value, maxLen) {
   if (value === undefined || value === null) return "";
   return String(value).trim().slice(0, maxLen);
@@ -333,9 +388,28 @@ function buildAuditWhere(filters) {
   if (filters.search) {
     params.push(`%${filters.search}%`);
     const p = `$${params.length}`;
-    conditions.push(
-      `(actor_name ILIKE ${p} OR actor_email ILIKE ${p} OR action ILIKE ${p} OR target_id ILIKE ${p} OR target_label ILIKE ${p} OR details ILIKE ${p} OR ip_address ILIKE ${p} OR COALESCE(session_id, '') ILIKE ${p})`
-    );
+    const clauses = [
+      `actor_name ILIKE ${p}`,
+      `actor_email ILIKE ${p}`,
+      `actor_role ILIKE ${p}`,
+      `category ILIKE ${p}`,
+      `action ILIKE ${p}`,
+      `severity ILIKE ${p}`,
+      `target_type ILIKE ${p}`,
+      `target_id ILIKE ${p}`,
+      `target_label ILIKE ${p}`,
+      `details ILIKE ${p}`,
+      `ip_address ILIKE ${p}`,
+      `portal ILIKE ${p}`,
+      `path ILIKE ${p}`,
+      `COALESCE(session_id, '') ILIKE ${p}`,
+    ];
+    const matchedActions = matchingActionsForSearch(filters.search);
+    if (matchedActions.length > 0) {
+      params.push(matchedActions);
+      clauses.push(`action = ANY($${params.length}::text[])`);
+    }
+    conditions.push(`(${clauses.join(" OR ")})`);
   }
 
   return {

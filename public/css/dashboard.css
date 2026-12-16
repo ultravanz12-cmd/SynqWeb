@@ -3612,8 +3612,74 @@ dd {
     font-size: 0.8rem;
 }
 
+#view-audit-logs [role="tabpanel"] {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+#view-audit-logs .toolbar {
+    gap: 14px;
+}
+
+#view-audit-logs .toolbar__group {
+    gap: 12px;
+}
+
+.audit-inline-search {
+    min-width: 280px;
+    flex: 1 1 280px;
+    max-width: 400px;
+}
+
+.audit-inline-search .inline-search__input {
+    width: 100%;
+}
+
+.audit-row--clickable {
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.audit-row--clickable:hover td {
+    background-color: var(--color-primary-soft);
+}
+
+.audit-row--clickable:hover .audit-row-trigger {
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.audit-row--clickable:has(.audit-row-trigger:focus-visible) td {
+    background-color: var(--color-primary-soft);
+}
+
+.audit-row--clickable:has(.audit-row-trigger:focus-visible) td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-tertiary);
+}
+
+.audit-row-trigger {
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    outline: none;
+}
+
+.audit-row-trigger:focus,
+.audit-row-trigger:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
 @media (max-width: 600px) {
-    .audit-filter-select {
+    .audit-filter-select,
+    .audit-inline-search {
         width: 100%;
+        min-width: 0;
+        max-width: none;
     }
 }
