@@ -1,48 +1,5 @@
 {
-  "projects": [
-    {
-      "id": "prj-synq-01",
-      "projectCode": "PRJ-101",
-      "name": "Checkout Auth & SSO Hardening",
-      "clientName": "FinPay Core",
-      "leadName": "Alex Rivera",
-      "status": "completed",
-      "priority": "critical",
-      "progressPct": 100,
-      "dueDate": "2026-12-22",
-      "description": "Resolve checkout token refresh race conditions and enforce strict CSRF/session rotation.",
-      "createdAt": "2026-12-14T05:42:06.546Z",
-      "updatedAt": "2026-12-14T06:47:39.062Z"
-    },
-    {
-      "id": "prj-synq-02",
-      "projectCode": "PRJ-102",
-      "name": "Mobile Responsive Portal Redesign",
-      "clientName": "SynqWeb Internal",
-      "leadName": "Maya Lin",
-      "status": "completed",
-      "priority": "high",
-      "progressPct": 100,
-      "dueDate": "2026-12-18",
-      "description": "Upgrade dashboard tables, drawers, and WCAG AA contrast across mobile viewports.",
-      "createdAt": "2026-12-14T05:42:06.546Z",
-      "updatedAt": "2026-12-14T06:47:43.012Z"
-    },
-    {
-      "id": "prj-synq-03",
-      "projectCode": "PRJ-103",
-      "name": "PostgreSQL Indexing & Query Batching",
-      "clientName": "DataOps Suite",
-      "leadName": "Sarah Chen",
-      "status": "completed",
-      "priority": "medium",
-      "progressPct": 100,
-      "dueDate": "2026-12-10",
-      "description": "Eliminated N+1 queries and added composite indexes on builder_db ticket tables.",
-      "createdAt": "2026-12-14T05:42:06.546Z",
-      "updatedAt": "2026-12-14T05:42:06.546Z"
-    }
-  ],
+  "projects": [],
   "portfolio": [
     {
       "id": "prt-synq-01",
@@ -53,18 +10,6 @@
       "ticketRef": "TCK-1021",
       "impactSummary": "Reduced P95 ticket list latency from 420ms to 38ms across 50k records.",
       "status": "featured",
-      "publishedAt": "2026-12-14T05:42:06.546Z",
-      "createdAt": "2026-12-14T05:42:06.546Z"
-    },
-    {
-      "id": "prt-synq-02",
-      "projectId": "prj-synq-02",
-      "title": "Accessible Triage & SLA Dashboard UI",
-      "category": "Frontend",
-      "ownerName": "Maya Lin",
-      "ticketRef": "TCK-1018",
-      "impactSummary": "Full keyboard navigation, Ctrl+K search, and WCAG 2.1 AA compliance.",
-      "status": "verified",
       "publishedAt": "2026-12-14T05:42:06.546Z",
       "createdAt": "2026-12-14T05:42:06.546Z"
     }
@@ -80,9 +25,156 @@
       "slaOnTimePct": null,
       "addedBy": "",
       "joinedAt": "2026-12-14T07:23:38.051Z",
-      "updatedAt": "2026-12-14T07:23:38.051Z"
+      "updatedAt": "2026-12-15T01:11:49.517Z"
+    },
+    {
+      "userId": "usr-42121392",
+      "capacity": 5,
+      "availability": "available",
+      "availabilityNote": "",
+      "addedBy": "Main Admin",
+      "joinedAt": "2026-12-15T00:13:06.109Z",
+      "updatedAt": "2026-12-15T00:13:06.109Z"
+    },
+    {
+      "userId": "usr-8673df66",
+      "capacity": 5,
+      "availability": "available",
+      "availabilityNote": "",
+      "addedBy": "Main Admin",
+      "joinedAt": "2026-12-15T01:13:14.647Z",
+      "updatedAt": "2026-12-15T01:13:14.647Z"
+    },
+    {
+      "userId": "usr-eaa52aa5",
+      "capacity": 5,
+      "availability": "available",
+      "availabilityNote": "",
+      "addedBy": "Main Admin",
+      "joinedAt": "2026-12-15T01:17:04.283Z",
+      "updatedAt": "2026-12-15T01:17:04.283Z"
     }
   ],
   "specialtyRequests": [],
-  "teamSeeded": true
+  "teamSeeded": true,
+  "tickets": [
+    {
+      "id": "tck-8258d499",
+      "code": "TCK-1003",
+      "title": "testing",
+      "description": "idk",
+      "steps": "idk",
+      "category": "Performance",
+      "priority": "critical",
+      "projectId": "",
+      "status": "assigned",
+      "reporterId": "usr-enduser-demo",
+      "assigneeId": "usr-8673df66",
+      "assignedBy": "usr-admin-main",
+      "assignedAt": "2026-12-15T01:18:07.383Z",
+      "startedAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "resolutionNote": "",
+      "reopenCount": 0,
+      "dueAt": "2026-12-15T05:17:36.332Z",
+      "createdAt": "2026-12-15T01:17:36.332Z",
+      "updatedAt": "2026-12-15T01:18:07.383Z",
+      "history": [
+        {
+          "type": "reported",
+          "actorId": "usr-enduser-demo",
+          "at": "2026-12-15T01:17:36.332Z",
+          "priority": "critical"
+        },
+        {
+          "type": "assigned",
+          "actorId": "usr-admin-main",
+          "at": "2026-12-15T01:18:07.383Z",
+          "assigneeId": "usr-8673df66",
+          "priority": "critical",
+          "note": "adada"
+        }
+      ]
+    },
+    {
+      "id": "tck-1a4514fe",
+      "code": "TCK-1002",
+      "title": "admin_issue",
+      "description": "admin",
+      "steps": "admin",
+      "category": "Display & Layout",
+      "priority": "critical",
+      "projectId": "",
+      "status": "assigned",
+      "reporterId": "usr-enduser-demo",
+      "assigneeId": "usr-8673df66",
+      "assignedBy": "usr-admin-main",
+      "assignedAt": "2026-12-15T01:15:23.394Z",
+      "startedAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "resolutionNote": "",
+      "reopenCount": 0,
+      "dueAt": "2026-12-15T05:15:00.577Z",
+      "createdAt": "2026-12-15T01:15:00.577Z",
+      "updatedAt": "2026-12-15T01:15:23.394Z",
+      "history": [
+        {
+          "type": "reported",
+          "actorId": "usr-enduser-demo",
+          "at": "2026-12-15T01:15:00.577Z",
+          "priority": "critical"
+        },
+        {
+          "type": "assigned",
+          "actorId": "usr-admin-main",
+          "at": "2026-12-15T01:15:23.394Z",
+          "assigneeId": "usr-8673df66",
+          "priority": "critical",
+          "note": "test"
+        }
+      ]
+    },
+    {
+      "id": "tck-f15417c3",
+      "code": "TCK-1001",
+      "title": "test123",
+      "description": "test123",
+      "steps": "test123",
+      "category": "Login & Account",
+      "priority": "low",
+      "projectId": "",
+      "status": "assigned",
+      "reporterId": "usr-enduser-demo",
+      "assigneeId": "usr-42121392",
+      "assignedBy": "usr-admin-main",
+      "assignedAt": "2026-12-15T01:06:32.707Z",
+      "startedAt": null,
+      "resolvedAt": null,
+      "closedAt": null,
+      "resolutionNote": "",
+      "reopenCount": 0,
+      "dueAt": "2026-12-18T01:05:57.443Z",
+      "createdAt": "2026-12-15T01:05:57.443Z",
+      "updatedAt": "2026-12-15T01:06:32.707Z",
+      "history": [
+        {
+          "type": "reported",
+          "actorId": "usr-enduser-demo",
+          "at": "2026-12-15T01:05:57.443Z",
+          "priority": "low"
+        },
+        {
+          "type": "assigned",
+          "actorId": "usr-admin-main",
+          "at": "2026-12-15T01:06:32.707Z",
+          "assigneeId": "usr-42121392",
+          "priority": "low",
+          "note": "fix it"
+        }
+      ]
+    }
+  ],
+  "ticketSeq": 1003
 }

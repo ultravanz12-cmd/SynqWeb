@@ -21,6 +21,7 @@ const crypto = require("crypto");
 const { asyncHandler, formatTimestamp } = require("../global");
 const { readStore } = require("../database/userStore");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
+const { logAuditFromReq } = require("../database/auditStore");
 const { sequelize } = require("../config/database");
 const { QueryTypes } = require("sequelize");
 
@@ -598,7 +599,18 @@ const getTicket = asyncHandler(async (req, res) => {
   }
 
   const ctx = await loadContext();
-  res.status(200).json({ ticket: toDetail(ticket[0], ctx, Date.now()) });
+  const detail = toDetail(ticket[0], ctx, Date.now());
+  await logAuditFromReq(req, {
+    category: "ticket",
+    action: "ticket.viewed",
+    severity: "info",
+    targetType: "ticket",
+    targetId: detail.code || ticket[0].ticket_code || ticketId,
+    targetLabel: `${detail.code || ticket[0].ticket_code || ticketId}: ${detail.title || ticket[0].title || ""}`,
+    details: `Viewed ticket details for ${detail.code || ticket[0].ticket_code || ticketId}.`,
+    metadata: { ticketId: ticket[0].id, priority: ticket[0].priority, status: ticket[0].status },
+  });
+  res.status(200).json({ ticket: detail });
 });
 
 function validateReport(body, ctx) {
@@ -659,6 +671,17 @@ const createTicket = asyncHandler(async (req, res) => {
   workspace.tickets.unshift(ticket);
   await writeWorkspaceStore(workspace);
 
+  await logAuditFromReq(req, {
+    category: "ticket",
+    action: "ticket.created",
+    severity: ticket.priority === "critical" ? "critical" : "info",
+    targetType: "ticket",
+    targetId: ticket.code,
+    targetLabel: `${ticket.code}: ${ticket.title}`,
+    details: `Reported new ${ticket.priority} ticket (${ticket.category}): "${ticket.title}".`,
+    metadata: { ticketId: ticket.id, code: ticket.code, priority: ticket.priority, category: ticket.category },
+  });
+
   res.status(201).json({ ticket: toDetail(ticket, ctx, Date.now()) });
 });
 
@@ -714,6 +737,20 @@ const assignTicket = asyncHandler(async (req, res) => {
     addEvent(ticket, type, req.user.id, { priority, note });
   }
   await writeWorkspaceStore(ctx.workspace);
+
+  await logAuditFromReq(req, {
+    category: "ticket",
+    action: `ticket.${type}`,
+    severity: priority === "critical" ? "critical" : "info",
+    targetType: "ticket",
+    targetId: ticket.code,
+    targetLabel: `${ticket.code}: ${ticket.title}`,
+    details:
+      type === "priority_changed"
+        ? `Changed priority on ${ticket.code} to ${priority}${note ? ` — Note: ${note}` : ""}.`
+        : `${type === "reassigned" ? "Reassigned" : "Assigned"} ${ticket.code} to ${assignee.displayName} (${priority})${note ? ` — Note: ${note}` : ""}.`,
+    metadata: { ticketId: ticket.id, assigneeId, assigneeName: assignee.displayName, priority, note },
+  });
 
   res.status(200).json({ ticket: toDetail(ticket, ctx, Date.now()) });
 });
@@ -791,6 +828,28 @@ const updateTicketStatus = asyncHandler(async (req, res) => {
 
   applyAction(ticket, action, req.user.id, note, ctx);
   await writeWorkspaceStore(ctx.workspace);
+
+  const actionEventName =
+    action === "start"
+      ? "ticket.started"
+      : action === "resolve"
+        ? "ticket.resolved"
+        : action === "confirm"
+          ? "ticket.confirmed"
+          : action === "reopen"
+            ? "ticket.reopened"
+            : "ticket.closed";
+
+  await logAuditFromReq(req, {
+    category: "ticket",
+    action: actionEventName,
+    severity: action === "reopen" ? "warning" : "info",
+    targetType: "ticket",
+    targetId: ticket.code,
+    targetLabel: `${ticket.code}: ${ticket.title}`,
+    details: `Ticket ${ticket.code} moved to "${ticket.status}" via "${action}"${note ? ` — Note: ${note}` : ""}.`,
+    metadata: { ticketId: ticket.id, action, status: ticket.status, priority: ticket.priority, note },
+  });
 
   res.status(200).json({ ticket: toDetail(ticket, ctx, Date.now()) });
 });

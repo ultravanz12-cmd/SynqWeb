@@ -1,4 +1,23 @@
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: synqweb-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-synqweb}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-admin123}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - synqweb-postgres-data:/var/lib/postgresql/data
+      - ./backend/database/synqweb.sql:/docker-entrypoint-initdb.d/01-synqweb.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
   app:
     build:
       context: .
@@ -8,6 +27,12 @@ services:
     init: true
     env_file:
       - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "${PORT:-3001}:${PORT:-3001}"
     volumes:
@@ -28,3 +53,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+volumes:
+  synqweb-postgres-data:

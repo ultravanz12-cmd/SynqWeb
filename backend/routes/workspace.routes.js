@@ -10,7 +10,7 @@ const {
   createPortfolioItem,
   deletePortfolioItem,
 } = require("../controllers/workspaceController");
-const { requireAuth, requireAdmin } = require("../middleware/auth");
+const { requireAuth, attachOptionalAuth, requireAdmin } = require("../middleware/auth");
 const {
   getTeam,
   createDeveloper,
@@ -25,14 +25,14 @@ const {
 
 const router = express.Router();
 
-router.get("/projects", listProjects);
-router.post("/projects", createProject);
-router.patch("/projects/:id", updateProject);
-router.delete("/projects/:id", deleteProject);
+router.get("/projects", attachOptionalAuth, listProjects);
+router.post("/projects", attachOptionalAuth, createProject);
+router.patch("/projects/:id", attachOptionalAuth, updateProject);
+router.delete("/projects/:id", attachOptionalAuth, deleteProject);
 
-router.get("/portfolio", listPortfolio);
-router.post("/portfolio", createPortfolioItem);
-router.delete("/portfolio/:id", deletePortfolioItem);
+router.get("/portfolio", attachOptionalAuth, listPortfolio);
+router.post("/portfolio", attachOptionalAuth, createPortfolioItem);
+router.delete("/portfolio/:id", attachOptionalAuth, deletePortfolioItem);
 
 // Dev Team: Lead Tech only. Reviewing specialty requests needs App Settings access.
 const leadOnly = requireAuth("leadtech");

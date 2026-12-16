@@ -77,6 +77,15 @@
         }
     }
 
+    function getAuthHeaders(extra) {
+        const headers = Object.assign({ 'X-SynqWeb-Portal': 'leadtech' }, extra || {});
+        const active = getActiveSession();
+        if (active && active.token) {
+            headers.Authorization = 'Bearer ' + active.token;
+        }
+        return headers;
+    }
+
     function initDashboard() {
         const navButtons = Array.from(document.querySelectorAll('.nav-item[data-module]'));
         const moduleViews = Array.from(document.querySelectorAll('.module-view'));
@@ -87,7 +96,6 @@
         const backdrop = document.getElementById('sidebar-backdrop');
         const mobileMenuBtn = document.getElementById('mobile-menu-btn');
         const logoutBtn = document.getElementById('logout-btn');
-        const topbarLogoutBtn = document.getElementById('topbar-logout-btn');
         const sidebarUserName = document.getElementById('sidebar-user-name');
         const contentPane = document.querySelector('.content');
         const filterViewBtn = document.getElementById('filter-view-btn');
@@ -130,6 +138,14 @@
         const allowedModules = resolveAllowedModules();
         const allowedModulesSet = new Set(allowedModules.length ? allowedModules : ['dashboard']);
         const topbarRoleBadge = document.getElementById('topbar-role-badge');
+        const topbarProfileBtn = document.getElementById('topbar-profile-btn');
+
+        if (topbarProfileBtn) {
+            topbarProfileBtn.addEventListener('click', function () {
+                const targetModule = allowedModulesSet.has('settings') ? 'settings' : 'dashboard';
+                activateModule(targetModule, true);
+            });
+        }
 
         navButtons.forEach(function (button) {
             const mod = button.dataset.module;
@@ -263,10 +279,16 @@
                 if (projectModal && !projectModal.hidden) {
                     closeProjectModal();
                 }
+                if (projectDetailModal && !projectDetailModal.hidden) {
+                    closeProjectDetailModal();
+                }
             }
         });
 
-        function performLogout() {
+        async function performLogout() {
+            if (window.SynqAudit && typeof window.SynqAudit.notifyLogout === 'function') {
+                await window.SynqAudit.notifyLogout('manual');
+            }
             clearActiveSession();
             window.location.href = '../login.html';
         }
@@ -278,10 +300,6 @@
 
         if (logoutBtn) {
             logoutBtn.addEventListener('click', performLogout);
-        }
-
-        if (topbarLogoutBtn) {
-            topbarLogoutBtn.addEventListener('click', performLogout);
         }
 
         if (filterViewBtn && firstQueueTab) {
@@ -590,7 +608,7 @@
             try {
                 const res = await fetch('/api/settings/users/' + encodeURIComponent(user.id), {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify({ status: nextStatus })
                 });
                 const data = await res.json();
@@ -653,7 +671,7 @@
                     const method = editingUserId ? 'PATCH' : 'POST';
                     const res = await fetch(url, {
                         method: method,
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         body: JSON.stringify(payload)
                     });
                     const data = await res.json();
@@ -685,7 +703,8 @@
                 if (!pendingDeleteUser) return;
                 try {
                     const res = await fetch('/api/settings/users/' + encodeURIComponent(pendingDeleteUser.id), {
-                        method: 'DELETE'
+                        method: 'DELETE',
+                        headers: getAuthHeaders()
                     });
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.error || 'Failed to remove account.');
@@ -716,7 +735,7 @@
                 try {
                     const res = await fetch('/api/settings/app', {
                         method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         body: JSON.stringify({
                             appName: settingAppName ? settingAppName.value.trim() : 'SynqWeb',
                             defaultSlaHours: settingSlaHours ? Number(settingSlaHours.value) : 4,
@@ -771,7 +790,25 @@
         const projectPriorityInput = document.getElementById('project-priority-input');
         const projectProgressInput = document.getElementById('project-progress-input');
         const projectDueInput = document.getElementById('project-due-input');
+        const projectLogoInput = document.getElementById('project-logo-input');
         const projectFormError = document.getElementById('project-form-error');
+        const projectDetailModal = document.getElementById('project-detail-modal');
+        const projectDetailClose = document.getElementById('project-detail-close');
+        const projectDetailDone = document.getElementById('project-detail-done');
+        const projectDetailTitle = document.getElementById('project-detail-title');
+        const projectDetailLogo = document.getElementById('project-detail-logo');
+        const projectDetailLogoEmpty = document.getElementById('project-detail-logo-empty');
+        const projectDetailCode = document.getElementById('project-detail-code');
+        const projectDetailClient = document.getElementById('project-detail-client');
+        const projectDetailLead = document.getElementById('project-detail-lead');
+        const projectDetailPriority = document.getElementById('project-detail-priority');
+        const projectDetailStatus = document.getElementById('project-detail-status');
+        const projectDetailProgress = document.getElementById('project-detail-progress');
+        const projectDetailDue = document.getElementById('project-detail-due');
+        const projectDetailUrl = document.getElementById('project-detail-url');
+        const projectDetailCopy = document.getElementById('project-detail-copy');
+        const projectDetailOpenTab = document.getElementById('project-detail-open-tab');
+        let autoOpenedProjectFromUrl = false;
 
         let portfolioDebounceTimer = null;
         let projectsDebounceTimer = null;
@@ -865,7 +902,10 @@
 
         async function deletePortfolio(id) {
             try {
-                const res = await fetch('/api/workspace/portfolio/' + encodeURIComponent(id), { method: 'DELETE' });
+                const res = await fetch('/api/workspace/portfolio/' + encodeURIComponent(id), {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
+                });
                 if (res.ok) loadPortfolio();
             } catch (_err) {
                 // Ignore transient errors
@@ -887,6 +927,44 @@
             if (portfolioModal) portfolioModal.hidden = true;
         }
 
+        function isSafeLogoSrc(value) {
+            if (!value || typeof value !== 'string') return false;
+            if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return true;
+            if (value.startsWith('/assets/')) return true;
+            try {
+                const parsed = new URL(value);
+                return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+            } catch (_err) {
+                return false;
+            }
+        }
+
+        function readProjectLogoFile(file) {
+            return new Promise(function (resolve, reject) {
+                if (!file) {
+                    resolve('');
+                    return;
+                }
+                const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+                if (!allowedTypes.includes(file.type)) {
+                    reject(new Error('Project logo must be a PNG, JPEG, or WebP image.'));
+                    return;
+                }
+                if (file.size > 500 * 1024) {
+                    reject(new Error('Project logo must be 500 KB or smaller.'));
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function () {
+                    resolve(typeof reader.result === 'string' ? reader.result : '');
+                };
+                reader.onerror = function () {
+                    reject(new Error('Failed to read the selected logo file.'));
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
         function renderProjects(projects) {
             if (!projectsTableBody) return;
             projectsTableBody.textContent = '';
@@ -895,7 +973,7 @@
                 const emptyRow = document.createElement('tr');
                 emptyRow.className = 'empty-state-row';
                 const td = document.createElement('td');
-                td.colSpan = 8;
+                td.colSpan = 10;
                 td.textContent = 'No projects match the current filter.';
                 emptyRow.appendChild(td);
                 projectsTableBody.appendChild(emptyRow);
@@ -909,6 +987,20 @@
                 const codeTd = document.createElement('td');
                 codeTd.className = 'cell-mono';
                 codeTd.textContent = project.projectCode;
+
+                const logoTd = document.createElement('td');
+                if (isSafeLogoSrc(project.logoUrl)) {
+                    const logoImg = document.createElement('img');
+                    logoImg.src = project.logoUrl;
+                    logoImg.alt = (project.name || 'Project') + ' logo';
+                    logoImg.className = 'project-logo-thumb';
+                    logoImg.width = 28;
+                    logoImg.height = 28;
+                    logoTd.appendChild(logoImg);
+                } else {
+                    logoTd.className = 'text-muted';
+                    logoTd.textContent = '-';
+                }
 
                 const nameTd = document.createElement('td');
                 const nameDiv = document.createElement('div');
@@ -959,6 +1051,34 @@
                 dueTd.className = 'cell-nowrap text-muted';
                 dueTd.textContent = project.dueDate || '-';
 
+                const urlTd = document.createElement('td');
+                urlTd.className = 'cell-nowrap';
+                let safeProjectUrl = '';
+                if (project.projectUrl) {
+                    try {
+                        const parsedUrl = new URL(project.projectUrl, window.location.origin);
+                        if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') {
+                            safeProjectUrl = parsedUrl.href;
+                        }
+                    } catch (_err) {
+                        safeProjectUrl = '';
+                    }
+                }
+                if (safeProjectUrl) {
+                    const openBtn = document.createElement('button');
+                    openBtn.type = 'button';
+                    openBtn.className = 'btn btn--outline btn--xs';
+                    openBtn.textContent = 'Open';
+                    openBtn.setAttribute('aria-label', 'Open details for ' + project.name);
+                    openBtn.addEventListener('click', function () {
+                        openProjectView(project, safeProjectUrl);
+                    });
+                    urlTd.appendChild(openBtn);
+                } else {
+                    urlTd.className = 'cell-nowrap text-muted';
+                    urlTd.textContent = '-';
+                }
+
                 const actionTd = document.createElement('td');
                 const btnGroup = document.createElement('div');
                 btnGroup.className = 'btn-group';
@@ -985,12 +1105,14 @@
 
                 actionTd.appendChild(btnGroup);
                 tr.appendChild(codeTd);
+                tr.appendChild(logoTd);
                 tr.appendChild(nameTd);
                 tr.appendChild(leadTd);
                 tr.appendChild(prioTd);
                 tr.appendChild(progTd);
                 tr.appendChild(statusTd);
                 tr.appendChild(dueTd);
+                tr.appendChild(urlTd);
                 tr.appendChild(actionTd);
                 fragment.appendChild(tr);
             });
@@ -1010,7 +1132,20 @@
                 const res = await fetch('/api/workspace/projects?' + params.toString());
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Failed to load projects.');
-                renderProjects(Array.isArray(data.projects) ? data.projects : []);
+                const loadedProjects = Array.isArray(data.projects) ? data.projects : [];
+                renderProjects(loadedProjects);
+                if (!autoOpenedProjectFromUrl) {
+                    const requestedCode = new URLSearchParams(window.location.search).get('project');
+                    if (requestedCode) {
+                        autoOpenedProjectFromUrl = true;
+                        const match = loadedProjects.find(function (p) {
+                            return p.projectCode && p.projectCode.toLowerCase() === requestedCode.trim().toLowerCase();
+                        });
+                        if (match) {
+                            openProjectView(match);
+                        }
+                    }
+                }
             } catch (_err) {
                 projectsTableBody.textContent = '';
             }
@@ -1020,7 +1155,7 @@
             try {
                 const res = await fetch('/api/workspace/projects/' + encodeURIComponent(id), {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify({ status: 'completed', progressPct: 100 })
                 });
                 if (res.ok) loadProjects();
@@ -1031,7 +1166,10 @@
 
         async function deleteProject(id) {
             try {
-                const res = await fetch('/api/workspace/projects/' + encodeURIComponent(id), { method: 'DELETE' });
+                const res = await fetch('/api/workspace/projects/' + encodeURIComponent(id), {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
+                });
                 if (res.ok) loadProjects();
             } catch (_err) {
                 // Ignore transient errors
@@ -1053,6 +1191,90 @@
             if (projectModal) projectModal.hidden = true;
         }
 
+        function openProjectView(project, resolvedUrl) {
+            if (!projectDetailModal || !project) return;
+            if (projectDetailTitle) projectDetailTitle.textContent = project.name || 'Project Details';
+            if (projectDetailCode) projectDetailCode.textContent = project.projectCode || '-';
+            if (projectDetailClient) projectDetailClient.textContent = project.clientName || '-';
+            if (projectDetailLead) projectDetailLead.textContent = project.leadName || '-';
+            if (projectDetailPriority) {
+                const prio = project.priority || 'medium';
+                projectDetailPriority.textContent = prio.charAt(0).toUpperCase() + prio.slice(1);
+            }
+            if (projectDetailStatus) {
+                projectDetailStatus.textContent = (project.status || 'active').replace('_', ' ');
+            }
+            if (projectDetailProgress) {
+                projectDetailProgress.textContent = String(project.progressPct || 0) + '%';
+            }
+            if (projectDetailDue) projectDetailDue.textContent = project.dueDate || '-';
+
+            if (projectDetailLogo && projectDetailLogoEmpty) {
+                if (isSafeLogoSrc(project.logoUrl)) {
+                    projectDetailLogo.src = project.logoUrl;
+                    projectDetailLogo.alt = (project.name || 'Project') + ' logo';
+                    projectDetailLogo.hidden = false;
+                    projectDetailLogoEmpty.hidden = true;
+                } else {
+                    projectDetailLogo.removeAttribute('src');
+                    projectDetailLogo.hidden = true;
+                    projectDetailLogoEmpty.hidden = false;
+                }
+            }
+
+            let targetUrl = resolvedUrl || '';
+            if (!targetUrl && project.projectUrl) {
+                try {
+                    const parsed = new URL(project.projectUrl, window.location.origin);
+                    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                        targetUrl = parsed.href;
+                    }
+                } catch (_err) {
+                    targetUrl = '';
+                }
+            }
+            if (projectDetailUrl) projectDetailUrl.value = targetUrl;
+            if (projectDetailOpenTab) {
+                if (targetUrl) {
+                    projectDetailOpenTab.href = targetUrl;
+                    projectDetailOpenTab.hidden = false;
+                } else {
+                    projectDetailOpenTab.removeAttribute('href');
+                    projectDetailOpenTab.hidden = true;
+                }
+            }
+            if (projectDetailCopy) projectDetailCopy.textContent = 'Copy Link';
+
+            projectDetailModal.hidden = false;
+            if (projectDetailClose) projectDetailClose.focus();
+        }
+
+        function closeProjectDetailModal() {
+            if (projectDetailModal) projectDetailModal.hidden = true;
+        }
+
+        if (projectDetailClose) projectDetailClose.addEventListener('click', closeProjectDetailModal);
+        if (projectDetailDone) projectDetailDone.addEventListener('click', closeProjectDetailModal);
+        if (projectDetailModal) {
+            projectDetailModal.addEventListener('click', function (event) {
+                if (event.target === projectDetailModal) closeProjectDetailModal();
+            });
+        }
+        if (projectDetailCopy && projectDetailUrl) {
+            projectDetailCopy.addEventListener('click', async function () {
+                if (!projectDetailUrl.value) return;
+                try {
+                    await navigator.clipboard.writeText(projectDetailUrl.value);
+                    projectDetailCopy.textContent = 'Copied';
+                    window.setTimeout(function () {
+                        projectDetailCopy.textContent = 'Copy Link';
+                    }, 1500);
+                } catch (_err) {
+                    projectDetailUrl.select();
+                }
+            });
+        }
+
         if (addPortfolioBtn) addPortfolioBtn.addEventListener('click', openPortfolioModal);
         if (portfolioModalClose) portfolioModalClose.addEventListener('click', closePortfolioModal);
         if (portfolioModalCancel) portfolioModalCancel.addEventListener('click', closePortfolioModal);
@@ -1071,7 +1293,7 @@
                 try {
                     const res = await fetch('/api/workspace/portfolio', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         body: JSON.stringify({
                             title: portfolioTitleInput ? portfolioTitleInput.value.trim() : '',
                             category: portfolioCategoryInput ? portfolioCategoryInput.value : 'Backend',
@@ -1118,16 +1340,19 @@
                     projectFormError.textContent = '';
                 }
                 try {
+                    const selectedLogoFile = projectLogoInput && projectLogoInput.files ? projectLogoInput.files[0] : null;
+                    const logoUrl = await readProjectLogoFile(selectedLogoFile);
                     const res = await fetch('/api/workspace/projects', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         body: JSON.stringify({
                             name: projectNameInput ? projectNameInput.value.trim() : '',
                             clientName: projectClientInput ? projectClientInput.value.trim() : '',
                             leadName: projectLeadInput ? projectLeadInput.value.trim() : '',
                             priority: projectPriorityInput ? projectPriorityInput.value : 'medium',
                             progressPct: projectProgressInput ? Number(projectProgressInput.value) : 0,
-                            dueDate: projectDueInput ? projectDueInput.value : ''
+                            dueDate: projectDueInput ? projectDueInput.value : '',
+                            logoUrl: logoUrl
                         })
                     });
                     const data = await res.json();
@@ -1153,6 +1378,10 @@
         }
 
         loadPortfolio();
+        const initialProjectQuery = new URLSearchParams(window.location.search).get('project');
+        if (initialProjectQuery && projectsSearch) {
+            projectsSearch.value = initialProjectQuery;
+        }
         loadProjects();
 
         const initialModule = window.location.hash.replace(/^#/, '') || 'dashboard';

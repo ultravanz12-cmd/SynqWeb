@@ -1,6 +1,7 @@
 const http = require("http");
 const config = require("./config/env");
 const app = require("./app");
+const { closeDatabasePool } = require("./database/connection");
 
 const server = http.createServer(app);
 
@@ -13,13 +14,19 @@ server.listen(config.port, config.host, () => {
 
 function shutdown(signal) {
   console.log(`[SynqWeb] Received ${signal}. Shutting down gracefully...`);
-  server.close((err) => {
+  server.close(async (err) => {
     if (err) {
       console.error("[SynqWeb] Error during shutdown:", err);
       process.exit(1);
     }
-    console.log("[SynqWeb] Server closed cleanly.");
-    process.exit(0);
+    try {
+      await closeDatabasePool();
+      console.log("[SynqWeb] Server and DB pool closed cleanly.");
+      process.exit(0);
+    } catch (poolErr) {
+      console.error("[SynqWeb] Error closing DB pool:", poolErr);
+      process.exit(1);
+    }
   });
 
   setTimeout(() => {

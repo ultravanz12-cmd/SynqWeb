@@ -22,8 +22,9 @@ function sign(payloadPart) {
   return crypto.createHmac("sha256", config.tokenSecret).update(payloadPart).digest("base64url");
 }
 
-function issueToken(user) {
+function issueToken(user, sessionId = null) {
   const payload = { sub: user.id, role: user.role, exp: Date.now() + TOKEN_TTL_MS };
+  if (sessionId) payload.sid = sessionId;
   const payloadPart = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   return `${payloadPart}.${sign(payloadPart)}`;
 }
@@ -82,10 +83,36 @@ function requireAuth(...roles) {
         const canManageSettings =
           isAdminUser(user) || (user.role === "leadtech" && safe.allowedModules.includes("settings"));
         req.user = { ...safe, isAdmin: canManageSettings };
+        req.sessionId = typeof payload.sid === "string" ? payload.sid : null;
         return next();
       })
       .catch(next);
   };
+}
+
+/**
+ * Populates req.user and req.sessionId when a valid Bearer token is present,
+ * without blocking requests that don't carry one. Useful for audit attribution.
+ */
+function attachOptionalAuth(req, _res, next) {
+  const token = readBearer(req);
+  if (!token) return next();
+  const payload = verifyToken(token);
+  if (!payload) return next();
+
+  readStore()
+    .then((store) => {
+      const user = store.users.find((u) => u.id === payload.sub);
+      if (user && user.status === "active" && user.role === payload.role) {
+        const safe = sanitizeUser(user);
+        const canManageSettings =
+          isAdminUser(user) || (user.role === "leadtech" && safe.allowedModules.includes("settings"));
+        req.user = { ...safe, isAdmin: canManageSettings };
+        req.sessionId = typeof payload.sid === "string" ? payload.sid : null;
+      }
+      return next();
+    })
+    .catch(() => next());
 }
 
 // Use after requireAuth(): narrows a route to some roles without re-reading the account.
@@ -103,4 +130,4 @@ function requireAdmin(req, res, next) {
   return res.status(403).json({ error: "Only an Admin (App Settings access) can do this." });
 }
 
-module.exports = { issueToken, verifyToken, requireAuth, allowRoles, requireAdmin };
+module.exports = { issueToken, verifyToken, requireAuth, attachOptionalAuth, allowRoles, requireAdmin };
