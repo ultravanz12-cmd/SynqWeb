@@ -126,6 +126,7 @@ const PUBLIC_USER_FIELDS = [
   "username",
   "email",
   "displayName",
+  "avatarUrl",
   "role",
   "roleLabel",
   "specialty",
@@ -182,6 +183,7 @@ function rowToUser(row) {
     email: row.email,
     passwordHash: row.password_hash,
     displayName: row.display_name,
+    avatarUrl: row.avatar_url || "",
     role: row.role,
     roleLabel: row.role_label,
     specialty: row.specialty,
@@ -233,12 +235,13 @@ async function writeStore(store) {
 
     for (const u of store.users) {
       await client.query(
-        `INSERT INTO users (id, username, email, password_hash, display_name, role, role_label,
+        `INSERT INTO users (id, username, email, password_hash, display_name, avatar_url, role, role_label,
                             specialty, status, is_main, allowed_modules, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
          ON CONFLICT (id) DO UPDATE SET
            username = EXCLUDED.username, email = EXCLUDED.email,
            password_hash = EXCLUDED.password_hash, display_name = EXCLUDED.display_name,
+           avatar_url = EXCLUDED.avatar_url,
            role = EXCLUDED.role, role_label = EXCLUDED.role_label,
            specialty = EXCLUDED.specialty, status = EXCLUDED.status,
            is_main = EXCLUDED.is_main, allowed_modules = EXCLUDED.allowed_modules,
@@ -249,6 +252,7 @@ async function writeStore(store) {
           u.email,
           u.passwordHash,
           u.displayName || u.username,
+          u.avatarUrl || "",
           u.role,
           u.roleLabel || ROLE_LABELS[u.role],
           u.specialty || "",

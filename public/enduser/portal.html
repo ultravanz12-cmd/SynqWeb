@@ -57,6 +57,24 @@
                         </button>
                     </li>
                     <li>
+                        <button type="button" class="nav-item" data-module="updates">
+                            <!-- Heroicon: bell -->
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                            </svg>
+                            <span>Updates</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="nav-item" data-module="help-faq">
+                            <!-- Heroicon: question-mark-circle -->
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
+                            </svg>
+                            <span>Help / FAQ</span>
+                        </button>
+                    </li>
+                    <li>
                         <button type="button" class="nav-item" data-module="profile-settings">
                             <!-- Heroicon: user-circle -->
                             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -249,16 +267,75 @@
                         </div>
                     </div>
 
+                    <!-- 4 My Reports KPI Cards -->
+                    <div class="kpi-grid">
+                        <button type="button" class="card kpi-card kpi-card--interactive is-active"
+                            data-report-kpi="all" aria-pressed="true">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">Total</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-all" class="kpi-card__value">0</span>
+                            <span id="reports-kpi-all-sub" class="kpi-card__sub">0 closed</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-report-kpi="resolved" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--success-solid">Check the Fix</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-resolved" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Waiting for confirmation</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-report-kpi="open" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--warning-solid">Waiting</span>
+                                <svg class="icon kpi-icon kpi-icon--warning" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-open" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Waiting for assignment</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-report-kpi="active" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">Being Fixed</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-active" class="kpi-card__value">0</span>
+                            <span id="reports-kpi-active-sub" class="kpi-card__sub">0 assigned • 0 working</span>
+                        </button>
+                    </div>
+
                     <article class="card panel-card">
-                        <div id="reports-tabs" class="segmented-tabs" role="tablist" aria-label="Report status">
-                            <button type="button" id="reports-tab-all" class="seg-tab is-active" role="tab" aria-selected="true" aria-controls="reports-panel" data-report-status="all">All <span data-report-count="all">(0)</span></button>
-                            <button type="button" id="reports-tab-resolved" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="resolved">Check the Fix <span data-report-count="resolved">(0)</span></button>
-                            <button type="button" id="reports-tab-open" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="open">Waiting <span data-report-count="open">(0)</span></button>
-                            <button type="button" id="reports-tab-active" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="active">Being Fixed <span data-report-count="active">(0)</span></button>
-                            <button type="button" id="reports-tab-closed" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="closed">Closed <span data-report-count="closed">(0)</span></button>
+                        <div class="card__header card__header--between">
+                            <h2 class="card__title">Reported Issues</h2>
+                            <button type="button" id="reports-closed-btn" class="btn btn--outline btn--xs"
+                                data-report-filter="closed" aria-pressed="false">
+                                Closed <span data-report-count="closed">(0)</span>
+                            </button>
                         </div>
 
-                        <div id="reports-panel" role="tabpanel" aria-labelledby="reports-tab-all">
+                        <div id="reports-panel">
                             <div class="table-wrap">
                                 <table class="data-table">
                                     <caption class="visually-hidden">My reported issues</caption>
@@ -296,6 +373,22 @@
 
                     <article class="card panel-card report-card">
                         <form id="profile-form" class="report-form" novalidate>
+                            <div class="profile-avatar-row">
+                                <span id="profile-avatar-preview" class="avatar avatar--xl avatar--teal" aria-hidden="true">EU</span>
+                                <div class="profile-avatar-meta">
+                                    <p class="form-label">Profile Picture</p>
+                                    <p class="field-help">PNG, JPG, or WebP. Resized automatically when you upload.</p>
+                                    <div class="profile-avatar-actions">
+                                        <input id="profile-avatar-input" name="avatar" type="file"
+                                            accept="image/png,image/jpeg,image/webp" class="visually-hidden"
+                                            aria-describedby="profile-avatar-error">
+                                        <label for="profile-avatar-input" class="btn btn--outline btn--sm">Change Photo</label>
+                                        <button type="button" id="profile-avatar-remove" class="btn btn--outline btn--sm" hidden>Remove</button>
+                                    </div>
+                                    <p id="profile-avatar-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+                            </div>
+
                             <div class="form-grid-2">
                                 <div class="form-field">
                                     <label for="profile-username" class="form-label">Username</label>
@@ -351,6 +444,108 @@
                             </div>
                         </form>
                     </article>
+                </section>
+
+                <!-- =========================================================
+                     UPDATES
+                     ========================================================= -->
+                <section id="view-updates" class="module-view" aria-labelledby="heading-updates" hidden>
+                    <div class="page-header">
+                        <div>
+                            <h1 id="heading-updates" class="page-title">Updates</h1>
+                            <p class="page-subtitle">Latest status changes and developer progress on your reported issues.</p>
+                        </div>
+                        <div class="page-actions">
+                            <button type="button" id="updates-refresh" class="btn btn--outline btn--sm">Refresh</button>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid">
+                        <button type="button" class="card kpi-card kpi-card--interactive is-active"
+                            data-update-kpi="all" aria-pressed="true">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">All Updates</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                                </svg>
+                            </span>
+                            <span id="updates-kpi-all" class="kpi-card__value">0</span>
+                            <span id="updates-kpi-all-sub" class="kpi-card__sub">0 waiting</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-update-kpi="resolved" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--success-solid">Needs Confirmation</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="updates-kpi-resolved" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Fixes ready to check</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-update-kpi="active" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">In Progress</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="updates-kpi-active" class="kpi-card__value">0</span>
+                            <span id="updates-kpi-active-sub" class="kpi-card__sub">0 assigned • 0 working</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-update-kpi="closed" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--neutral-soft">Closed</span>
+                                <svg class="icon kpi-icon kpi-icon--neutral" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="m4.5 12.75 6 6 9-13.5" />
+                                </svg>
+                            </span>
+                            <span id="updates-kpi-closed" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Confirmed &amp; closed</span>
+                        </button>
+                    </div>
+
+                    <article class="card panel-card">
+                        <div id="updates-tabs" class="segmented-tabs" role="tablist" aria-label="Update filters">
+                            <button type="button" id="updates-tab-all" class="seg-tab is-active" role="tab" aria-selected="true" aria-controls="updates-panel" data-update-filter="all">All Updates</button>
+                            <button type="button" id="updates-tab-resolved" class="seg-tab" role="tab" aria-selected="false" aria-controls="updates-panel" tabindex="-1" data-update-filter="resolved">Needs Confirmation</button>
+                            <button type="button" id="updates-tab-active" class="seg-tab" role="tab" aria-selected="false" aria-controls="updates-panel" tabindex="-1" data-update-filter="active">In Progress</button>
+                            <button type="button" id="updates-tab-closed" class="seg-tab" role="tab" aria-selected="false" aria-controls="updates-panel" tabindex="-1" data-update-filter="closed">Closed</button>
+                        </div>
+
+                        <div id="updates-panel" role="tabpanel" aria-labelledby="updates-tab-all">
+                            <ul id="updates-feed" class="updates-feed" aria-live="polite">
+                                <li class="updates-feed__empty">Loading updates...</li>
+                            </ul>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- =========================================================
+                     HELP / FAQ
+                     ========================================================= -->
+                <section id="view-help-faq" class="module-view" aria-labelledby="heading-help-faq" hidden>
+                    <div class="page-header">
+                        <div>
+                            <h1 id="heading-help-faq" class="page-title">Help / FAQ</h1>
+                            <p class="page-subtitle">Frequently asked questions and troubleshooting guides.</p>
+                        </div>
+                    </div>
+
+                    <article id="help-faq-container" class="card panel-card"></article>
                 </section>
             </main>
         </div>

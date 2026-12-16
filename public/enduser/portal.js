@@ -22,6 +22,8 @@
     const MODULES = {
         'report-issue': { page: 'Report an Issue', title: 'Report an Issue | SynqWeb Support' },
         'my-reports': { page: 'My Reports', title: 'My Reports | SynqWeb Support' },
+        updates: { page: 'Updates', title: 'Updates | SynqWeb Support' },
+        'help-faq': { page: 'Help / FAQ', title: 'Help / FAQ | SynqWeb Support' },
         'profile-settings': { page: 'Profile Settings', title: 'Profile Settings | SynqWeb Support' }
     };
     const REPORT_FIELDS = ['title', 'category', 'projectId', 'priority', 'description', 'steps'];
@@ -39,6 +41,28 @@
         return parts.slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('') || 'EU';
     }
 
+    function renderAvatar(node, avatarUrl, displayName) {
+        if (!node) return;
+        node.textContent = '';
+        if (avatarUrl) {
+            const img = document.createElement('img');
+            img.className = 'avatar__img';
+            img.src = avatarUrl;
+            img.alt = '';
+            node.appendChild(img);
+        } else {
+            node.textContent = initials(displayName);
+        }
+    }
+
+    function applyUserIdentity(displayName, avatarUrl) {
+        const name = displayName || 'End User';
+        if (byId('sidebar-user-name')) byId('sidebar-user-name').textContent = name;
+        if (byId('topbar-user-name')) byId('topbar-user-name').textContent = name;
+        renderAvatar(byId('sidebar-user-avatar'), avatarUrl, name);
+        renderAvatar(byId('topbar-user-avatar'), avatarUrl, name);
+    }
+
     // ---------------------------------------------------------------------
     // Shell: session guard, navigation, mobile drawer, sign out
     // ---------------------------------------------------------------------
@@ -50,10 +74,7 @@
         const menuBtn = byId('mobile-menu-btn');
         const breadcrumbPage = byId('breadcrumb-page');
 
-        if (byId('sidebar-user-name')) byId('sidebar-user-name').textContent = session.displayName || 'End User';
-        if (byId('topbar-user-name')) byId('topbar-user-name').textContent = session.displayName || 'End User';
-        if (byId('sidebar-user-avatar')) byId('sidebar-user-avatar').textContent = initials(session.displayName);
-        if (byId('topbar-user-avatar')) byId('topbar-user-avatar').textContent = initials(session.displayName);
+        applyUserIdentity(session.displayName, session.avatarUrl || '');
 
         function setSidebarOpen(open) {
             if (!sidebar || !backdrop || !menuBtn) return;
@@ -429,8 +450,30 @@
     // ---------------------------------------------------------------------
     function initReports() {
         const body = byId('reports-body');
-        const tabs = Array.from(document.querySelectorAll('#reports-tabs [data-report-status]'));
-        const panel = byId('reports-panel');
+        const updatesFeed = byId('updates-feed');
+        const updatesRefresh = byId('updates-refresh');
+        const updateTabs = Array.from(document.querySelectorAll('#updates-tabs [data-update-filter]'));
+        const updateKpiCards = Array.from(document.querySelectorAll('#view-updates .kpi-card--interactive[data-update-kpi]'));
+        const updateKpi = {
+            all: byId('updates-kpi-all'),
+            allSub: byId('updates-kpi-all-sub'),
+            resolved: byId('updates-kpi-resolved'),
+            active: byId('updates-kpi-active'),
+            activeSub: byId('updates-kpi-active-sub'),
+            closed: byId('updates-kpi-closed')
+        };
+        const updatesPanel = byId('updates-panel');
+        const closedBtn = byId('reports-closed-btn');
+        const kpiCards = Array.from(document.querySelectorAll('#view-my-reports .kpi-card--interactive[data-report-kpi]'));
+        const kpi = {
+            all: byId('reports-kpi-all'),
+            allSub: byId('reports-kpi-all-sub'),
+            resolved: byId('reports-kpi-resolved'),
+            open: byId('reports-kpi-open'),
+            active: byId('reports-kpi-active'),
+            activeSub: byId('reports-kpi-active-sub')
+        };
+        const panel = null;
         const search = byId('reports-search');
         const attention = byId('reports-attention');
         const d = {
@@ -463,7 +506,7 @@
             cancel: byId('ticket-note-cancel'),
             close: byId('ticket-note-close')
         };
-        const state = { tickets: [], filter: 'all', query: '', current: null, busy: false };
+        const state = { tickets: [], filter: 'all', updateFilter: 'all', query: '', current: null, busy: false };
 
         const CALLOUTS = {
             open: 'Waiting for an Admin to assign a developer.',
@@ -509,6 +552,64 @@
             return tr;
         }
 
+        function updateSummaryText(t) {
+            const dev = t.assignee ? t.assignee.displayName : 'a developer';
+            switch (t.status) {
+                case 'open': return 'Waiting for a Lead Tech to assign a developer.';
+                case 'assigned': return 'Assigned to ' + dev + ' and queued for work.';
+                case 'in_progress': return dev + ' is actively working on this issue.';
+                case 'resolved': return t.resolutionNote ? 'Fix ready: ' + t.resolutionNote : 'Marked resolved — please check and confirm.';
+                case 'closed': return 'Confirmed fixed and closed.';
+                default: return 'Ticket updated.';
+            }
+        }
+
+        function buildUpdateItem(t) {
+            const li = T.el('li', 'updates-feed__item');
+            const content = T.el('div', 'updates-feed__body');
+            const head = T.el('div', 'updates-feed__head');
+            head.appendChild(T.el('span', 'cell-mono', t.code));
+            head.appendChild(T.el('span', 'updates-feed__title', t.title));
+            head.appendChild(T.statusBadge(t.status));
+            content.appendChild(head);
+            content.appendChild(T.el('p', 'updates-feed__summary', updateSummaryText(t)));
+
+            const meta = T.el('div', 'updates-feed__meta');
+            const when = T.el('span', 'cell-nowrap text-muted', T.timeAgo(t.updatedAt));
+            when.title = T.formatDateTime(t.updatedAt);
+            meta.appendChild(when);
+            meta.appendChild(t.status === 'resolved'
+                ? T.button('Check Fix', 'btn btn--primary btn--xs', { 'data-action': 'view', 'data-ticket-id': t.id, 'aria-label': 'Check the fix for ' + t.code })
+                : T.button('View', 'btn btn--outline btn--xs', { 'data-action': 'view', 'data-ticket-id': t.id, 'aria-label': 'View ' + t.code }));
+
+            li.appendChild(content);
+            li.appendChild(meta);
+            return li;
+        }
+
+        function renderUpdates() {
+            if (!updatesFeed) return;
+            const items = state.tickets
+                .filter(function (t) {
+                    if (state.updateFilter === 'all') return true;
+                    if (state.updateFilter === 'active') return t.status === 'assigned' || t.status === 'in_progress';
+                    return t.status === state.updateFilter;
+                })
+                .slice()
+                .sort(function (a, b) {
+                    return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+                });
+            const fragment = document.createDocumentFragment();
+            items.forEach(function (t) { fragment.appendChild(buildUpdateItem(t)); });
+            if (!items.length) {
+                fragment.appendChild(T.el('li', 'updates-feed__empty', state.tickets.length
+                    ? 'No updates in this category.'
+                    : 'No updates yet. Report an issue to start tracking progress.'));
+            }
+            updatesFeed.textContent = '';
+            updatesFeed.appendChild(fragment);
+        }
+
         function render() {
             if (!body) return;
             const rows = state.tickets.filter(function (t) { return matchesFilter(t) && matchesQuery(t); });
@@ -524,10 +625,24 @@
         }
 
         function renderCounts(counts) {
-            tabs.forEach(function (tab) {
-                const badge = tab.querySelector('[data-report-count]');
-                if (badge) badge.textContent = '(' + (counts[tab.dataset.reportStatus] || 0) + ')';
-            });
+            if (kpi.all) kpi.all.textContent = String(counts.all || 0);
+            if (kpi.allSub) kpi.allSub.textContent = (counts.closed || 0) + ' closed';
+            if (kpi.resolved) kpi.resolved.textContent = String(counts.resolved || 0);
+            if (kpi.open) kpi.open.textContent = String(counts.open || 0);
+            if (kpi.active) kpi.active.textContent = String(counts.active || 0);
+            if (kpi.activeSub) kpi.activeSub.textContent = (counts.assigned || 0) + ' assigned • ' + (counts.in_progress || 0) + ' working';
+
+            if (closedBtn) {
+                const countEl = closedBtn.querySelector('[data-report-count="closed"]');
+                if (countEl) countEl.textContent = '(' + (counts.closed || 0) + ')';
+            }
+
+            if (updateKpi.all) updateKpi.all.textContent = String(counts.all || 0);
+            if (updateKpi.allSub) updateKpi.allSub.textContent = (counts.open || 0) + ' waiting';
+            if (updateKpi.resolved) updateKpi.resolved.textContent = String(counts.resolved || 0);
+            if (updateKpi.active) updateKpi.active.textContent = String(counts.active || 0);
+            if (updateKpi.activeSub) updateKpi.activeSub.textContent = (counts.assigned || 0) + ' assigned • ' + (counts.in_progress || 0) + ' working';
+            if (updateKpi.closed) updateKpi.closed.textContent = String(counts.closed || 0);
             if (attention) {
                 const waiting = counts.resolved || 0;
                 attention.hidden = waiting === 0;
@@ -542,41 +657,45 @@
                 state.tickets = data.tickets || [];
                 renderCounts(data.counts || {});
                 render();
+                renderUpdates();
             } catch (err) {
                 if (body) {
                     body.textContent = '';
                     body.appendChild(T.emptyRow(6, 'Could not load your reports: ' + err.message));
                 }
+                if (updatesFeed) {
+                    updatesFeed.textContent = '';
+                    updatesFeed.appendChild(T.el('li', 'updates-feed__empty', 'Could not load updates: ' + err.message));
+                }
             }
         }
 
-        // Tabs with arrow keys (roving tabindex)
-        tabs.forEach(function (tab, index) {
-            function select(target, moveFocus) {
-                tabs.forEach(function (t) {
-                    const on = t === target;
-                    t.classList.toggle('is-active', on);
-                    t.setAttribute('aria-selected', String(on));
-                    t.tabIndex = on ? 0 : -1;
-                });
-                if (panel) panel.setAttribute('aria-labelledby', target.id);
-                if (moveFocus) target.focus();
-                state.filter = STATUS_FILTERS.indexOf(target.dataset.reportStatus) !== -1 ? target.dataset.reportStatus : 'all';
-                render();
+        function setReportFilter(status) {
+            state.filter = STATUS_FILTERS.indexOf(status) !== -1 ? status : 'all';
+            kpiCards.forEach(function (card) {
+                const on = card.dataset.reportKpi === state.filter;
+                card.classList.toggle('is-active', on);
+                card.setAttribute('aria-pressed', String(on));
+            });
+            if (closedBtn) {
+                const on = state.filter === 'closed';
+                closedBtn.classList.toggle('is-active', on);
+                closedBtn.setAttribute('aria-pressed', String(on));
             }
-            tab.addEventListener('click', function () { select(tab, false); });
-            tab.addEventListener('keydown', function (event) {
-                let next = null;
-                if (event.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
-                else if (event.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
-                else if (event.key === 'Home') next = tabs[0];
-                else if (event.key === 'End') next = tabs[tabs.length - 1];
-                if (next) {
-                    event.preventDefault();
-                    select(next, true);
-                }
+            render();
+        }
+
+        kpiCards.forEach(function (card) {
+            card.addEventListener('click', function () {
+                setReportFilter(card.dataset.reportKpi || 'all');
             });
         });
+
+        if (closedBtn) {
+            closedBtn.addEventListener('click', function () {
+                setReportFilter(state.filter === 'closed' ? 'all' : 'closed');
+            });
+        }
 
         if (search) {
             search.addEventListener('input', T.debounce(function () {
@@ -613,10 +732,62 @@
 
         T.bindDialog(d.modal, [d.close, d.done]);
 
-        if (body) {
-            body.addEventListener('click', function (event) {
+        [body, updatesFeed].forEach(function (container) {
+            if (!container) return;
+            container.addEventListener('click', function (event) {
                 const btn = event.target.closest('button[data-action="view"]');
                 if (btn && btn.dataset.ticketId) openDetail(btn.dataset.ticketId, btn);
+            });
+        });
+
+        function syncUpdateKpis(filter) {
+            updateKpiCards.forEach(function (card) {
+                const on = card.dataset.updateKpi === filter;
+                card.classList.toggle('is-active', on);
+                card.setAttribute('aria-pressed', String(on));
+            });
+        }
+
+        function selectUpdateTab(target, moveFocus) {
+            updateTabs.forEach(function (t) {
+                const on = t === target;
+                t.classList.toggle('is-active', on);
+                t.setAttribute('aria-selected', String(on));
+                t.tabIndex = on ? 0 : -1;
+            });
+            if (updatesPanel) updatesPanel.setAttribute('aria-labelledby', target.id);
+            if (moveFocus) target.focus();
+            state.updateFilter = target.dataset.updateFilter || 'all';
+            syncUpdateKpis(state.updateFilter);
+            renderUpdates();
+        }
+
+        updateTabs.forEach(function (tab, index) {
+            tab.addEventListener('click', function () { selectUpdateTab(tab, false); });
+            tab.addEventListener('keydown', function (event) {
+                let next = null;
+                if (event.key === 'ArrowRight') next = updateTabs[(index + 1) % updateTabs.length];
+                else if (event.key === 'ArrowLeft') next = updateTabs[(index - 1 + updateTabs.length) % updateTabs.length];
+                else if (event.key === 'Home') next = updateTabs[0];
+                else if (event.key === 'End') next = updateTabs[updateTabs.length - 1];
+                if (next) {
+                    event.preventDefault();
+                    selectUpdateTab(next, true);
+                }
+            });
+        });
+
+        updateKpiCards.forEach(function (card) {
+            card.addEventListener('click', function () {
+                const filter = card.dataset.updateKpi || 'all';
+                const targetTab = updateTabs.find(function (t) { return t.dataset.updateFilter === filter; });
+                if (targetTab) selectUpdateTab(targetTab, false);
+            });
+        });
+
+        if (updatesRefresh) {
+            updatesRefresh.addEventListener('click', function () {
+                load();
             });
         }
 
@@ -707,9 +878,39 @@
     // ---------------------------------------------------------------------
     // Profile Settings
     // ---------------------------------------------------------------------
+    function resizeAvatarFile(file) {
+        return new Promise(function (resolve, reject) {
+            const reader = new FileReader();
+            reader.onerror = function () { reject(new Error('Could not read the selected image.')); };
+            reader.onload = function () {
+                const img = new Image();
+                img.onerror = function () { reject(new Error('Unsupported or corrupted image file.')); };
+                img.onload = function () {
+                    const max = 256;
+                    const scale = Math.min(1, max / Math.max(img.width, img.height));
+                    const w = Math.max(1, Math.round(img.width * scale));
+                    const h = Math.max(1, Math.round(img.height * scale));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) return reject(new Error('Image processing is unavailable in this browser.'));
+                    ctx.drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL('image/jpeg', 0.85));
+                };
+                img.src = String(reader.result || '');
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
     function initProfileSettings(session) {
         const form = byId('profile-form');
         if (!form) return;
+        const avatarPreview = byId('profile-avatar-preview');
+        const avatarInput = byId('profile-avatar-input');
+        const avatarRemove = byId('profile-avatar-remove');
+        const avatarErr = byId('profile-avatar-error');
         const usernameEl = byId('profile-username');
         const emailEl = byId('profile-email');
         const displayNameEl = byId('profile-display-name');
@@ -722,11 +923,47 @@
         const confirmPwErr = byId('profile-confirm-password-error');
         const formError = byId('profile-form-error');
         const submitBtn = byId('profile-submit');
+        let pendingAvatar = session.avatarUrl || '';
         let busy = false;
+
+        function syncAvatarPreview() {
+            const name = (displayNameEl && displayNameEl.value.trim()) || session.displayName || 'End User';
+            renderAvatar(avatarPreview, pendingAvatar, name);
+            if (avatarRemove) avatarRemove.hidden = !pendingAvatar;
+        }
 
         if (usernameEl) usernameEl.value = session.username || '';
         if (emailEl) emailEl.value = session.email || '';
         if (displayNameEl) displayNameEl.value = session.displayName || '';
+        syncAvatarPreview();
+
+        if (avatarInput) {
+            avatarInput.addEventListener('change', async function () {
+                const file = avatarInput.files && avatarInput.files[0];
+                if (!file) return;
+                if (avatarErr) avatarErr.textContent = '';
+                if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+                    if (avatarErr) avatarErr.textContent = 'Please choose a PNG, JPG, or WebP image.';
+                    avatarInput.value = '';
+                    return;
+                }
+                try {
+                    pendingAvatar = await resizeAvatarFile(file);
+                    syncAvatarPreview();
+                } catch (err) {
+                    if (avatarErr) avatarErr.textContent = err.message;
+                }
+            });
+        }
+
+        if (avatarRemove) {
+            avatarRemove.addEventListener('click', function () {
+                pendingAvatar = '';
+                if (avatarInput) avatarInput.value = '';
+                if (avatarErr) avatarErr.textContent = '';
+                syncAvatarPreview();
+            });
+        }
 
         [
             [displayNameEl, displayNameErr],
@@ -804,31 +1041,34 @@
                     method: 'PATCH',
                     body: {
                         displayName: displayName,
+                        avatarUrl: pendingAvatar,
                         currentPassword: currentPassword,
                         newPassword: newPassword
                     }
                 });
                 const updatedName = (data.user && data.user.displayName) || displayName;
+                const updatedAvatar = (data.user && data.user.avatarUrl !== undefined) ? data.user.avatarUrl : pendingAvatar;
+                pendingAvatar = updatedAvatar;
                 session.displayName = updatedName;
+                session.avatarUrl = updatedAvatar;
                 try {
                     window.sessionStorage.setItem('ticketing_active_session', JSON.stringify(session));
                 } catch (_err) {
                     // Ignore storage write errors
                 }
-                if (byId('sidebar-user-name')) byId('sidebar-user-name').textContent = updatedName;
-                if (byId('topbar-user-name')) byId('topbar-user-name').textContent = updatedName;
-                if (byId('sidebar-user-avatar')) byId('sidebar-user-avatar').textContent = initials(updatedName);
-                if (byId('topbar-user-avatar')) byId('topbar-user-avatar').textContent = initials(updatedName);
+                applyUserIdentity(updatedName, updatedAvatar);
+                syncAvatarPreview();
                 if (currentPwEl) currentPwEl.value = '';
                 if (newPwEl) newPwEl.value = '';
                 if (confirmPwEl) confirmPwEl.value = '';
                 T.toast('success', 'Profile settings saved.');
             } catch (err) {
                 const fe = err.fieldErrors || {};
+                if (fe.avatarUrl && avatarErr) avatarErr.textContent = fe.avatarUrl;
                 if (fe.displayName) T.setFieldError(displayNameEl, displayNameErr, fe.displayName);
                 if (fe.currentPassword) T.setFieldError(currentPwEl, currentPwErr, fe.currentPassword);
                 if (fe.newPassword) T.setFieldError(newPwEl, newPwErr, fe.newPassword);
-                if (!fe.displayName && !fe.currentPassword && !fe.newPassword) {
+                if (!fe.avatarUrl && !fe.displayName && !fe.currentPassword && !fe.newPassword) {
                     T.setFormError(formError, err.message);
                 }
             } finally {
@@ -855,7 +1095,7 @@
         const reports = initReports();
         let report = null;
         const shell = initShell(session, function (moduleId) {
-            if (moduleId === 'my-reports') reports.load();
+            if (moduleId === 'my-reports' || moduleId === 'updates') reports.load();
             if (moduleId === 'report-issue' && report) report.loadMeta();
         });
         report = initReportForm(shell, reports.load);
