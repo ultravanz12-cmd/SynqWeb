@@ -352,19 +352,42 @@
         navEl.appendChild(frag);
     }
 
+    const EVENT_COLUMNS = 7;
+    const SESSION_COLUMNS = 9;
+
+    // One full-width row for an empty table or a load error (announced to screen readers).
+    function renderMessageRow(tbody, colSpan, message, isError) {
+        if (!tbody) return;
+        tbody.textContent = '';
+        const tr = document.createElement('tr');
+        tr.className = isError ? 'empty-state-row empty-state-row--error' : 'empty-state-row';
+        const td = document.createElement('td');
+        td.colSpan = colSpan;
+        const text = document.createElement('span');
+        if (isError) text.setAttribute('role', 'alert');
+        text.textContent = message;
+        td.appendChild(text);
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+    }
+
+    async function readErrorMessage(res, fallback) {
+        try {
+            const data = await res.json();
+            if (data && typeof data.error === 'string' && data.error) return data.error;
+        } catch (_err) {
+            // Not JSON; use the fallback below
+        }
+        return fallback;
+    }
+
     function renderEventRows(events) {
         if (!els.tbody) return;
         els.tbody.textContent = '';
         state.eventsById.clear();
 
         if (!events || events.length === 0) {
-            const tr = document.createElement('tr');
-            tr.className = 'empty-state-row';
-            const td = document.createElement('td');
-            td.colSpan = 7;
-            td.textContent = 'No audit events match the selected filters.';
-            tr.appendChild(td);
-            els.tbody.appendChild(tr);
+            renderMessageRow(els.tbody, EVENT_COLUMNS, 'No audit events match the selected filters.', false);
             return;
         }
 
@@ -461,13 +484,12 @@
         els.sessionsTbody.textContent = '';
 
         if (!sessions || sessions.length === 0) {
-            const tr = document.createElement('tr');
-            tr.className = 'empty-state-row';
-            const td = document.createElement('td');
-            td.colSpan = 9;
-            td.textContent = 'No login sessions recorded yet. Sign in or out to populate session history.';
-            tr.appendChild(td);
-            els.sessionsTbody.appendChild(tr);
+            renderMessageRow(
+                els.sessionsTbody,
+                SESSION_COLUMNS,
+                'No login sessions recorded yet. Sign in or out to populate session history.',
+                false
+            );
             return;
         }
 
@@ -691,7 +713,12 @@
                     'X-SynqWeb-Portal': 'leadtech',
                 },
             });
-            if (!res.ok) return;
+            if (!res.ok) {
+                const message = await readErrorMessage(res, 'Audit logs could not be loaded.');
+                state.eventsById.clear();
+                renderMessageRow(els.tbody, EVENT_COLUMNS, 'Could not load audit logs: ' + message, true);
+                return;
+            }
             const data = await res.json();
 
             renderKpis(data.summary);
@@ -708,6 +735,13 @@
             }
         } catch (err) {
             console.error('[Audit Logs] Failed to load:', err);
+            state.eventsById.clear();
+            renderMessageRow(
+                els.tbody,
+                EVENT_COLUMNS,
+                'Could not reach the server to load audit logs. Check your connection, then select Refresh.',
+                true
+            );
         }
     }
 
@@ -733,7 +767,11 @@
                     'X-SynqWeb-Portal': 'leadtech',
                 },
             });
-            if (!res.ok) return;
+            if (!res.ok) {
+                const message = await readErrorMessage(res, 'Login sessions could not be loaded.');
+                renderMessageRow(els.sessionsTbody, SESSION_COLUMNS, 'Could not load login sessions: ' + message, true);
+                return;
+            }
             const data = await res.json();
             renderSessionRows(Array.isArray(data.sessions) ? data.sessions : []);
             renderPagination(els.sessionsPageNav, els.sessionsPageInfo, data.pagination, 'sessions', (nextPage) => {
@@ -742,6 +780,12 @@
             });
         } catch (err) {
             console.error('[Audit Sessions] Failed to load:', err);
+            renderMessageRow(
+                els.sessionsTbody,
+                SESSION_COLUMNS,
+                'Could not reach the server to load login sessions. Check your connection, then select Refresh.',
+                true
+            );
         }
     }
 
