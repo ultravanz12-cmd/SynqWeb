@@ -698,7 +698,7 @@ dd {
 }
 
 .split-grid--devteam {
-    grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr);
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .two-col-grid {
@@ -1324,31 +1324,6 @@ dd {
     font-weight: 600;
     color: var(--color-text-muted);
     min-width: 32px;
-}
-
-.health-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-}
-
-.health-stat dt {
-    font-size: 0.78rem;
-    color: var(--color-text-muted);
-    margin-bottom: 3px;
-}
-
-.health-stat__val {
-    font-family: var(--font-primary);
-    font-size: 0.92rem;
-    font-weight: 700;
-    color: var(--color-text-primary);
-}
-
-.health-stat__sub {
-    font-size: 0.76rem;
-    color: var(--color-text-muted);
-    margin-top: 2px;
 }
 
 .field-help {
@@ -2334,10 +2309,6 @@ dd {
 .form-input[aria-invalid="true"],
 .form-select[aria-invalid="true"] {
     border-color: var(--color-danger);
-}
-
-.health-stat__val {
-    overflow-wrap: anywhere;
 }
 
 .action-menu {
