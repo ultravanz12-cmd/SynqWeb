@@ -120,7 +120,7 @@
             if (session) {
                 const isAdmin = Boolean(
                     session.isMain ||
-                    String(session.roleLabel || '').toLowerCase() === 'admin' ||
+                    String(session.roleLabel || '').toLowerCase() === 'super admin' ||
                     String(session.username || '').toLowerCase() === 'admin@gmail.com'
                 );
                 return isAdmin
