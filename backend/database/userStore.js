@@ -48,7 +48,7 @@ const ALL_MODULES = Object.freeze([
 
 // The first module is where the portal opens.
 const ROLE_DEFAULT_MODULES = Object.freeze({
-  leadtech: ["system-monitor", "audit-logs", "sla-analytics", "settings"],
+  leadtech: ["system-monitor", "audit-logs", "sla-analytics", "settings", "tickets"],
   admin: ["dashboard", "tickets", "projects", "dev-team", "portfolio", "sla-analytics", "settings"],
   dev: [
     "dashboard",

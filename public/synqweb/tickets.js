@@ -50,7 +50,7 @@
         };
         if (!views.dashboard && !views.tickets) return;
         const session = T.getSession();
-        if (!session || session.role !== 'admin') return;
+        if (!session || session.role !== 'admin' && session.role !== 'leadtech') return;
 
         const dom = {
             search: byId('global-search-input'),
