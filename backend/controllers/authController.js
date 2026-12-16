@@ -89,7 +89,7 @@ const loginUser = asyncHandler(async (req, res) => {
       portal: "login",
       touchSession: false,
     });
-    return res.status(403).json({ error: "This account has been disabled. Contact your Lead Tech admin." });
+    return res.status(403).json({ error: "This account has been disabled. Contact your administrator." });
   }
 
   const valid = user && (await verifyPassword(password, user.passwordHash));
@@ -215,16 +215,27 @@ const logoutUser = asyncHandler(async (req, res) => {
   res.status(200).json({ status: "signed_out", sessionId: sessionId || null });
 });
 
-// PATCH /api/auth/profile  (any signed-in user updates their own display name / password)
+// PATCH /api/auth/profile  (any signed-in user updates their own display name / avatar / password)
+const AVATAR_DATA_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const MAX_AVATAR_CHARS = 350000;
+
 const updateProfile = asyncHandler(async (req, res) => {
   const body = req.body || {};
   const displayName = String(body.displayName || "").trim();
   const currentPassword = String(body.currentPassword || "");
   const newPassword = String(body.newPassword || "");
+  const hasAvatar = Object.prototype.hasOwnProperty.call(body, "avatarUrl");
+  const avatarUrl = hasAvatar ? String(body.avatarUrl || "").trim() : null;
 
   const fieldErrors = {};
   if (!displayName) fieldErrors.displayName = "Display name is required.";
   else if (displayName.length > 80) fieldErrors.displayName = "Keep display name to 80 characters or fewer.";
+
+  if (hasAvatar && avatarUrl) {
+    if (!AVATAR_DATA_RE.test(avatarUrl) || avatarUrl.length > MAX_AVATAR_CHARS) {
+      fieldErrors.avatarUrl = "Choose a PNG, JPG, or WebP image under 250 KB.";
+    }
+  }
 
   if (newPassword) {
     if (!currentPassword) fieldErrors.currentPassword = "Enter your current password to change it.";
@@ -253,6 +264,7 @@ const updateProfile = asyncHandler(async (req, res) => {
   }
 
   user.displayName = displayName;
+  if (hasAvatar) user.avatarUrl = avatarUrl;
   user.updatedAt = formatTimestamp();
   await writeStore(store);
 

@@ -5,6 +5,7 @@ const settingsRoutes = require("./settings.routes");
 const workspaceRoutes = require("./workspace.routes");
 const ticketRoutes = require("./tickets.routes");
 const auditRoutes = require("./audit.routes");
+const monitoringRoutes = require("./monitoring.routes");
 
 const router = express.Router();
 
@@ -15,6 +16,7 @@ router.use("/api/settings", settingsRoutes);
 router.use("/api/workspace", workspaceRoutes);
 router.use("/api/tickets", ticketRoutes);
 router.use("/api/audit", auditRoutes);
+router.use("/api/monitoring", monitoringRoutes);
 
 module.exports = router;
 

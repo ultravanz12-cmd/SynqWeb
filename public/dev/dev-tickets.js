@@ -57,6 +57,8 @@
                 steps: byId('ticket-detail-steps'),
                 resolutionWrap: byId('ticket-detail-resolution-wrap'),
                 resolution: byId('ticket-detail-resolution'),
+                attachmentsWrap: byId('ticket-detail-attachments-wrap'),
+                attachments: byId('ticket-detail-attachments'),
                 timeline: byId('ticket-detail-timeline'),
                 error: byId('ticket-detail-error'),
                 done: byId('ticket-detail-done'),
@@ -184,7 +186,7 @@
             });
             fill(dom.recentBody, rows, 7, state.active.length
                 ? 'No tickets match this filter.'
-                : 'Nothing assigned to you right now. New assignments from your Lead Tech show up here.');
+                : 'Nothing assigned to you right now. New assignments from your Admin show up here.');
         }
 
         function renderQueue() {

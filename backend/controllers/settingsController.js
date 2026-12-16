@@ -6,34 +6,64 @@ const {
   ROLES,
   ROLE_LABELS,
   ROLE_MODULE_SETS,
-  getDefaultModulesForUser,
+  ROLE_DEFAULT_MODULES,
   hashPassword,
   readStore,
   sanitizeUser,
   writeStore,
+  managedRolesFor,
+  visibleRolesFor,
+  canManageAccount,
 } = require("../database/userStore");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
 const { logAuditFromReq } = require("../database/auditStore");
 
-// Module checkboxes only apply to the Lead Tech portal. Developer and End User
-// portals have fixed modules, so anything else sent for them falls back to the
-// role's defaults.
-function normalizeAllowedModules(rawModules, fallbackUser) {
-  const roleModules = ROLE_MODULE_SETS[fallbackUser && fallbackUser.role] || ROLE_MODULE_SETS.leadtech;
-  if (!Array.isArray(rawModules) || rawModules.length === 0) {
-    return getDefaultModulesForUser(fallbackUser);
-  }
-  const filtered = rawModules
-    .map((m) => String(m || "").trim())
-    .filter((m) => roleModules.has(m));
-  return filtered.length > 0 ? Array.from(new Set(filtered)) : getDefaultModulesForUser(fallbackUser);
-}
+/**
+ * User accounts (App Settings > Accounts).
+ *
+ *   Super Admin (leadtech)  sees every account; creates and manages Admin
+ *                           accounts (the main Super Admin also manages the
+ *                           other Super Admins)
+ *   Admin                   sees, creates and manages Developer and End User
+ *                           accounts
+ *
+ * Nobody changes their own role, status or modules here; they can still update
+ * their own name, username, email and password.
+ */
 
 const VALID_ROLES = new Set(ROLES);
 const VALID_STATUSES = new Set(["active", "disabled"]);
-const ROLE_ERROR = "Role must be 'leadtech', 'dev' or 'enduser'.";
+
+// Module checkboxes apply to Admin accounts only. An empty list means "the
+// role's modules", so accounts follow later changes to the defaults.
+function normalizeAllowedModules(rawModules, role) {
+  if (role !== "admin" || !Array.isArray(rawModules)) return [];
+  const allowed = ROLE_MODULE_SETS.admin;
+  const picked = new Set(rawModules.map((m) => String(m || "").trim()).filter((m) => allowed.has(m)));
+  const ordered = ROLE_DEFAULT_MODULES.admin.filter((m) => picked.has(m));
+  return ordered.length === ROLE_DEFAULT_MODULES.admin.length ? [] : ordered;
+}
+
+// Only developers keep a specialty
+function specialtyFor(role, value) {
+  return role === "dev" ? String(value || "").trim() || "Fullstack" : "";
+}
+
+function roleList(roles) {
+  return roles.map((r) => ROLE_LABELS[r]).join(" and ");
+}
+
+function forbidden(res, message) {
+  return res.status(403).json({ error: message });
+}
+
+function toListItem(actor, user) {
+  return { ...sanitizeUser(user), canManage: canManageAccount(actor, user), isSelf: actor.id === user.id };
+}
 
 const listUsers = asyncHandler(async (req, res) => {
+  const actor = req.user;
+  const visible = new Set(visibleRolesFor(actor));
   const store = await readStore();
   const search = String(req.query.search || "").trim().toLowerCase();
   const roleFilter = String(req.query.role || "").trim().toLowerCase();
@@ -41,6 +71,7 @@ const listUsers = asyncHandler(async (req, res) => {
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit || "50", 10) || 50));
 
   const filtered = store.users.filter((user) => {
+    if (!visible.has(user.role)) return false;
     if (roleFilter && roleFilter !== "all" && user.role !== roleFilter) {
       return false;
     }
@@ -55,10 +86,12 @@ const listUsers = asyncHandler(async (req, res) => {
 
   const total = filtered.length;
   const start = (page - 1) * limit;
-  const items = filtered.slice(start, start + limit).map(sanitizeUser);
+  const items = filtered.slice(start, start + limit).map((user) => toListItem(actor, user));
 
   res.status(200).json({
     users: items,
+    visibleRoles: [...visible],
+    managedRoles: managedRolesFor(actor),
     pagination: {
       page,
       limit,
@@ -69,13 +102,14 @@ const listUsers = asyncHandler(async (req, res) => {
 });
 
 const createUser = asyncHandler(async (req, res) => {
+  const actor = req.user;
+  const managed = managedRolesFor(actor);
   const body = req.body || {};
   const username = String(body.username || "").trim();
   const email = String(body.email || "").trim().toLowerCase();
   const displayName = String(body.displayName || "").trim();
-  const role = String(body.role || "dev").trim().toLowerCase();
-  const roleLabel = String(body.roleLabel || ROLE_LABELS[role] || "Developer").trim();
-  const specialty = role === "enduser" ? "" : String(body.specialty || "Fullstack").trim();
+  const role = String(body.role || managed[0] || "").trim().toLowerCase();
+  const roleLabel = String(body.roleLabel || ROLE_LABELS[role] || "").trim();
   const status = VALID_STATUSES.has(String(body.status || "active").toLowerCase())
     ? String(body.status || "active").toLowerCase()
     : "active";
@@ -88,7 +122,10 @@ const createUser = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Please enter a valid email address." });
   }
   if (!VALID_ROLES.has(role)) {
-    return res.status(400).json({ error: ROLE_ERROR });
+    return res.status(400).json({ error: `Role must be one of: ${ROLES.join(", ")}.` });
+  }
+  if (!managed.includes(role)) {
+    return forbidden(res, `As ${ROLE_LABELS[actor.role]} you can create ${roleList(managed)} accounts only.`);
   }
 
   const store = await readStore();
@@ -107,20 +144,17 @@ const createUser = asyncHandler(async (req, res) => {
   }
 
   const now = formatTimestamp();
-  const baseUser = {
+  const newUser = {
     id: `usr-${crypto.randomUUID().slice(0, 8)}`,
     username,
     email,
     displayName,
     role,
-    roleLabel,
-    specialty,
+    roleLabel: roleLabel || ROLE_LABELS[role],
+    specialty: specialtyFor(role, body.specialty),
     status,
     isMain: false,
-  };
-  const newUser = {
-    ...baseUser,
-    allowedModules: normalizeAllowedModules(body.allowedModules, baseUser),
+    allowedModules: normalizeAllowedModules(body.allowedModules, role),
     passwordHash: await hashPassword(password),
     createdAt: now,
     updatedAt: now,
@@ -175,26 +209,31 @@ const createUser = asyncHandler(async (req, res) => {
     }
   }
 
-  res.status(201).json({ user: sanitizeUser(newUser) });
+  res.status(201).json({ user: toListItem(actor, newUser) });
 });
 
 const updateUser = asyncHandler(async (req, res) => {
+  const actor = req.user;
   const userId = String(req.params.id || "").trim();
   const body = req.body || {};
   const store = await readStore();
   const idx = store.users.findIndex((u) => u.id === userId);
 
-  if (idx === -1) {
+  if (idx === -1 || !visibleRolesFor(actor).includes(store.users[idx].role)) {
     return res.status(404).json({ error: "User account not found." });
   }
 
   const existing = store.users[idx];
+  const isSelf = existing.id === actor.id;
+  if (!isSelf && !canManageAccount(actor, existing)) {
+    return forbidden(res, `As ${ROLE_LABELS[actor.role]} you can change ${roleList(managedRolesFor(actor))} accounts only.`);
+  }
+
   const nextUsername = body.username !== undefined ? String(body.username).trim() : existing.username;
   const nextEmail = body.email !== undefined ? String(body.email).trim().toLowerCase() : existing.email;
   const nextDisplayName = body.displayName !== undefined ? String(body.displayName).trim() : existing.displayName;
   const nextRole = body.role !== undefined ? String(body.role).trim().toLowerCase() : existing.role;
   const nextRoleLabel = body.roleLabel !== undefined ? String(body.roleLabel).trim() : existing.roleLabel;
-  const nextSpecialty = body.specialty !== undefined ? String(body.specialty).trim() : existing.specialty;
   const nextStatus = body.status !== undefined ? String(body.status).trim().toLowerCase() : existing.status;
 
   if (!nextUsername || !nextEmail || !nextDisplayName) {
@@ -204,16 +243,16 @@ const updateUser = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Please enter a valid email address." });
   }
   if (!VALID_ROLES.has(nextRole)) {
-    return res.status(400).json({ error: ROLE_ERROR });
-  }
-  if (existing.isMain && nextRole !== "leadtech") {
-    return res.status(400).json({ error: "The primary admin account must stay a Lead Tech." });
+    return res.status(400).json({ error: `Role must be one of: ${ROLES.join(", ")}.` });
   }
   if (!VALID_STATUSES.has(nextStatus)) {
     return res.status(400).json({ error: "Status must be 'active' or 'disabled'." });
   }
-  if (existing.isMain && nextStatus === "disabled") {
-    return res.status(400).json({ error: "The primary admin account cannot be disabled." });
+  if (isSelf && (nextRole !== existing.role || nextStatus !== existing.status)) {
+    return forbidden(res, "You cannot change your own role or status.");
+  }
+  if (!isSelf && !managedRolesFor(actor).includes(nextRole)) {
+    return forbidden(res, `You can only give accounts these roles: ${roleList(managedRolesFor(actor))}.`);
   }
 
   const duplicate = store.users.find(
@@ -235,19 +274,19 @@ const updateUser = asyncHandler(async (req, res) => {
     nextPasswordHash = await hashPassword(String(body.password));
   }
 
+  const roleChanged = nextRole !== existing.role;
   const updated = {
     ...existing,
     username: nextUsername,
     email: nextEmail,
     displayName: nextDisplayName,
     role: nextRole,
-    roleLabel: nextRoleLabel || ROLE_LABELS[nextRole] || "Developer",
-    specialty: nextRole === "enduser" ? "" : nextSpecialty || "Fullstack",
+    roleLabel: (roleChanged && body.roleLabel === undefined ? "" : nextRoleLabel) || ROLE_LABELS[nextRole],
+    specialty: specialtyFor(nextRole, body.specialty !== undefined ? body.specialty : existing.specialty),
     status: nextStatus,
-    allowedModules: normalizeAllowedModules(
-      body.allowedModules !== undefined ? body.allowedModules : existing.allowedModules,
-      { ...existing, role: nextRole, roleLabel: nextRoleLabel }
-    ),
+    allowedModules: isSelf
+      ? existing.allowedModules
+      : normalizeAllowedModules(body.allowedModules !== undefined ? body.allowedModules : existing.allowedModules, nextRole),
     passwordHash: nextPasswordHash,
     updatedAt: formatTimestamp(),
   };
@@ -269,19 +308,23 @@ const updateUser = asyncHandler(async (req, res) => {
     metadata: { userId: updated.id, role: updated.role, status: updated.status, passwordChanged: Boolean(body.password) },
   });
 
-  res.status(200).json({ user: sanitizeUser(updated) });
+  res.status(200).json({ user: toListItem(actor, updated) });
 });
 
 const deleteUser = asyncHandler(async (req, res) => {
+  const actor = req.user;
   const userId = String(req.params.id || "").trim();
   const store = await readStore();
   const idx = store.users.findIndex((u) => u.id === userId);
 
-  if (idx === -1) {
+  if (idx === -1 || !visibleRolesFor(actor).includes(store.users[idx].role)) {
     return res.status(404).json({ error: "User account not found." });
   }
   if (store.users[idx].isMain) {
-    return res.status(400).json({ error: "The primary admin account cannot be removed." });
+    return res.status(400).json({ error: "The main Super Admin account cannot be removed." });
+  }
+  if (!canManageAccount(actor, store.users[idx])) {
+    return forbidden(res, `As ${ROLE_LABELS[actor.role]} you can remove ${roleList(managedRolesFor(actor))} accounts only.`);
   }
   if (store.users[idx].role === "dev") {
     const workspace = await readWorkspaceStore();

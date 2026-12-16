@@ -10,7 +10,7 @@ const {
   createPortfolioItem,
   deletePortfolioItem,
 } = require("../controllers/workspaceController");
-const { requireAuth, requireAdmin } = require("../middleware/auth");
+const { requireAuth } = require("../middleware/auth");
 const {
   getTeam,
   createDeveloper,
@@ -25,30 +25,31 @@ const {
 
 const router = express.Router();
 
-// Reading projects / portfolio: any signed-in account can view.
-router.get("/projects", requireAuth("leadtech", "dev", "enduser"), listProjects);
-router.get("/portfolio", requireAuth("leadtech", "dev", "enduser"), listPortfolio);
+// The Admin creates and runs the system projects, the portfolio and the Dev
+// Team. The Super Admin can read projects and the portfolio (oversight) and
+// approves developer specialty changes.
+const staff = requireAuth("leadtech", "admin");
+const adminOnly = requireAuth("admin");
+const superAdminOnly = requireAuth("leadtech");
 
-// Writing projects / portfolio: Lead Tech creates and manages; Admin approval
-// is not required for project/portfolio CRUD (handled by Lead Tech role).
-router.post("/projects", requireAuth("leadtech"), createProject);
-router.patch("/projects/:id", requireAuth("leadtech"), updateProject);
-router.delete("/projects/:id", requireAuth("leadtech"), deleteProject);
-router.post("/portfolio", requireAuth("leadtech"), createPortfolioItem);
-router.delete("/portfolio/:id", requireAuth("leadtech"), deletePortfolioItem);
+router.get("/projects", staff, listProjects);
+router.post("/projects", adminOnly, createProject);
+router.patch("/projects/:id", adminOnly, updateProject);
+router.delete("/projects/:id", adminOnly, deleteProject);
 
-// Dev Team: Lead Tech only. Reviewing specialty requests needs App Settings access.
-const leadOnly = requireAuth("leadtech");
+router.get("/portfolio", staff, listPortfolio);
+router.post("/portfolio", adminOnly, createPortfolioItem);
+router.delete("/portfolio/:id", adminOnly, deletePortfolioItem);
 
-router.get("/team", leadOnly, getTeam);
-router.post("/team/developers", leadOnly, createDeveloper);
-router.post("/team/members", leadOnly, addMember);
-router.patch("/team/members/:id", leadOnly, updateMember);
-router.delete("/team/members/:id", leadOnly, removeMember);
-router.post("/team/members/:id/specialty-requests", leadOnly, createSpecialtyRequest);
-router.get("/team/specialty-requests", leadOnly, requireAdmin, listSpecialtyRequests);
-router.patch("/team/specialty-requests/:id", leadOnly, requireAdmin, reviewSpecialtyRequest);
-router.delete("/team/specialty-requests/:id", leadOnly, cancelSpecialtyRequest);
+router.get("/team", adminOnly, getTeam);
+router.post("/team/developers", adminOnly, createDeveloper);
+router.post("/team/members", adminOnly, addMember);
+router.patch("/team/members/:id", adminOnly, updateMember);
+router.delete("/team/members/:id", adminOnly, removeMember);
+router.post("/team/members/:id/specialty-requests", adminOnly, createSpecialtyRequest);
+router.delete("/team/specialty-requests/:id", adminOnly, cancelSpecialtyRequest);
+router.get("/team/specialty-requests", superAdminOnly, listSpecialtyRequests);
+router.patch("/team/specialty-requests/:id", superAdminOnly, reviewSpecialtyRequest);
 
 module.exports = router;
 

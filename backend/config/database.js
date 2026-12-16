@@ -13,7 +13,13 @@ const sequelize = new Sequelize(
     {
         host: process.env.DB_HOST,
         port: process.env.DB_PORT,
-        dialect: "postgres"
+        dialect: "postgres",
+        // Keep the database's own time zone, like the pg pool in
+        // backend/database/db.js. By default Sequelize switches every
+        // connection to UTC, so CURRENT_TIMESTAMP and the TIMESTAMP columns
+        // it writes would be hours apart from the rows the rest of the app
+        // writes in local time (tickets showed as 8 hours old in UTC+8).
+        keepDefaultTimezone: true
     }
 );
 

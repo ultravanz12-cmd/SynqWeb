@@ -8,20 +8,20 @@
 --
 -- Demo sign-ins (change these before any real deployment).
 -- Sign in with either the email or the username.
---   Role       Email                      Username         Password
---   Lead Tech  admin@gmail.com            admin@gmail.com  password  (Main Admin)
---   Lead Tech  leadtech@synqweb.local     leadtech         lead123
---   Lead Tech  admin@synqweb.local        admin            admin123
---   Developer  alex.rivera@synqweb.local  dev              dev123    (Backend Dev)
---   End User   enduser@synqweb.local      enduser          user123   (reports issues)
+--   Role         Email                      Username         Password
+--   Super Admin  admin@gmail.com            admin@gmail.com  password  (main account)
+--   Super Admin  leadtech@synqweb.local     leadtech         lead123   (Lead Tech)
+--   Admin        admin@synqweb.local        admin            admin123
+--   Developer    alex.rivera@synqweb.local  dev              dev123    (Backend Dev)
+--   End User     enduser@synqweb.local      enduser          user123   (reports issues)
 -- password_hash format: "<salt hex>:<scrypt key hex>" (userStore.hashPassword).
 -- ==============================================================================
 
 INSERT INTO users (id, username, email, password_hash, display_name, role, role_label, specialty, status, is_main)
 VALUES
-    ('usr-admin-main', 'admin@gmail.com', 'admin@gmail.com', 'ea46999c4e5aa01c4ebd2ec24adb1072:90d293244be037e54b73fd0818ca30f709de4e73accfcc4e53d1d7b5baf7b418a08dadf2f79c50eaa8de47c8d0e8b07c5874d1aaa73f6a6601c3ce6c820ad5c9', 'Main Admin', 'leadtech', 'Admin', 'Platform', 'active', TRUE),
-    ('usr-leadtech', 'leadtech', 'leadtech@synqweb.local', 'c340674a2d654104d1d129ffc739efec:32ab17a3f45c94c16a89f69462c3a6de15fd55a4cfbaf05d9c5c1ce22cf43c1a84487c716aae8d675e6e18268490926cbfdabb780bc607115ae57f8ba698f52c', 'Lead Engineer', 'leadtech', 'Lead Tech', 'Operations', 'active', FALSE),
-    ('usr-admin', 'admin', 'admin@synqweb.local', '206b1841366ae88e2dd977624198a6be:0b516d1a655f5ee5556000858704c17cbb736855b6d3c22296243921acf4a42de472a7fdcdeb8716db3eb3077a8a202819f32477cad3054f65363dbd18060dee', 'Lead Engineer', 'leadtech', 'Lead Tech', 'Operations', 'active', FALSE),
+    ('usr-admin-main', 'admin@gmail.com', 'admin@gmail.com', 'ea46999c4e5aa01c4ebd2ec24adb1072:90d293244be037e54b73fd0818ca30f709de4e73accfcc4e53d1d7b5baf7b418a08dadf2f79c50eaa8de47c8d0e8b07c5874d1aaa73f6a6601c3ce6c820ad5c9', 'Main Super Admin', 'leadtech', 'Super Admin', 'Platform', 'active', TRUE),
+    ('usr-leadtech', 'leadtech', 'leadtech@synqweb.local', 'c340674a2d654104d1d129ffc739efec:32ab17a3f45c94c16a89f69462c3a6de15fd55a4cfbaf05d9c5c1ce22cf43c1a84487c716aae8d675e6e18268490926cbfdabb780bc607115ae57f8ba698f52c', 'Lead Engineer', 'leadtech', 'Super Admin', 'Operations', 'active', FALSE),
+    ('usr-admin', 'admin', 'admin@synqweb.local', '206b1841366ae88e2dd977624198a6be:0b516d1a655f5ee5556000858704c17cbb736855b6d3c22296243921acf4a42de472a7fdcdeb8716db3eb3077a8a202819f32477cad3054f65363dbd18060dee', 'System Admin', 'admin', 'Admin', '', 'active', FALSE),
     ('usr-dev-alex', 'dev', 'alex.rivera@synqweb.local', 'ad30047360d5da9f98a014ea1688879e:b9718e19156dc0022fbc233c739ecb36be3b0b5ce112492e87904b6e59a55ec5e162dfaa74379c780a851a7775979b4d22f578b170b6ec04db9cb0ed49d48eee', 'Alex Rivera', 'dev', 'Backend Dev', 'Backend', 'active', FALSE),
     ('usr-enduser-demo', 'enduser', 'enduser@synqweb.local', 'b130e14d0fe520b45d15229fd0b7ae2e:bd2389ba8d421242caeed138081d334b91d0bd0bdf6451407460502e875bee4afac7993011e9ff8eeb734edbe8f41eb21625f57ab1f7977322a9eb8d3a7e048b', 'Jamie Santos', 'enduser', 'End User', '', 'active', FALSE)
 ON CONFLICT DO NOTHING;
