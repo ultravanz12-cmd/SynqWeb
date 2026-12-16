@@ -38,6 +38,28 @@
         return parts.slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('') || 'EU';
     }
 
+    function renderAvatar(node, avatarUrl, displayName) {
+        if (!node) return;
+        node.textContent = '';
+        if (avatarUrl) {
+            const img = document.createElement('img');
+            img.className = 'avatar__img';
+            img.src = avatarUrl;
+            img.alt = '';
+            node.appendChild(img);
+        } else {
+            node.textContent = initials(displayName);
+        }
+    }
+
+    function applyUserIdentity(displayName, avatarUrl) {
+        const name = displayName || 'End User';
+        if (byId('sidebar-user-name')) byId('sidebar-user-name').textContent = name;
+        if (byId('topbar-user-name')) byId('topbar-user-name').textContent = name;
+        renderAvatar(byId('sidebar-user-avatar'), avatarUrl, name);
+        renderAvatar(byId('topbar-user-avatar'), avatarUrl, name);
+    }
+
     // ---------------------------------------------------------------------
     // Shell: session guard, navigation, mobile drawer, sign out
     // ---------------------------------------------------------------------
@@ -49,10 +71,7 @@
         const menuBtn = byId('mobile-menu-btn');
         const breadcrumbPage = byId('breadcrumb-page');
 
-        if (byId('sidebar-user-name')) byId('sidebar-user-name').textContent = session.displayName || 'End User';
-        if (byId('topbar-user-name')) byId('topbar-user-name').textContent = session.displayName || 'End User';
-        if (byId('sidebar-user-avatar')) byId('sidebar-user-avatar').textContent = initials(session.displayName);
-        if (byId('topbar-user-avatar')) byId('topbar-user-avatar').textContent = initials(session.displayName);
+        applyUserIdentity(session.displayName, session.avatarUrl || '');
 
         function setSidebarOpen(open) {
             if (!sidebar || !backdrop || !menuBtn) return;
@@ -580,9 +599,39 @@
     // ---------------------------------------------------------------------
     // Profile Settings
     // ---------------------------------------------------------------------
+    function resizeAvatarFile(file) {
+        return new Promise(function (resolve, reject) {
+            const reader = new FileReader();
+            reader.onerror = function () { reject(new Error('Could not read the selected image.')); };
+            reader.onload = function () {
+                const img = new Image();
+                img.onerror = function () { reject(new Error('Unsupported or corrupted image file.')); };
+                img.onload = function () {
+                    const max = 256;
+                    const scale = Math.min(1, max / Math.max(img.width, img.height));
+                    const w = Math.max(1, Math.round(img.width * scale));
+                    const h = Math.max(1, Math.round(img.height * scale));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) return reject(new Error('Image processing is unavailable in this browser.'));
+                    ctx.drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL('image/jpeg', 0.85));
+                };
+                img.src = String(reader.result || '');
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
     function initProfileSettings(session) {
         const form = byId('profile-form');
         if (!form) return;
+        const avatarPreview = byId('profile-avatar-preview');
+        const avatarInput = byId('profile-avatar-input');
+        const avatarRemove = byId('profile-avatar-remove');
+        const avatarErr = byId('profile-avatar-error');
         const usernameEl = byId('profile-username');
         const emailEl = byId('profile-email');
         const displayNameEl = byId('profile-display-name');
@@ -595,11 +644,47 @@
         const confirmPwErr = byId('profile-confirm-password-error');
         const formError = byId('profile-form-error');
         const submitBtn = byId('profile-submit');
+        let pendingAvatar = session.avatarUrl || '';
         let busy = false;
+
+        function syncAvatarPreview() {
+            const name = (displayNameEl && displayNameEl.value.trim()) || session.displayName || 'End User';
+            renderAvatar(avatarPreview, pendingAvatar, name);
+            if (avatarRemove) avatarRemove.hidden = !pendingAvatar;
+        }
 
         if (usernameEl) usernameEl.value = session.username || '';
         if (emailEl) emailEl.value = session.email || '';
         if (displayNameEl) displayNameEl.value = session.displayName || '';
+        syncAvatarPreview();
+
+        if (avatarInput) {
+            avatarInput.addEventListener('change', async function () {
+                const file = avatarInput.files && avatarInput.files[0];
+                if (!file) return;
+                if (avatarErr) avatarErr.textContent = '';
+                if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+                    if (avatarErr) avatarErr.textContent = 'Please choose a PNG, JPG, or WebP image.';
+                    avatarInput.value = '';
+                    return;
+                }
+                try {
+                    pendingAvatar = await resizeAvatarFile(file);
+                    syncAvatarPreview();
+                } catch (err) {
+                    if (avatarErr) avatarErr.textContent = err.message;
+                }
+            });
+        }
+
+        if (avatarRemove) {
+            avatarRemove.addEventListener('click', function () {
+                pendingAvatar = '';
+                if (avatarInput) avatarInput.value = '';
+                if (avatarErr) avatarErr.textContent = '';
+                syncAvatarPreview();
+            });
+        }
 
         [
             [displayNameEl, displayNameErr],
@@ -677,21 +762,23 @@
                     method: 'PATCH',
                     body: {
                         displayName: displayName,
+                        avatarUrl: pendingAvatar,
                         currentPassword: currentPassword,
                         newPassword: newPassword
                     }
                 });
                 const updatedName = (data.user && data.user.displayName) || displayName;
+                const updatedAvatar = (data.user && data.user.avatarUrl !== undefined) ? data.user.avatarUrl : pendingAvatar;
+                pendingAvatar = updatedAvatar;
                 session.displayName = updatedName;
+                session.avatarUrl = updatedAvatar;
                 try {
                     window.sessionStorage.setItem('ticketing_active_session', JSON.stringify(session));
                 } catch (_err) {
                     // Ignore storage write errors
                 }
-                if (byId('sidebar-user-name')) byId('sidebar-user-name').textContent = updatedName;
-                if (byId('topbar-user-name')) byId('topbar-user-name').textContent = updatedName;
-                if (byId('sidebar-user-avatar')) byId('sidebar-user-avatar').textContent = initials(updatedName);
-                if (byId('topbar-user-avatar')) byId('topbar-user-avatar').textContent = initials(updatedName);
+                applyUserIdentity(updatedName, updatedAvatar);
+                syncAvatarPreview();
                 if (currentPwEl) currentPwEl.value = '';
                 if (newPwEl) newPwEl.value = '';
                 if (confirmPwEl) confirmPwEl.value = '';

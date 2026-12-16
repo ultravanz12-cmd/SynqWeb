@@ -278,6 +278,7 @@
                         email: payload.user.email,
                         username: payload.user.username,
                         displayName: payload.user.displayName,
+                        avatarUrl: payload.user.avatarUrl || '',
                         role: payload.user.role,
                         roleLabel: payload.user.roleLabel,
                         isMain: Boolean(payload.user.isMain),
