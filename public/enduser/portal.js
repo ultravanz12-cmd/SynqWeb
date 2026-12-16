@@ -20,7 +20,8 @@
     };
     const MODULES = {
         'report-issue': { page: 'Report an Issue', title: 'Report an Issue | SynqWeb Support' },
-        'my-reports': { page: 'My Reports', title: 'My Reports | SynqWeb Support' }
+        'my-reports': { page: 'My Reports', title: 'My Reports | SynqWeb Support' },
+        'profile-settings': { page: 'Profile Settings', title: 'Profile Settings | SynqWeb Support' }
     };
     const REPORT_FIELDS = ['title', 'category', 'projectId', 'priority', 'description', 'steps'];
     const LIMITS = { title: 120, description: 2000, steps: 2000, note: 500 };
@@ -51,6 +52,7 @@
         if (byId('sidebar-user-name')) byId('sidebar-user-name').textContent = session.displayName || 'End User';
         if (byId('topbar-user-name')) byId('topbar-user-name').textContent = session.displayName || 'End User';
         if (byId('sidebar-user-avatar')) byId('sidebar-user-avatar').textContent = initials(session.displayName);
+        if (byId('topbar-user-avatar')) byId('topbar-user-avatar').textContent = initials(session.displayName);
 
         function setSidebarOpen(open) {
             if (!sidebar || !backdrop || !menuBtn) return;
@@ -90,9 +92,8 @@
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && !T.activeDialog()) setSidebarOpen(false);
         });
-        [byId('logout-btn'), byId('topbar-logout-btn')].forEach(function (btn) {
-            if (btn) btn.addEventListener('click', T.signOut);
-        });
+        const logoutBtn = byId('logout-btn');
+        if (logoutBtn) logoutBtn.addEventListener('click', T.signOut);
 
         return { activate: activate };
     }
@@ -542,6 +543,143 @@
         return { load: load };
     }
 
+    // ---------------------------------------------------------------------
+    // Profile Settings
+    // ---------------------------------------------------------------------
+    function initProfileSettings(session) {
+        const form = byId('profile-form');
+        if (!form) return;
+        const usernameEl = byId('profile-username');
+        const emailEl = byId('profile-email');
+        const displayNameEl = byId('profile-display-name');
+        const displayNameErr = byId('profile-display-name-error');
+        const currentPwEl = byId('profile-current-password');
+        const currentPwErr = byId('profile-current-password-error');
+        const newPwEl = byId('profile-new-password');
+        const newPwErr = byId('profile-new-password-error');
+        const confirmPwEl = byId('profile-confirm-password');
+        const confirmPwErr = byId('profile-confirm-password-error');
+        const formError = byId('profile-form-error');
+        const submitBtn = byId('profile-submit');
+        let busy = false;
+
+        if (usernameEl) usernameEl.value = session.username || '';
+        if (emailEl) emailEl.value = session.email || '';
+        if (displayNameEl) displayNameEl.value = session.displayName || '';
+
+        [
+            [displayNameEl, displayNameErr],
+            [currentPwEl, currentPwErr],
+            [newPwEl, newPwErr],
+            [confirmPwEl, confirmPwErr]
+        ].forEach(function (pair) {
+            if (!pair[0]) return;
+            pair[0].addEventListener('input', function () {
+                if (pair[0].getAttribute('aria-invalid') === 'true') {
+                    T.setFieldError(pair[0], pair[1], '');
+                }
+                T.setFormError(formError, '');
+            });
+        });
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            if (busy) return;
+            T.setFormError(formError, '');
+
+            const displayName = displayNameEl ? displayNameEl.value.trim() : '';
+            const currentPassword = currentPwEl ? currentPwEl.value : '';
+            const newPassword = newPwEl ? newPwEl.value : '';
+            const confirmPassword = confirmPwEl ? confirmPwEl.value : '';
+
+            let firstInvalid = null;
+            if (!displayName) {
+                T.setFieldError(displayNameEl, displayNameErr, 'Display name is required.');
+                firstInvalid = displayNameEl;
+            } else if (displayName.length > 80) {
+                T.setFieldError(displayNameEl, displayNameErr, 'Keep display name to 80 characters or fewer.');
+                firstInvalid = displayNameEl;
+            } else {
+                T.setFieldError(displayNameEl, displayNameErr, '');
+            }
+
+            if (newPassword || currentPassword || confirmPassword) {
+                if (!currentPassword) {
+                    T.setFieldError(currentPwEl, currentPwErr, 'Enter your current password.');
+                    if (!firstInvalid) firstInvalid = currentPwEl;
+                } else {
+                    T.setFieldError(currentPwEl, currentPwErr, '');
+                }
+                if (newPassword.length < 6) {
+                    T.setFieldError(newPwEl, newPwErr, 'New password must be at least 6 characters.');
+                    if (!firstInvalid) firstInvalid = newPwEl;
+                } else {
+                    T.setFieldError(newPwEl, newPwErr, '');
+                }
+                if (confirmPassword !== newPassword) {
+                    T.setFieldError(confirmPwEl, confirmPwErr, 'Passwords do not match.');
+                    if (!firstInvalid) firstInvalid = confirmPwEl;
+                } else {
+                    T.setFieldError(confirmPwEl, confirmPwErr, '');
+                }
+            } else {
+                T.setFieldError(currentPwEl, currentPwErr, '');
+                T.setFieldError(newPwEl, newPwErr, '');
+                T.setFieldError(confirmPwEl, confirmPwErr, '');
+            }
+
+            if (firstInvalid) {
+                firstInvalid.focus();
+                return;
+            }
+
+            busy = true;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving...';
+            }
+            try {
+                const data = await T.api('/api/auth/profile', {
+                    method: 'PATCH',
+                    body: {
+                        displayName: displayName,
+                        currentPassword: currentPassword,
+                        newPassword: newPassword
+                    }
+                });
+                const updatedName = (data.user && data.user.displayName) || displayName;
+                session.displayName = updatedName;
+                try {
+                    window.sessionStorage.setItem('ticketing_active_session', JSON.stringify(session));
+                } catch (_err) {
+                    // Ignore storage write errors
+                }
+                if (byId('sidebar-user-name')) byId('sidebar-user-name').textContent = updatedName;
+                if (byId('topbar-user-name')) byId('topbar-user-name').textContent = updatedName;
+                if (byId('sidebar-user-avatar')) byId('sidebar-user-avatar').textContent = initials(updatedName);
+                if (byId('topbar-user-avatar')) byId('topbar-user-avatar').textContent = initials(updatedName);
+                if (currentPwEl) currentPwEl.value = '';
+                if (newPwEl) newPwEl.value = '';
+                if (confirmPwEl) confirmPwEl.value = '';
+                T.toast('success', 'Profile settings saved.');
+            } catch (err) {
+                const fe = err.fieldErrors || {};
+                if (fe.displayName) T.setFieldError(displayNameEl, displayNameErr, fe.displayName);
+                if (fe.currentPassword) T.setFieldError(currentPwEl, currentPwErr, fe.currentPassword);
+                if (fe.newPassword) T.setFieldError(newPwEl, newPwErr, fe.newPassword);
+                if (!fe.displayName && !fe.currentPassword && !fe.newPassword) {
+                    T.setFormError(formError, err.message);
+                }
+            } finally {
+                busy = false;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Save Changes';
+                }
+            }
+        });
+    }
+
     function init() {
         const session = T.getSession();
         if (!session || !session.token) {
@@ -560,6 +698,7 @@
             if (moduleId === 'report-issue' && report) report.loadMeta();
         });
         report = initReportForm(shell, reports.load);
+        initProfileSettings(session);
 
         const hash = window.location.hash.replace(/^#/, '');
         const start = Object.prototype.hasOwnProperty.call(MODULES, hash) ? hash : 'report-issue';

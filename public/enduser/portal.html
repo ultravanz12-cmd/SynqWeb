@@ -55,6 +55,15 @@
                             <span id="reports-attention" class="nav-badge" hidden></span>
                         </button>
                     </li>
+                    <li>
+                        <button type="button" class="nav-item" data-module="profile-settings">
+                            <!-- Heroicon: user-circle -->
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                            </svg>
+                            <span>Profile Settings</span>
+                        </button>
+                    </li>
                 </ul>
             </nav>
 
@@ -98,14 +107,9 @@
 
                 <div class="topbar__right">
                     <div class="topbar-profile">
+                        <span id="topbar-user-avatar" class="avatar avatar--teal" aria-hidden="true">EU</span>
                         <span id="topbar-user-name" class="topbar-user-name">End User</span>
                     </div>
-                    <button type="button" id="topbar-logout-btn" class="btn btn--outline btn--sm topbar-logout-btn" aria-label="Log out">
-                        <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
-                        </svg>
-                        <span>Log out</span>
-                    </button>
                 </div>
             </header>
 
@@ -264,6 +268,76 @@
                                 </table>
                             </div>
                         </div>
+                    </article>
+                </section>
+
+                <!-- =========================================================
+                     PROFILE SETTINGS
+                     ========================================================= -->
+                <section id="view-profile-settings" class="module-view" aria-labelledby="heading-profile-settings" hidden>
+                    <div class="page-header">
+                        <div>
+                            <h1 id="heading-profile-settings" class="page-title">Profile Settings</h1>
+                            <p class="page-subtitle">Manage your display name and account password.</p>
+                        </div>
+                    </div>
+
+                    <article class="card panel-card report-card">
+                        <form id="profile-form" class="report-form" novalidate>
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="profile-username" class="form-label">Username</label>
+                                    <input id="profile-username" name="username" type="text" class="form-input" readonly>
+                                    <p class="field-help">Used to sign in to your account.</p>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="profile-email" class="form-label">Email</label>
+                                    <input id="profile-email" name="email" type="email" class="form-input" readonly>
+                                    <p class="field-help">Linked support email address.</p>
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="profile-display-name" class="form-label">Display Name</label>
+                                <input id="profile-display-name" name="displayName" type="text" class="form-input"
+                                    maxlength="80" autocomplete="name" required
+                                    aria-describedby="profile-display-name-error" aria-invalid="false">
+                                <p id="profile-display-name-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="profile-current-password" class="form-label">Current Password <span class="cell-secondary">(optional)</span></label>
+                                    <input id="profile-current-password" name="currentPassword" type="password"
+                                        class="form-input" autocomplete="current-password"
+                                        aria-describedby="profile-current-password-error" aria-invalid="false">
+                                    <p id="profile-current-password-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="profile-new-password" class="form-label">New Password <span class="cell-secondary">(min. 6 chars)</span></label>
+                                    <input id="profile-new-password" name="newPassword" type="password"
+                                        class="form-input" minlength="6" autocomplete="new-password"
+                                        aria-describedby="profile-new-password-error" aria-invalid="false">
+                                    <p id="profile-new-password-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="profile-confirm-password" class="form-label">Confirm New Password</label>
+                                <input id="profile-confirm-password" name="confirmPassword" type="password"
+                                    class="form-input" minlength="6" autocomplete="new-password"
+                                    aria-describedby="profile-confirm-password-error" aria-invalid="false">
+                                <p id="profile-confirm-password-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+
+                            <p id="profile-form-error" class="form-error" role="alert" hidden></p>
+
+                            <div class="form-actions-row">
+                                <button type="submit" id="profile-submit" class="btn btn--primary btn--sm">Save Changes</button>
+                            </div>
+                        </form>
                     </article>
                 </section>
             </main>
