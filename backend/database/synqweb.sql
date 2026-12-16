@@ -22,6 +22,28 @@ SET client_min_messages = warning;
 BEGIN;
 
 -- ------------------------------------------------------------------------------
+-- Migration: builder_db/000_create_schema_migrations.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- SynqWeb Ticketing System — Migration bookkeeping
+-- Placed in backend/database/migrations/builder_db/ per system SOP.
+--
+-- backend/database/migrate.js records every file in this folder here once it
+-- has run, and applies the ones not yet recorded when the server starts (or on
+-- demand with: npm run db:migrate). Every migration is safe to run again, so a
+-- database built earlier from synqweb.sql is brought up to date without losing
+-- data.
+--
+-- filename is the primary key, which is the only lookup the runner makes.
+-- ==============================================================================
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    filename    VARCHAR(255) PRIMARY KEY,
+    applied_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ------------------------------------------------------------------------------
 -- Migration: builder_db/001_create_users_and_settings.sql
 -- ------------------------------------------------------------------------------
 
@@ -325,6 +347,31 @@ ALTER TABLE projects
 
 ALTER TABLE projects
     ADD COLUMN IF NOT EXISTS logo_url TEXT NOT NULL DEFAULT '';
+
+-- ------------------------------------------------------------------------------
+-- Migration: builder_db/009_add_ticket_archive.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- SynqWeb Ticketing System — Archive support for tickets
+-- Placed in backend/database/migrations/builder_db/ per system SOP.
+-- ==============================================================================
+
+ALTER TABLE tickets
+    ADD COLUMN IF NOT EXISTS archived    BOOLEAN   NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS archived_at TIMESTAMP;
+
+CREATE INDEX IF NOT EXISTS idx_tickets_archived_created
+    ON tickets (archived, created_at DESC);
+
+-- Allow archived / unarchived events in ticket_events history
+ALTER TABLE ticket_events DROP CONSTRAINT IF EXISTS ticket_events_event_type_check;
+ALTER TABLE ticket_events ADD CONSTRAINT ticket_events_event_type_check
+    CHECK (event_type IN (
+        'reported', 'assigned', 'reassigned', 'priority_changed',
+        'started', 'resolved', 'reopened', 'confirmed', 'closed',
+        'archived', 'unarchived'
+    ));
 
 -- ------------------------------------------------------------------------------
 -- Migration: builder_db/009_create_audit_logs_and_sessions.sql

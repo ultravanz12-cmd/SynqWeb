@@ -94,6 +94,12 @@ npm run dev
 
 Running it again is safe: tables use `IF NOT EXISTS` and seed rows are skipped when they already exist. The whole file runs in one transaction, so a failure changes nothing.
 
+### Schema updates are applied on start
+
+When the server starts it applies any migration in `backend/database/migrations/builder_db/` that the database has not had yet, and records it in the `schema_migrations` table. A database set up from an older `synqweb.sql` is brought up to date this way, with its data kept. All pending files run in one transaction, and only one app instance migrates at a time. To apply them without starting the server, run `npm run db:migrate`.
+
+If the database cannot be reached, the server still starts and logs `[DB] Could not apply database migrations`; fix the connection and restart. Migrations do not add demo data: load that with `synqweb.sql`.
+
 The demo sign-ins are listed under [Demo Accounts](#demo-accounts).
 
 `synqweb.sql` is generated. To change the schema, add or edit a migration in `backend/database/migrations/builder_db/` (or the seed in `backend/database/seeders/seed.sql`), then run `npm run db:build` and commit both files. `npm run db:build -- --check` reports whether `synqweb.sql` is out of date.

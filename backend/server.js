@@ -2,15 +2,40 @@ const http = require("http");
 const config = require("./config/env");
 const app = require("./app");
 const { closeDatabasePool } = require("./database/connection");
+const { runMigrations } = require("./database/migrate");
 
 const server = http.createServer(app);
 
-server.listen(config.port, config.host, () => {
-  const displayHost = config.host === "0.0.0.0" || config.host === "::" ? "localhost" : config.host;
-  console.log(
-    `[SynqWeb] Listening on http://${displayHost}:${config.port} (bound ${config.host}, ${config.nodeEnv})`
-  );
-});
+/**
+ * Brings the database schema up to date before taking requests. If the
+ * database cannot be reached, the server still starts so /health can report
+ * it; pages that need the database fail until it is fixed and the server is
+ * restarted (or `npm run db:migrate` is run).
+ */
+async function prepareDatabase() {
+  try {
+    const applied = await runMigrations();
+    console.log(
+      applied.length
+        ? `[DB] Applied ${applied.length} migration(s): ${applied.join(", ")}`
+        : "[DB] Schema is up to date."
+    );
+  } catch (err) {
+    console.error(`[DB] Could not apply database migrations: ${err.message}`);
+    console.error("[DB] Starting anyway. Database features will fail until this is fixed.");
+  }
+}
+
+function listen() {
+  server.listen(config.port, config.host, () => {
+    const displayHost = config.host === "0.0.0.0" || config.host === "::" ? "localhost" : config.host;
+    console.log(
+      `[SynqWeb] Listening on http://${displayHost}:${config.port} (bound ${config.host}, ${config.nodeEnv})`
+    );
+  });
+}
+
+prepareDatabase().then(listen);
 
 function shutdown(signal) {
   console.log(`[SynqWeb] Received ${signal}. Shutting down gracefully...`);

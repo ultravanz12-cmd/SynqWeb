@@ -16,6 +16,7 @@
     "server:dev": "nodemon backend/server.js",
     "check": "node scripts/sop-check.js",
     "sop:check": "node scripts/sop-check.js",
+    "db:migrate": "node backend/database/migrate.js",
     "db:seed": "node backend/database/seeders/index.js",
     "db:build": "node scripts/build-db-sql.js",
     "docker:up": "docker compose up -d --build",
