@@ -352,7 +352,7 @@
         navEl.appendChild(frag);
     }
 
-    const EVENT_COLUMNS = 7;
+    const EVENT_COLUMNS = 6;
     const SESSION_COLUMNS = 9;
 
     // One full-width row for an empty table or a load error (announced to screen readers).
@@ -448,20 +448,7 @@
             tdDetails.textContent = ev.details || ev.path || '—';
             tr.appendChild(tdDetails);
 
-            // 6. IP & Portal
-            const tdIp = document.createElement('td');
-            tdIp.className = 'cell-nowrap';
-            const ipPill = document.createElement('span');
-            ipPill.className = 'audit-ip-pill';
-            ipPill.textContent = ev.ipAddress || 'unknown';
-            const portalSub = document.createElement('span');
-            portalSub.className = 'cell-secondary audit-portal-sub';
-            portalSub.textContent = PORTAL_LABELS[ev.portal] || ev.portal || 'System';
-            tdIp.appendChild(ipPill);
-            tdIp.appendChild(portalSub);
-            tr.appendChild(tdIp);
-
-            // 7. Inspect action
+            // 6. Inspect action
             const tdInspect = document.createElement('td');
             tdInspect.className = 'text-right cell-nowrap';
             const btn = document.createElement('button');
