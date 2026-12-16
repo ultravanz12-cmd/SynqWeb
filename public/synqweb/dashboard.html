@@ -241,7 +241,8 @@
                         </div>
                     </div>
 
-                    <button type="button" id="topbar-profile-btn" class="topbar-profile" aria-label="Open application settings">
+                    <button type="button" id="topbar-profile-btn" class="topbar-profile"
+                        aria-label="Open application settings">
                         <span class="avatar avatar--lead" aria-hidden="true">LT</span>
                         <span id="topbar-role-badge" class="role-badge">Lead Tech</span>
                     </button>
@@ -411,13 +412,244 @@
                     <div class="page-header">
                         <div>
                             <h1 id="heading-tickets" class="page-title">Tickets</h1>
-                            <p class="page-subtitle">Every issue reported by end users, from new reports to confirmed
+                            <p class="page-subtitle">Every issue reported across projects, from new reports to confirmed
                                 fixes.</p>
+                        </div>
+                        <div class="view-switcher" role="group" aria-label="Tickets layout">
+                            <button type="button" id="tickets-view-list" class="view-switcher__btn is-active"
+                                aria-pressed="true" aria-label="List view" title="List view">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                                </svg>
+                            </button>
+                            <button type="button" id="tickets-view-grid" class="view-switcher__btn" aria-pressed="false"
+                                aria-label="Grid view" title="Grid view">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+                                </svg>
+                            </button>
                         </div>
                     </div>
 
+                    <!-- 6 Tickets KPI Cards -->
+                    <div class="kpi-grid">
+                        <button type="button" class="card kpi-card kpi-card--interactive is-active"
+                            data-kpi-status="all" aria-pressed="true">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">Total</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
+                                </svg>
+                            </span>
+                            <span id="tickets-kpi-total" class="kpi-card__value">0</span>
+                            <span id="tickets-kpi-total-sub" class="kpi-card__sub">0 active</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-kpi-status="open" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--warning-solid">Open</span>
+                                <svg class="icon kpi-icon kpi-icon--warning" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                                </svg>
+                            </span>
+                            <span id="tickets-kpi-open" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Waiting for assignment</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-kpi-status="active" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">In Progress</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="tickets-kpi-active" class="kpi-card__value">0</span>
+                            <span id="tickets-kpi-active-sub" class="kpi-card__sub">0 assigned • 0 working</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-kpi-status="resolved" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--success-solid">Resolved</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="tickets-kpi-resolved" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Awaiting confirmation</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-kpi-status="closed" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--neutral-soft">Closed</span>
+                                <svg class="icon kpi-icon kpi-icon--neutral" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="m4.5 12.75 6 6 9-13.5" />
+                                </svg>
+                            </span>
+                            <span id="tickets-kpi-closed" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Confirmed &amp; closed</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-kpi-status="archived" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--neutral-soft">Archived</span>
+                                <svg class="icon kpi-icon kpi-icon--neutral" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
+                                </svg>
+                            </span>
+                            <span id="tickets-kpi-archived" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Stored out of queue</span>
+                        </button>
+                    </div>
+
                     <article class="card panel-card">
-                        <div class="card__header card__header--between">
+                        <div class="tickets-toolbar">
+                            <div class="tickets-toolbar__left">
+                                <div class="tickets-filter-group">
+                                    <div class="tickets-filter-wrap">
+                                        <button type="button" id="tickets-filter-btn" class="tickets-filter-btn"
+                                            aria-expanded="false" aria-controls="tickets-filter-popover">
+                                            <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z" />
+                                            </svg>
+                                            <span>Filter</span>
+                                            <span id="tickets-filter-count" class="tickets-filter-count" hidden>0</span>
+                                            <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                                            </svg>
+                                        </button>
+                                        <div id="tickets-filter-popover" class="tickets-filter-popover" role="region"
+                                            aria-label="Ticket filters" hidden>
+                                            <div class="tickets-filter-popover__grid">
+                                                <div class="form-field">
+                                                    <label for="tickets-priority-filter"
+                                                        class="form-label">Priority</label>
+                                                    <select id="tickets-priority-filter"
+                                                        class="form-select form-select--compact">
+                                                        <option value="">All priorities</option>
+                                                        <option value="critical">Critical</option>
+                                                        <option value="high">High</option>
+                                                        <option value="medium">Medium</option>
+                                                        <option value="low">Low</option>
+                                                    </select>
+                                                </div>
+                                                <div class="form-field">
+                                                    <label for="tickets-category-filter"
+                                                        class="form-label">Category</label>
+                                                    <select id="tickets-category-filter"
+                                                        class="form-select form-select--compact">
+                                                        <option value="">All categories</option>
+                                                    </select>
+                                                </div>
+                                                <div class="form-field">
+                                                    <label for="tickets-project-filter"
+                                                        class="form-label">Project</label>
+                                                    <select id="tickets-project-filter"
+                                                        class="form-select form-select--compact">
+                                                        <option value="">All projects</option>
+                                                    </select>
+                                                </div>
+                                                <div class="form-field">
+                                                    <label for="tickets-assignee-filter"
+                                                        class="form-label">Assignee</label>
+                                                    <select id="tickets-assignee-filter"
+                                                        class="form-select form-select--compact">
+                                                        <option value="">All assignees</option>
+                                                    </select>
+                                                </div>
+                                                <div class="form-field">
+                                                    <label for="tickets-sort-filter" class="form-label">Sort by</label>
+                                                    <select id="tickets-sort-filter"
+                                                        class="form-select form-select--compact">
+                                                        <option value="newest">Newest first</option>
+                                                        <option value="oldest">Oldest first</option>
+                                                        <option value="priority">Priority (highest first)</option>
+                                                        <option value="due">SLA due soonest</option>
+                                                        <option value="updated">Recently updated</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="tickets-filter-popover__footer">
+                                                <button type="button" id="tickets-filter-reset"
+                                                    class="btn btn--outline btn--xs">Reset filters</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tickets-search-wrap">
+                                        <label for="tickets-search-input" class="visually-hidden">Search tickets</label>
+                                        <input id="tickets-search-input" type="search" class="tickets-search-input"
+                                            placeholder="Search ticket ID, title, or reporter (press /)..."
+                                            autocomplete="off">
+                                        <button type="button" id="tickets-search-clear" class="tickets-search-clear"
+                                            aria-label="Clear search" title="Clear search" hidden>
+                                            <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="M6 18 18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+                                        <svg class="tickets-search-icon icon icon--sm" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tickets-toolbar__right">
+                                <button type="button" id="tickets-bulk-delete" class="icon-btn icon-btn--bordered"
+                                    aria-label="Delete selected tickets" title="Delete selected" disabled>
+                                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                    </svg>
+                                </button>
+                                <button type="button" id="tickets-bulk-archive" class="icon-btn icon-btn--bordered"
+                                    aria-label="Archive selected tickets" title="Archive selected" disabled>
+                                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.5" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
+                                    </svg>
+                                </button>
+                                <button type="button" id="tickets-create-btn" class="btn btn--primary btn--sm">
+                                    <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M12 4.5v15m7.5-7.5h-15" />
+                                    </svg>
+                                    <span>Ticket</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="tickets-subbar">
                             <div id="tickets-tabs" class="segmented-tabs" role="tablist" aria-label="Ticket status">
                                 <button type="button" id="tickets-tab-all" class="seg-tab is-active" role="tab"
                                     aria-selected="true" aria-controls="tickets-panel" data-ticket-status="all">All
@@ -437,48 +669,70 @@
                                     aria-selected="false" aria-controls="tickets-panel" tabindex="-1"
                                     data-ticket-status="closed">Closed <span
                                         data-ticket-count="closed">(0)</span></button>
+                                <button type="button" id="tickets-tab-archived" class="seg-tab" role="tab"
+                                    aria-selected="false" aria-controls="tickets-panel" tabindex="-1"
+                                    data-ticket-status="archived">Archived <span
+                                        data-ticket-count="archived">(0)</span></button>
                             </div>
-                            <div class="toolbar-inline">
-                                <label for="tickets-priority-filter" class="visually-hidden">Filter by priority</label>
-                                <select id="tickets-priority-filter" class="form-select form-select--compact">
-                                    <option value="">All priorities</option>
-                                    <option value="critical">Critical</option>
-                                    <option value="high">High</option>
-                                    <option value="medium">Medium</option>
-                                    <option value="low">Low</option>
-                                </select>
-                            </div>
+                            <span id="tickets-selection-meta" class="cell-secondary" aria-live="polite" hidden></span>
                         </div>
 
+                        <div id="tickets-active-filters" class="tickets-active-filters" aria-live="polite" hidden></div>
+
                         <div id="tickets-panel" role="tabpanel" aria-labelledby="tickets-tab-all">
-                            <p id="tickets-meta" class="cell-secondary list-meta" aria-live="polite"></p>
-                            <div class="table-wrap">
-                                <table class="data-table">
+                            <div id="tickets-table-wrap" class="table-wrap">
+                                <table class="data-table tickets-data-table">
                                     <caption class="visually-hidden">Tickets</caption>
                                     <thead>
                                         <tr>
-                                            <th scope="col">Ticket ID</th>
-                                            <th scope="col">Issue / Reporter</th>
-                                            <th scope="col">Priority</th>
-                                            <th scope="col">Status</th>
-                                            <th scope="col">Assignee</th>
+                                            <th scope="col" class="col-checkbox">
+                                                <input type="checkbox" id="tickets-select-all" class="ticket-checkbox"
+                                                    aria-label="Select all visible tickets">
+                                            </th>
+                                            <th scope="col">Reporter</th>
+                                            <th scope="col">Details</th>
+                                            <th scope="col">Project / Category</th>
                                             <th scope="col">SLA</th>
-                                            <th scope="col">Actions</th>
+                                            <th scope="col">Assignee</th>
+                                            <th scope="col">Status</th>
+                                            <th scope="col" class="col-actions">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody id="tickets-body">
                                         <tr class="empty-state-row">
-                                            <td colspan="7">Loading tickets...</td>
+                                            <td colspan="8">Loading tickets...</td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>
-                            <nav id="tickets-pager" class="pager" aria-label="Ticket pages" hidden>
-                                <button type="button" id="tickets-prev"
-                                    class="btn btn--outline btn--xs">Previous</button>
-                                <span id="tickets-page-label" class="cell-secondary"></span>
-                                <button type="button" id="tickets-next" class="btn btn--outline btn--xs">Next</button>
-                            </nav>
+
+                            <div id="tickets-grid" class="tickets-grid" hidden></div>
+
+                            <div class="tickets-footer">
+                                <div class="tickets-footer__left">
+                                    <span id="tickets-meta" class="cell-secondary" aria-live="polite"></span>
+                                    <div class="priority-legend" aria-label="Priority legend">
+                                        <span class="priority-legend__item"><span class="priority-dot priority-dot--low"
+                                                aria-hidden="true"></span>Low</span>
+                                        <span class="priority-legend__item"><span
+                                                class="priority-dot priority-dot--medium"
+                                                aria-hidden="true"></span>Medium</span>
+                                        <span class="priority-legend__item"><span
+                                                class="priority-dot priority-dot--high"
+                                                aria-hidden="true"></span>High</span>
+                                        <span class="priority-legend__item"><span
+                                                class="priority-dot priority-dot--critical"
+                                                aria-hidden="true"></span>Critical</span>
+                                    </div>
+                                </div>
+                                <nav id="tickets-pager" class="pager" aria-label="Ticket pages" hidden>
+                                    <button type="button" id="tickets-prev" class="btn btn--outline btn--xs"
+                                        aria-label="Previous page">Previous</button>
+                                    <span id="tickets-page-label" class="cell-secondary"></span>
+                                    <button type="button" id="tickets-next" class="btn btn--outline btn--xs"
+                                        aria-label="Next page">Next</button>
+                                </nav>
+                            </div>
                         </div>
                     </article>
                 </section>
@@ -1900,7 +2154,18 @@
             aria-describedby="ticket-detail-code">
             <div class="modal-card__header">
                 <div>
-                    <span id="ticket-detail-code" class="cell-mono text-primary">TCK-0000</span>
+                    <div class="ticket-detail-code-row">
+                        <span id="ticket-detail-code" class="cell-mono text-primary">TCK-0000</span>
+                        <button type="button" id="ticket-detail-copy" class="icon-btn icon-btn--xs"
+                            aria-label="Copy ticket code" title="Copy ticket code">
+                            <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" />
+                            </svg>
+                        </button>
+                        <span id="ticket-detail-archived-badge" class="badge badge--neutral-soft" hidden>Archived</span>
+                    </div>
                     <h2 id="ticket-detail-title" class="modal-card__title">Ticket Details</h2>
                 </div>
                 <button type="button" id="ticket-detail-close" class="icon-btn" aria-label="Close ticket details">
@@ -1933,6 +2198,8 @@
                 <div class="modal-card__footer modal-card__footer--split">
                     <button type="button" id="ticket-detail-done"
                         class="btn btn--outline btn--sm footer-start">Close</button>
+                    <button type="button" id="ticket-detail-archive" class="btn btn--outline btn--sm"
+                        hidden>Archive</button>
                     <button type="button" id="ticket-detail-close-ticket" class="btn btn--outline btn--sm" hidden>Close
                         Ticket</button>
                     <button type="button" id="ticket-detail-assign" class="btn btn--primary btn--sm" hidden>Assign
@@ -1996,6 +2263,105 @@
                     <button type="submit" id="ticket-assign-submit" class="btn btn--primary btn--sm">Assign</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Create Ticket Modal -->
+    <div id="ticket-create-modal" class="modal-backdrop" hidden>
+        <div class="modal-card modal-card--wide" role="dialog" aria-modal="true"
+            aria-labelledby="ticket-create-heading">
+            <div class="modal-card__header">
+                <h2 id="ticket-create-heading" class="modal-card__title">Create Ticket</h2>
+                <button type="button" id="ticket-create-close" class="icon-btn" aria-label="Close create ticket dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="ticket-create-form" class="modal-card__body" novalidate>
+                <div class="form-field">
+                    <label for="ticket-create-title" class="form-label">Issue Title</label>
+                    <input id="ticket-create-title" name="title" type="text" class="form-input" maxlength="120"
+                        placeholder="Short summary of the issue" autocomplete="off" required
+                        aria-describedby="ticket-create-title-error">
+                    <p id="ticket-create-title-error" class="field-error-msg" aria-live="polite"></p>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-field">
+                        <label for="ticket-create-category" class="form-label">Category</label>
+                        <select id="ticket-create-category" name="category" class="form-select" required
+                            aria-describedby="ticket-create-category-error">
+                            <option value="">Select category...</option>
+                        </select>
+                        <p id="ticket-create-category-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="ticket-create-priority" class="form-label">Priority</label>
+                        <select id="ticket-create-priority" name="priority" class="form-select" required
+                            aria-describedby="ticket-create-priority-error">
+                            <option value="medium">Medium (24h SLA)</option>
+                            <option value="critical">Critical (4h SLA)</option>
+                            <option value="high">High (8h SLA)</option>
+                            <option value="low">Low (72h SLA)</option>
+                        </select>
+                        <p id="ticket-create-priority-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label for="ticket-create-project" class="form-label">Project <span
+                            class="cell-secondary">(optional)</span></label>
+                    <select id="ticket-create-project" name="projectId" class="form-select"
+                        aria-describedby="ticket-create-project-error">
+                        <option value="">No project selected</option>
+                    </select>
+                    <p id="ticket-create-project-error" class="field-error-msg" aria-live="polite"></p>
+                </div>
+                <div class="form-field">
+                    <label for="ticket-create-description" class="form-label">Description</label>
+                    <textarea id="ticket-create-description" name="description" class="form-input form-textarea"
+                        rows="3" maxlength="2000" placeholder="Describe what happened and expected behavior" required
+                        aria-describedby="ticket-create-description-error"></textarea>
+                    <p id="ticket-create-description-error" class="field-error-msg" aria-live="polite"></p>
+                </div>
+                <div class="form-field">
+                    <label for="ticket-create-steps" class="form-label">Steps to Reproduce <span
+                            class="cell-secondary">(optional)</span></label>
+                    <textarea id="ticket-create-steps" name="steps" class="form-input form-textarea" rows="2"
+                        maxlength="2000" placeholder="1. Go to... 2. Click..."
+                        aria-describedby="ticket-create-steps-error"></textarea>
+                    <p id="ticket-create-steps-error" class="field-error-msg" aria-live="polite"></p>
+                </div>
+                <p id="ticket-create-error" class="form-error" role="alert" hidden></p>
+                <div class="modal-card__footer">
+                    <button type="button" id="ticket-create-cancel" class="btn btn--outline btn--sm">Cancel</button>
+                    <button type="submit" id="ticket-create-submit" class="btn btn--primary btn--sm">Create
+                        Ticket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Ticket Action Modal -->
+    <div id="ticket-confirm-modal" class="modal-backdrop" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ticket-confirm-heading">
+            <div class="modal-card__header">
+                <h2 id="ticket-confirm-heading" class="modal-card__title">Confirm Action</h2>
+                <button type="button" id="ticket-confirm-close" class="icon-btn" aria-label="Close confirmation dialog">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-card__body">
+                <p id="ticket-confirm-message" class="detail-text"></p>
+                <p id="ticket-confirm-error" class="form-error" role="alert" hidden></p>
+            </div>
+            <div class="modal-card__footer">
+                <button type="button" id="ticket-confirm-cancel" class="btn btn--outline btn--sm">Cancel</button>
+                <button type="button" id="ticket-confirm-submit" class="btn btn--danger btn--sm">Confirm</button>
+            </div>
         </div>
     </div>
 
@@ -2246,8 +2612,7 @@
     </div>
     <!-- Project Detail Modal -->
     <div id="project-detail-modal" class="modal-backdrop" hidden>
-        <div class="modal-card modal-card--wide" role="dialog" aria-modal="true"
-            aria-labelledby="project-detail-title">
+        <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="project-detail-title">
             <div class="modal-card__header">
                 <h2 id="project-detail-title" class="modal-card__title">Project Details</h2>
                 <button type="button" id="project-detail-close" class="icon-btn"
@@ -2298,7 +2663,8 @@
                     <label for="project-detail-url" class="form-label">Project Link</label>
                     <div class="toolbar-inline">
                         <input type="url" id="project-detail-url" class="form-input" readonly>
-                        <button type="button" id="project-detail-copy" class="btn btn--outline btn--sm">Copy Link</button>
+                        <button type="button" id="project-detail-copy" class="btn btn--outline btn--sm">Copy
+                            Link</button>
                         <a id="project-detail-open-tab" class="btn btn--primary btn--sm" href="#" target="_blank"
                             rel="noopener noreferrer">Open Tab</a>
                     </div>

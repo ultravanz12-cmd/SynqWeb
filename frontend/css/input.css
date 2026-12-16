@@ -1,4 +1,10 @@
-@import "tailwindcss";
+/*
+ * Scan only the web pages for class names. Without source(none), Tailwind
+ * scans the whole project (backend, docs, local untracked files), so the
+ * generated frontend/styles.css differed on every machine.
+ */
+@import "tailwindcss" source(none);
+@source "../../public/**/*.{html,js}";
 
 @theme {
   --color-primary: #294491;
