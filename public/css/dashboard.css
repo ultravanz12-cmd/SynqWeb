@@ -2788,6 +2788,76 @@ dd {
     margin-top: 4px;
 }
 
+.updates-feed {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.updates-feed__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg);
+}
+
+.updates-feed__body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.updates-feed__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.updates-feed__title {
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.updates-feed__summary {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--color-text-secondary);
+}
+
+.updates-feed__meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.updates-feed__empty {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+}
+
+@media (max-width: 600px) {
+    .updates-feed__item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .updates-feed__meta {
+        justify-content: space-between;
+    }
+}
+
 /* End User report form */
 .report-card {
     max-width: 860px;

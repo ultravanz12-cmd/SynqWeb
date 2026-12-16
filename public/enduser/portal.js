@@ -290,11 +290,20 @@
     // ---------------------------------------------------------------------
     function initReports() {
         const body = byId('reports-body');
-        const updatesBody = byId('updates-body');
+        const updatesFeed = byId('updates-feed');
         const updatesRefresh = byId('updates-refresh');
         const updateTabs = Array.from(document.querySelectorAll('#updates-tabs [data-update-filter]'));
+        const updateKpiCards = Array.from(document.querySelectorAll('#view-updates .kpi-card--interactive[data-update-kpi]'));
+        const updateKpi = {
+            all: byId('updates-kpi-all'),
+            allSub: byId('updates-kpi-all-sub'),
+            resolved: byId('updates-kpi-resolved'),
+            active: byId('updates-kpi-active'),
+            activeSub: byId('updates-kpi-active-sub'),
+            closed: byId('updates-kpi-closed')
+        };
         const updatesPanel = byId('updates-panel');
-        const tabs = Array.from(document.querySelectorAll('#reports-tabs [data-report-status]'));
+        const closedBtn = byId('reports-closed-btn');
         const kpiCards = Array.from(document.querySelectorAll('#view-my-reports .kpi-card--interactive[data-report-kpi]'));
         const kpi = {
             all: byId('reports-kpi-all'),
@@ -304,7 +313,7 @@
             active: byId('reports-kpi-active'),
             activeSub: byId('reports-kpi-active-sub')
         };
-        const panel = byId('reports-panel');
+        const panel = null;
         const search = byId('reports-search');
         const attention = byId('reports-attention');
         const d = {
@@ -393,31 +402,32 @@
             }
         }
 
-        function buildUpdateRow(t) {
-            const tr = T.el('tr');
-            tr.appendChild(T.el('td', 'cell-mono', t.code));
-            const info = T.el('td');
-            info.appendChild(T.el('div', 'cell-primary', t.title));
-            info.appendChild(T.el('div', 'cell-secondary', updateSummaryText(t)));
-            tr.appendChild(info);
-            const status = T.el('td');
-            status.appendChild(T.statusBadge(t.status));
-            tr.appendChild(status);
-            tr.appendChild(T.el('td', t.assignee ? null : 'text-muted', t.assignee ? t.assignee.displayName : 'Unassigned'));
-            const when = T.el('td', 'cell-nowrap', T.timeAgo(t.updatedAt));
+        function buildUpdateItem(t) {
+            const li = T.el('li', 'updates-feed__item');
+            const content = T.el('div', 'updates-feed__body');
+            const head = T.el('div', 'updates-feed__head');
+            head.appendChild(T.el('span', 'cell-mono', t.code));
+            head.appendChild(T.el('span', 'updates-feed__title', t.title));
+            head.appendChild(T.statusBadge(t.status));
+            content.appendChild(head);
+            content.appendChild(T.el('p', 'updates-feed__summary', updateSummaryText(t)));
+
+            const meta = T.el('div', 'updates-feed__meta');
+            const when = T.el('span', 'cell-nowrap text-muted', T.timeAgo(t.updatedAt));
             when.title = T.formatDateTime(t.updatedAt);
-            tr.appendChild(when);
-            const actions = T.el('td');
-            actions.appendChild(t.status === 'resolved'
+            meta.appendChild(when);
+            meta.appendChild(t.status === 'resolved'
                 ? T.button('Check Fix', 'btn btn--primary btn--xs', { 'data-action': 'view', 'data-ticket-id': t.id, 'aria-label': 'Check the fix for ' + t.code })
                 : T.button('View', 'btn btn--outline btn--xs', { 'data-action': 'view', 'data-ticket-id': t.id, 'aria-label': 'View ' + t.code }));
-            tr.appendChild(actions);
-            return tr;
+
+            li.appendChild(content);
+            li.appendChild(meta);
+            return li;
         }
 
         function renderUpdates() {
-            if (!updatesBody) return;
-            const rows = state.tickets
+            if (!updatesFeed) return;
+            const items = state.tickets
                 .filter(function (t) {
                     if (state.updateFilter === 'all') return true;
                     if (state.updateFilter === 'active') return t.status === 'assigned' || t.status === 'in_progress';
@@ -428,14 +438,14 @@
                     return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
                 });
             const fragment = document.createDocumentFragment();
-            rows.forEach(function (t) { fragment.appendChild(buildUpdateRow(t)); });
-            if (!rows.length) {
-                fragment.appendChild(T.emptyRow(6, state.tickets.length
+            items.forEach(function (t) { fragment.appendChild(buildUpdateItem(t)); });
+            if (!items.length) {
+                fragment.appendChild(T.el('li', 'updates-feed__empty', state.tickets.length
                     ? 'No updates in this category.'
                     : 'No updates yet. Report an issue to start tracking progress.'));
             }
-            updatesBody.textContent = '';
-            updatesBody.appendChild(fragment);
+            updatesFeed.textContent = '';
+            updatesFeed.appendChild(fragment);
         }
 
         function render() {
@@ -460,10 +470,17 @@
             if (kpi.active) kpi.active.textContent = String(counts.active || 0);
             if (kpi.activeSub) kpi.activeSub.textContent = (counts.assigned || 0) + ' assigned • ' + (counts.in_progress || 0) + ' working';
 
-            tabs.forEach(function (tab) {
-                const badge = tab.querySelector('[data-report-count]');
-                if (badge) badge.textContent = '(' + (counts[tab.dataset.reportStatus] || 0) + ')';
-            });
+            if (closedBtn) {
+                const countEl = closedBtn.querySelector('[data-report-count="closed"]');
+                if (countEl) countEl.textContent = '(' + (counts.closed || 0) + ')';
+            }
+
+            if (updateKpi.all) updateKpi.all.textContent = String(counts.all || 0);
+            if (updateKpi.allSub) updateKpi.allSub.textContent = (counts.open || 0) + ' waiting';
+            if (updateKpi.resolved) updateKpi.resolved.textContent = String(counts.resolved || 0);
+            if (updateKpi.active) updateKpi.active.textContent = String(counts.active || 0);
+            if (updateKpi.activeSub) updateKpi.activeSub.textContent = (counts.assigned || 0) + ' assigned • ' + (counts.in_progress || 0) + ' working';
+            if (updateKpi.closed) updateKpi.closed.textContent = String(counts.closed || 0);
             if (attention) {
                 const waiting = counts.resolved || 0;
                 attention.hidden = waiting === 0;
@@ -484,58 +501,39 @@
                     body.textContent = '';
                     body.appendChild(T.emptyRow(6, 'Could not load your reports: ' + err.message));
                 }
-                if (updatesBody) {
-                    updatesBody.textContent = '';
-                    updatesBody.appendChild(T.emptyRow(6, 'Could not load updates: ' + err.message));
+                if (updatesFeed) {
+                    updatesFeed.textContent = '';
+                    updatesFeed.appendChild(T.el('li', 'updates-feed__empty', 'Could not load updates: ' + err.message));
                 }
             }
         }
 
-        function syncKpiCards(status) {
+        function setReportFilter(status) {
+            state.filter = STATUS_FILTERS.indexOf(status) !== -1 ? status : 'all';
             kpiCards.forEach(function (card) {
-                const on = card.dataset.reportKpi === status;
+                const on = card.dataset.reportKpi === state.filter;
                 card.classList.toggle('is-active', on);
                 card.setAttribute('aria-pressed', String(on));
             });
-        }
-
-        function selectStatus(target, moveFocus) {
-            tabs.forEach(function (t) {
-                const on = t === target;
-                t.classList.toggle('is-active', on);
-                t.setAttribute('aria-selected', String(on));
-                t.tabIndex = on ? 0 : -1;
-            });
-            if (panel) panel.setAttribute('aria-labelledby', target.id);
-            if (moveFocus) target.focus();
-            state.filter = STATUS_FILTERS.indexOf(target.dataset.reportStatus) !== -1 ? target.dataset.reportStatus : 'all';
-            syncKpiCards(state.filter);
+            if (closedBtn) {
+                const on = state.filter === 'closed';
+                closedBtn.classList.toggle('is-active', on);
+                closedBtn.setAttribute('aria-pressed', String(on));
+            }
             render();
         }
 
-        // Tabs with arrow keys (roving tabindex)
-        tabs.forEach(function (tab, index) {
-            tab.addEventListener('click', function () { selectStatus(tab, false); });
-            tab.addEventListener('keydown', function (event) {
-                let next = null;
-                if (event.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
-                else if (event.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
-                else if (event.key === 'Home') next = tabs[0];
-                else if (event.key === 'End') next = tabs[tabs.length - 1];
-                if (next) {
-                    event.preventDefault();
-                    selectStatus(next, true);
-                }
+        kpiCards.forEach(function (card) {
+            card.addEventListener('click', function () {
+                setReportFilter(card.dataset.reportKpi || 'all');
             });
         });
 
-        kpiCards.forEach(function (card) {
-            card.addEventListener('click', function () {
-                const status = card.dataset.reportKpi || 'all';
-                const targetTab = tabs.find(function (t) { return t.dataset.reportStatus === status; });
-                if (targetTab) selectStatus(targetTab, false);
+        if (closedBtn) {
+            closedBtn.addEventListener('click', function () {
+                setReportFilter(state.filter === 'closed' ? 'all' : 'closed');
             });
-        });
+        }
 
         if (search) {
             search.addEventListener('input', T.debounce(function () {
@@ -572,27 +570,37 @@
 
         T.bindDialog(d.modal, [d.close, d.done]);
 
-        [body, updatesBody].forEach(function (tbody) {
-            if (!tbody) return;
-            tbody.addEventListener('click', function (event) {
+        [body, updatesFeed].forEach(function (container) {
+            if (!container) return;
+            container.addEventListener('click', function (event) {
                 const btn = event.target.closest('button[data-action="view"]');
                 if (btn && btn.dataset.ticketId) openDetail(btn.dataset.ticketId, btn);
             });
         });
 
+        function syncUpdateKpis(filter) {
+            updateKpiCards.forEach(function (card) {
+                const on = card.dataset.updateKpi === filter;
+                card.classList.toggle('is-active', on);
+                card.setAttribute('aria-pressed', String(on));
+            });
+        }
+
+        function selectUpdateTab(target, moveFocus) {
+            updateTabs.forEach(function (t) {
+                const on = t === target;
+                t.classList.toggle('is-active', on);
+                t.setAttribute('aria-selected', String(on));
+                t.tabIndex = on ? 0 : -1;
+            });
+            if (updatesPanel) updatesPanel.setAttribute('aria-labelledby', target.id);
+            if (moveFocus) target.focus();
+            state.updateFilter = target.dataset.updateFilter || 'all';
+            syncUpdateKpis(state.updateFilter);
+            renderUpdates();
+        }
+
         updateTabs.forEach(function (tab, index) {
-            function selectUpdateTab(target, moveFocus) {
-                updateTabs.forEach(function (t) {
-                    const on = t === target;
-                    t.classList.toggle('is-active', on);
-                    t.setAttribute('aria-selected', String(on));
-                    t.tabIndex = on ? 0 : -1;
-                });
-                if (updatesPanel) updatesPanel.setAttribute('aria-labelledby', target.id);
-                if (moveFocus) target.focus();
-                state.updateFilter = target.dataset.updateFilter || 'all';
-                renderUpdates();
-            }
             tab.addEventListener('click', function () { selectUpdateTab(tab, false); });
             tab.addEventListener('keydown', function (event) {
                 let next = null;
@@ -604,6 +612,14 @@
                     event.preventDefault();
                     selectUpdateTab(next, true);
                 }
+            });
+        });
+
+        updateKpiCards.forEach(function (card) {
+            card.addEventListener('click', function () {
+                const filter = card.dataset.updateKpi || 'all';
+                const targetTab = updateTabs.find(function (t) { return t.dataset.updateFilter === filter; });
+                if (targetTab) selectUpdateTab(targetTab, false);
             });
         });
 
