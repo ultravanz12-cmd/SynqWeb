@@ -71,10 +71,6 @@
         return Math.round(hours / 24) + 'd ago';
     }
 
-    function plural(n, word) {
-        return n + ' ' + word + (n === 1 ? '' : 's');
-    }
-
     // Authenticated JSON request (shared helper adds the login token)
     function requestJson(url, options) {
         if (!window.SynqTickets) {
@@ -122,7 +118,6 @@
         }
 
         const dom = {
-            addBtn: byId('team-add-dev-btn'),
             tabs: Array.from(document.querySelectorAll('#team-filter-tabs [data-team-filter]')),
             panel: byId('team-roster-panel'),
             rosterTitle: byId('team-roster-title'),
@@ -131,13 +126,6 @@
             dashboardView: byId('view-dashboard'),
             capacityList: byId('dev-capacity-list'),
             dashboardAddBtn: byId('add-dev-btn'),
-            health: {
-                load: byId('team-health-load'),
-                loadSub: byId('team-health-load-sub'),
-                backlog: byId('team-health-backlog'),
-                duty: byId('team-health-duty'),
-                expertise: byId('team-health-expertise')
-            },
             add: {
                 modal: byId('team-add-modal'),
                 form: byId('team-add-form'),
@@ -226,8 +214,6 @@
             members: [],
             candidates: [],
             summary: null,
-            openTickets: [],
-            openCount: 0,
             addMode: 'new',
             loaded: false,
             loading: false,
@@ -401,7 +387,7 @@
                 case 'at-capacity': return 'Nobody is at capacity.';
                 case 'out-of-office': return 'Nobody is out of office.';
                 case 'pending-requests': return 'No specialty change requests are waiting for an Admin.';
-                default: return 'No developers on the team yet. Use "Add Developer" to create their account.';
+                default: return 'No developers are on the team yet.';
             }
         }
 
@@ -433,43 +419,6 @@
                 const badge = tab.querySelector('[data-team-count]');
                 if (badge) badge.textContent = '(' + (counts[tab.dataset.teamFilter] || 0) + ')';
             });
-        }
-
-        function renderHealth() {
-            const h = dom.health;
-            const s = state.summary;
-            if (!s) return;
-
-            if (h.load) {
-                h.load.textContent = s.onDutyCapacity > 0
-                    ? s.onDutyActiveTickets + ' / ' + s.onDutyCapacity + ' max capacity'
-                    : 'No on-duty capacity';
-            }
-            if (h.loadSub) {
-                h.loadSub.textContent = s.onDutyCapacity > 0
-                    ? Math.round((s.onDutyActiveTickets / s.onDutyCapacity) * 100) + '% total load'
-                    : 'Add developers or mark them available';
-            }
-
-            if (h.backlog) {
-                h.backlog.textContent = plural(state.openCount, 'ticket') + ' waiting';
-            }
-            if (h.duty) {
-                const onDuty = (s.available || 0) + (s.atCapacity || 0);
-                h.duty.textContent = plural(onDuty, 'dev') + ' active, ' + (s.outOfOffice || 0) + ' out of office' +
-                    (s.disabled ? ', ' + s.disabled + ' disabled' : '');
-            }
-            if (h.expertise) {
-                const tally = new Map();
-                state.openTickets.forEach(function (t) {
-                    if (t.category) tally.set(t.category, (tally.get(t.category) || 0) + 1);
-                });
-                const top = Array.from(tally.entries())
-                    .sort(function (a, b) { return b[1] - a[1]; })
-                    .slice(0, 2)
-                    .map(function (entry) { return entry[0]; });
-                h.expertise.textContent = top.length ? top.join(', ') : 'No unassigned tickets';
-            }
         }
 
         // Dashboard "Dev Team Capacity" card: the busiest on-duty developers
@@ -648,7 +597,7 @@
         async function openAddModal(event) {
             const a = dom.add;
             if (!a.modal || !a.form) return;
-            addOpener = event && event.currentTarget ? event.currentTarget : dom.addBtn;
+            addOpener = event && event.currentTarget ? event.currentTarget : dom.dashboardAddBtn;
             resetAddForm();
             applyAddMode('new', false);
             renderCandidates();
@@ -657,7 +606,6 @@
             loadTeam();
         }
 
-        if (dom.addBtn) dom.addBtn.addEventListener('click', openAddModal);
         if (dom.dashboardAddBtn) {
             dom.dashboardAddBtn.setAttribute('aria-haspopup', 'dialog');
             dom.dashboardAddBtn.setAttribute('aria-controls', 'team-add-modal');
@@ -796,7 +744,6 @@
         function renderAll() {
             renderCounts();
             renderRoster();
-            renderHealth();
             renderCandidates();
             renderCapacityCard();
         }
@@ -806,19 +753,10 @@
             state.loading = true;
             if (!state.loaded && dom.rosterMeta) dom.rosterMeta.textContent = 'Loading team...';
             try {
-                // Team and the unassigned backlog in parallel (one request each)
-                const results = await Promise.all([
-                    requestJson(API_BASE),
-                    requestJson('/api/tickets?status=open&limit=100').catch(function () { return null; })
-                ]);
-                const data = results[0];
+                const data = await requestJson(API_BASE);
                 state.members = Array.isArray(data.members) ? data.members : [];
                 state.candidates = Array.isArray(data.candidates) ? data.candidates : [];
                 state.summary = data.summary || null;
-                if (results[1]) {
-                    state.openTickets = results[1].tickets || [];
-                    state.openCount = results[1].counts ? results[1].counts.open : state.openTickets.length;
-                }
                 state.loaded = true;
                 renderAll();
             } catch (err) {
