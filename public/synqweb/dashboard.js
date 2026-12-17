@@ -80,9 +80,11 @@
     // Staff portal roles: the Super Admin (Lead Tech) and the Admin
     const STAFF_ROLES = ['leadtech', 'admin'];
     const ROLE_TITLES = { leadtech: 'Super Admin', admin: 'Admin', dev: 'Developer', enduser: 'End User' };
-    // Same as ROLE_DEFAULT_MODULES on the server; used when the session has none
+    // Same as ROLE_DEFAULT_MODULES on the server; used when the session has none.
+    // The Super Admin has every module: the Admin's screens plus their own.
     const ROLE_DEFAULT_MODULES = {
-        leadtech: ['system-monitor', 'audit-logs', 'sla-analytics', 'settings', 'tickets'],
+        leadtech: ['system-monitor', 'dashboard', 'tickets', 'projects', 'dev-team', 'portfolio',
+            'sla-analytics', 'audit-logs', 'settings'],
         admin: ['dashboard', 'tickets', 'projects', 'dev-team', 'portfolio', 'sla-analytics', 'settings']
     };
     const ROLE_HOME = { dev: '../dev/dev-dashboard.html', enduser: '../enduser/portal.html' };
@@ -134,9 +136,12 @@
         }
         const isSuperAdmin = session.role === 'leadtech';
 
-        // The modules the server gave this account, limited to the ones its role can have
+        // The modules the server gave this account, limited to the ones its role can have.
+        // Only Admin accounts can be narrowed; the Super Admin always sees every module
+        // (also when the session was saved before a module was added).
         function resolveAllowedModules() {
             const roleModules = ROLE_DEFAULT_MODULES[session.role];
+            if (isSuperAdmin) return roleModules.slice();
             const saved = Array.isArray(session.allowedModules) ? session.allowedModules : [];
             const kept = roleModules.filter(function (m) { return saved.indexOf(m) !== -1; });
             return kept.length ? kept : roleModules.slice();
@@ -414,7 +419,7 @@
             enduser: 'badge badge--neutral-soft'
         };
         const ROLE_HINTS = {
-            leadtech: 'Creates Admin accounts and monitors SynqWeb for errors.',
+            leadtech: 'Has every module: manages accounts, projects and tickets, and monitors SynqWeb for errors.',
             admin: 'Runs the system projects and assigns reported tickets to developers.',
             dev: 'Fixes the tickets an Admin assigns to them.',
             enduser: 'Reports bugs and errors in the systems they use.'
@@ -438,7 +443,9 @@
         // Account types this account creates and manages, and the ones it can see.
         // The server sends the final lists with the accounts (loadUsers).
         const accountScope = {
-            managed: isSuperAdmin ? (session.isMain ? ['leadtech', 'admin'] : ['admin']) : ['dev', 'enduser'],
+            managed: isSuperAdmin
+                ? (session.isMain ? ['leadtech', 'admin', 'dev', 'enduser'] : ['admin', 'dev', 'enduser'])
+                : ['dev', 'enduser'],
             visible: isSuperAdmin ? ALL_ROLES.slice() : ['dev', 'enduser']
         };
 
@@ -453,7 +460,7 @@
             if (settingsSubtitle) {
                 if (settingsHeading) settingsHeading.textContent = isSuperAdmin ? 'Application Settings' : 'Accounts';
                 settingsSubtitle.textContent = isSuperAdmin
-                    ? 'Create and manage Admin accounts, review developer specialty changes, and configure SynqWeb. Developer and End User accounts are shown read-only; their Admin manages them.'
+                    ? 'Create and manage Admin, Developer and End User accounts, review developer specialty changes, and configure SynqWeb.'
                     : 'Create and manage the Developer and End User accounts. Developers fix tickets; End Users report issues.';
             }
             if (specialtyRequestsCard) specialtyRequestsCard.hidden = !isSuperAdmin;

@@ -16,12 +16,14 @@ const DEFAULT_APP_SETTINGS = Object.freeze({
 
 /**
  * The four account types:
- *   leadtech  Super Admin (Lead Tech). Creates Admin accounts and monitors
- *             SynqWeb itself: system errors, health, audit logs, system settings.
- *             Approves developer specialty changes.
+ *   leadtech  Super Admin (Lead Tech). Has every staff portal module: everything
+ *             an Admin does, plus monitoring SynqWeb itself (system errors,
+ *             health, audit logs, system settings). Manages Admin, Developer
+ *             and End User accounts and approves developer specialty changes.
  *   admin     Admin. Creates Developer and End User accounts, creates and runs
  *             the system projects, assigns reported tickets to developers.
- *   dev       Developer. Fixes the tickets an Admin assigned to them.
+ *   dev       Developer. Fixes the tickets an Admin assigned to them, and can
+ *             create End User accounts (create only, no edit or removal).
  *   enduser   End User. Reports bugs and errors in the systems they use.
  */
 const ROLES = Object.freeze(["leadtech", "admin", "dev", "enduser"]);
@@ -46,15 +48,27 @@ const ALL_MODULES = Object.freeze([
   "settings",
 ]);
 
-// The first module is where the portal opens.
+// The first module is where the portal opens. The Super Admin has every staff
+// portal module, so they see all of the Admin's screens as well as their own.
 const ROLE_DEFAULT_MODULES = Object.freeze({
-  leadtech: ["system-monitor", "audit-logs", "sla-analytics", "settings", "tickets"],
+  leadtech: [
+    "system-monitor",
+    "dashboard",
+    "tickets",
+    "projects",
+    "dev-team",
+    "portfolio",
+    "sla-analytics",
+    "audit-logs",
+    "settings",
+  ],
   admin: ["dashboard", "tickets", "projects", "dev-team", "portfolio", "sla-analytics", "settings"],
   dev: [
     "dashboard",
     "my-queue",
     "all-assigned",
     "resolved-history",
+    "enduser-accounts",
     "portfolio",
     "profile-availability",
   ],
@@ -74,18 +88,25 @@ const ROLE_HOME = Object.freeze({
   enduser: "enduser/portal.html",
 });
 
-// Account types each role creates and manages. The main Super Admin also
-// manages the other Super Admin accounts.
+// Account types each role creates, edits, disables and removes. The main Super
+// Admin also manages the other Super Admin accounts.
 const MANAGED_ROLES = Object.freeze({
-  leadtech: Object.freeze(["admin"]),
+  leadtech: Object.freeze(["admin", "dev", "enduser"]),
   admin: Object.freeze(["dev", "enduser"]),
 });
 
-// Account types each role can see in the account list. The Super Admin sees
-// every account (read-only outside the ones they manage).
+// Account types a role can create without managing them afterwards. A
+// Developer signs up End Users; changing or removing them stays with the
+// Admin and the Super Admin.
+const CREATE_ONLY_ROLES = Object.freeze({
+  dev: Object.freeze(["enduser"]),
+});
+
+// Account types each role can see in the account list.
 const VISIBLE_ROLES = Object.freeze({
   leadtech: ROLES,
   admin: MANAGED_ROLES.admin,
+  dev: CREATE_ONLY_ROLES.dev,
 });
 
 function isSuperAdmin(user) {
@@ -96,6 +117,16 @@ function managedRolesFor(user) {
   if (!user) return [];
   if (user.role === "leadtech" && user.isMain) return ["leadtech", ...MANAGED_ROLES.leadtech];
   return [...(MANAGED_ROLES[user.role] || [])];
+}
+
+/** Account types `user` may create: the ones they manage plus any create-only ones. */
+function creatableRolesFor(user) {
+  if (!user) return [];
+  const roles = managedRolesFor(user);
+  for (const role of CREATE_ONLY_ROLES[user.role] || []) {
+    if (!roles.includes(role)) roles.push(role);
+  }
+  return roles;
 }
 
 function visibleRolesFor(user) {
@@ -112,10 +143,15 @@ function getDefaultModulesForUser(user) {
   return [...(ROLE_DEFAULT_MODULES[user && user.role] || [])];
 }
 
-/** Saved modules the account's role allows, in the role's order; the role's defaults when none. */
+/**
+ * Saved modules the account's role allows, in the role's order; the role's
+ * defaults when none. Only Admin accounts can be narrowed (Allowed Modules), so
+ * every other role always gets its full list, even if an older list is saved.
+ */
 function effectiveModules(user) {
   const allowed = ROLE_MODULE_SETS[user && user.role];
   if (!allowed) return [];
+  if (user.role !== "admin") return getDefaultModulesForUser(user);
   const saved = new Set(Array.isArray(user.allowedModules) ? user.allowedModules : []);
   const kept = ROLE_DEFAULT_MODULES[user.role].filter((m) => saved.has(m) && allowed.has(m));
   return kept.length ? kept : getDefaultModulesForUser(user);
@@ -296,6 +332,7 @@ module.exports = {
   effectiveModules,
   isSuperAdmin,
   managedRolesFor,
+  creatableRolesFor,
   visibleRolesFor,
   canManageAccount,
   hashPassword,

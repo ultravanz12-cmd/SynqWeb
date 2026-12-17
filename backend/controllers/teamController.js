@@ -3,7 +3,7 @@
 /**
  * Dev Team module: developer roster, workload and specialty change requests.
  *
- * The Admin creates developer accounts here (the account and its team
+ * The Admin (or the Super Admin) creates developer accounts here (the account and its team
  * profile in one step), or adds a developer account made earlier in App
  * Settings. A developer is on the team while their profile (capacity,
  * availability) exists; removing them from the team keeps their account.
@@ -13,7 +13,7 @@
  * A developer's specialty is locked on the Dev Team screen. The Admin files a
  * specialty change request and the Super Admin approves or rejects it.
  *
- * Roster routes run behind requireAuth("admin"); the specialty review routes
+ * Roster routes run behind requireAuth("leadtech", "admin"); the specialty review routes
  * behind requireAuth("leadtech") (Super Admin). req.user is that account.
  * Both stores are read once per request and joined through Maps, so there are
  * no per-row lookups.

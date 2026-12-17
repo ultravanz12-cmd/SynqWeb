@@ -766,7 +766,7 @@ function validateReport(body, ctx) {
   return { report, fieldErrors };
 }
 
-// POST /api/tickets  (End User reports an issue, or an Admin logs one for them)
+// POST /api/tickets  (End User reports an issue, or staff log one for them)
 const createTicket = asyncHandler(async (req, res) => {
   const ctx = await loadContext();
   const { report, fieldErrors } = validateReport(req.body || {}, ctx);
@@ -869,7 +869,7 @@ function assigneeProblem(user, profile) {
   return "";
 }
 
-// PATCH /api/tickets/:id/assign  { assigneeId, priority?, note? }  (Admin)
+// PATCH /api/tickets/:id/assign  { assigneeId, priority?, note? }  (Admin, Super Admin)
 const assignTicket = asyncHandler(async (req, res) => {
   const body = req.body || {};
   const ctx = await loadContext();
@@ -937,11 +937,11 @@ const assignTicket = asyncHandler(async (req, res) => {
  * tickets they reported (canSee already guarantees both).
  */
 const STATUS_ACTIONS = Object.freeze({
-  start: { role: "dev", from: ["assigned"], noteRequired: false },
-  resolve: { role: "dev", from: ["assigned", "in_progress"], noteRequired: true },
-  confirm: { role: "enduser", from: ["resolved"], noteRequired: false },
-  reopen: { role: "enduser", from: ["resolved"], noteRequired: true },
-  close: { role: "admin", from: ["resolved"], noteRequired: false },
+  start: { roles: ["dev"], from: ["assigned"], noteRequired: false },
+  resolve: { roles: ["dev"], from: ["assigned", "in_progress"], noteRequired: true },
+  confirm: { roles: ["enduser"], from: ["resolved"], noteRequired: false },
+  reopen: { roles: ["enduser"], from: ["resolved"], noteRequired: true },
+  close: { roles: ["admin", "leadtech"], from: ["resolved"], noteRequired: false },
 });
 
 const NOTE_PROMPTS = {
@@ -982,7 +982,7 @@ const updateTicketStatus = asyncHandler(async (req, res) => {
   if (!rule) {
     return res.status(400).json({ error: `Action must be one of: ${Object.keys(STATUS_ACTIONS).join(", ")}.` });
   }
-  if (req.user.role !== rule.role) {
+  if (!rule.roles.includes(req.user.role)) {
     return res.status(403).json({ error: "Your account type cannot do this." });
   }
 
@@ -1054,7 +1054,7 @@ function workloadByAssignee(tickets) {
   return stats;
 }
 
-// PATCH /api/tickets/:id/archive  { archived: true | false }  (Admin)
+// PATCH /api/tickets/:id/archive  { archived: true | false }  (Admin, Super Admin)
 const archiveTicket = asyncHandler(async (req, res) => {
   const ticketId = text(req.params.id);
   const archived = req.body && req.body.archived !== undefined ? Boolean(req.body.archived) : true;
@@ -1102,7 +1102,7 @@ const archiveTicket = asyncHandler(async (req, res) => {
   });
 });
 
-// DELETE /api/tickets/:id  (Admin)
+// DELETE /api/tickets/:id  (Admin, Super Admin)
 const deleteTicket = asyncHandler(async (req, res) => {
   const ticketId = text(req.params.id);
   const deleted = await sequelize.query(
@@ -1120,7 +1120,7 @@ const deleteTicket = asyncHandler(async (req, res) => {
   res.status(200).json({ deleted: true, id: deleted[0].id, code: deleted[0].ticket_code });
 });
 
-// POST /api/tickets/bulk  { ids: string[], action: 'archive' | 'unarchive' | 'delete' }  (Admin)
+// POST /api/tickets/bulk  { ids: string[], action: 'archive' | 'unarchive' | 'delete' }  (Admin, Super Admin)
 const bulkTickets = asyncHandler(async (req, res) => {
   const body = req.body || {};
   const action = text(body.action).toLowerCase();
@@ -1212,7 +1212,7 @@ function dispositionFor(fileName) {
   return `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
-// POST /api/tickets/:id/attachments  (raw PNG/JPEG/WebP body; End User who reported it, or Admin)
+// POST /api/tickets/:id/attachments  (raw PNG/JPEG/WebP body; End User who reported it, or staff)
 const uploadAttachment = asyncHandler(async (req, res) => {
   const content = Buffer.isBuffer(req.body) ? req.body : null;
   if (!content || !content.length) {
@@ -1224,7 +1224,7 @@ const uploadAttachment = asyncHandler(async (req, res) => {
   }
 
   const ticket = await findTicketRef(text(req.params.id));
-  const mayAttach = ticket && (req.user.role === "admin" || ticket.reporter_id === req.user.id);
+  const mayAttach = ticket && (STAFF.has(req.user.role) || ticket.reporter_id === req.user.id);
   if (!mayAttach) return notFound(res);
   if (ticket.status === "closed") {
     return res.status(409).json({ error: `${ticket.ticket_code} is closed, so it cannot take new screenshots.` });

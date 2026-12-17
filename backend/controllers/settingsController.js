@@ -12,6 +12,7 @@ const {
   sanitizeUser,
   writeStore,
   managedRolesFor,
+  creatableRolesFor,
   visibleRolesFor,
   canManageAccount,
 } = require("../database/userStore");
@@ -19,13 +20,17 @@ const { readWorkspaceStore } = require("../database/workspaceStore");
 const { logAuditFromReq } = require("../database/auditStore");
 
 /**
- * User accounts (App Settings > Accounts).
+ * User accounts (App Settings > Accounts, and End User Accounts in the
+ * Developer portal).
  *
- *   Super Admin (leadtech)  sees every account; creates and manages Admin
- *                           accounts (the main Super Admin also manages the
- *                           other Super Admins)
+ *   Super Admin (leadtech)  sees every account; creates and manages Admin,
+ *                           Developer and End User accounts (the main Super
+ *                           Admin also manages the other Super Admins)
  *   Admin                   sees, creates and manages Developer and End User
  *                           accounts
+ *   Developer               sees and creates End User accounts only; editing,
+ *                           disabling and removing them stays with the staff
+ *                           (the routes keep PATCH and DELETE staff-only)
  *
  * Nobody changes their own role, status or modules here; they can still update
  * their own name, username, email and password.
@@ -92,6 +97,7 @@ const listUsers = asyncHandler(async (req, res) => {
     users: items,
     visibleRoles: [...visible],
     managedRoles: managedRolesFor(actor),
+    creatableRoles: creatableRolesFor(actor),
     pagination: {
       page,
       limit,
@@ -103,12 +109,12 @@ const listUsers = asyncHandler(async (req, res) => {
 
 const createUser = asyncHandler(async (req, res) => {
   const actor = req.user;
-  const managed = managedRolesFor(actor);
+  const creatable = creatableRolesFor(actor);
   const body = req.body || {};
   const username = String(body.username || "").trim();
   const email = String(body.email || "").trim().toLowerCase();
   const displayName = String(body.displayName || "").trim();
-  const role = String(body.role || managed[0] || "").trim().toLowerCase();
+  const role = String(body.role || creatable[0] || "").trim().toLowerCase();
   const roleLabel = String(body.roleLabel || ROLE_LABELS[role] || "").trim();
   const status = VALID_STATUSES.has(String(body.status || "active").toLowerCase())
     ? String(body.status || "active").toLowerCase()
@@ -124,8 +130,8 @@ const createUser = asyncHandler(async (req, res) => {
   if (!VALID_ROLES.has(role)) {
     return res.status(400).json({ error: `Role must be one of: ${ROLES.join(", ")}.` });
   }
-  if (!managed.includes(role)) {
-    return forbidden(res, `As ${ROLE_LABELS[actor.role]} you can create ${roleList(managed)} accounts only.`);
+  if (!creatable.includes(role)) {
+    return forbidden(res, `As ${ROLE_LABELS[actor.role]} you can create ${roleList(creatable)} accounts only.`);
   }
 
   const store = await readStore();
