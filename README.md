@@ -222,7 +222,7 @@ Sign-in returns a token signed with `SESSION_SECRET` (or the older `JWT` variabl
 
 An Admin or the Super Admin manages developers in **Dev Team** (`/synqweb/dashboard.html#dev-team`):
 
-1. **Add Developer > New account** creates the developer's sign-in (name, username, email, specialty, password) and adds them to the team in one step. **Existing account** adds a developer account already made in **Accounts**.
+1. **Add Developer > New account** creates the developer's sign-in (name, username, email, specialty, password) and adds them to the team in one step. A Developer account created in **Accounts** (App Settings) joins the team automatically, with capacity 5. **Existing account** adds back a developer account that was removed from the team earlier.
 2. The row menu edits capacity and availability (Out of Office with a note), disables or re-enables sign-in, and removes the developer from the team (their account stays). A developer who still has unfinished tickets cannot be removed until those are reassigned.
 3. Workload (active, critical, resolved, SLA on time) comes from the real tickets.
 4. A specialty is locked. **Request specialty change** sends a request with a reason; a Super Admin approves or rejects it under **App Settings > Specialty Change Requests**. The specialty changes only on approval.
@@ -247,6 +247,14 @@ The overview refreshes every minute while the screen is open.
 | `POST /api/monitoring/client-errors` | any signed-in account | A portal reports a browser error |
 
 Table: `system_errors` (migration `011`).
+
+## Audit Logs
+
+The Super Admin's **Audit Logs** (`/synqweb/dashboard.html#audit-logs`) collect three kinds of events:
+
+- **Actions** that the server records on purpose, such as `account.created`, `ticket.assigned` or `team.developer_created`.
+- **API requests**: `backend/middleware/audit.js` records every `/api` call after it finishes, with the caller, the method and path, the HTTP status and how long it took (category `system`, shown as **API Requests** in the category filter; `warning` for 4xx and 5xx). Pages are not logged. Health probes, sign-in status checks, static files and the `/api/audit` endpoints themselves are skipped. A failed audit write is logged to the console and never breaks the request.
+- **Screen activity** that each portal sends (views, clicks, sign-in and sign-out).
 
 ## Health & Verification
 

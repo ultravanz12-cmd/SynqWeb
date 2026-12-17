@@ -16,7 +16,7 @@ const {
   visibleRolesFor,
   canManageAccount,
 } = require("../database/userStore");
-const { readWorkspaceStore } = require("../database/workspaceStore");
+const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
 const { logAuditFromReq } = require("../database/auditStore");
 
 /**
@@ -179,6 +179,41 @@ const createUser = asyncHandler(async (req, res) => {
     details: `Created ${newUser.roleLabel} account "${newUser.username}" (${newUser.email}).`,
     metadata: { userId: newUser.id, role: newUser.role, status: newUser.status },
   });
+
+  // Automatically add new developer accounts to the Dev Team
+  if (role === "dev") {
+    try {
+      const workspace = await readWorkspaceStore();
+      const alreadyOnTeam = workspace.teamProfiles.some((p) => p.userId === newUser.id);
+      if (!alreadyOnTeam) {
+        const capacity = body.capacity !== undefined ? Number.parseInt(body.capacity, 10) : 5;
+        workspace.teamProfiles.push({
+          userId: newUser.id,
+          capacity: Number.isNaN(capacity) || capacity < 1 ? 5 : capacity,
+          availability: "available",
+          availabilityNote: "",
+          addedBy: req.user ? req.user.displayName : "",
+          joinedAt: now,
+          updatedAt: now,
+        });
+        await writeWorkspaceStore(workspace);
+
+        await logAuditFromReq(req, {
+          category: "team",
+          action: "team.developer_created",
+          severity: "info",
+          targetType: "user",
+          targetId: newUser.id,
+          targetLabel: `${newUser.displayName} (${newUser.email})`,
+          details: `Added new developer "${newUser.username}" to the Dev Team (capacity ${workspace.teamProfiles[workspace.teamProfiles.length - 1].capacity}).`,
+          metadata: { userId: newUser.id, role: newUser.role },
+        });
+      }
+    } catch (err) {
+      console.error("[Settings] Failed to add new dev to team:", err.message);
+      // Do not fail user creation if team membership could not be added
+    }
+  }
 
   res.status(201).json({ user: toListItem(actor, newUser) });
 });
