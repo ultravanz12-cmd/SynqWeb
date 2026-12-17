@@ -30,7 +30,11 @@ const SKIP_PATHS = new Set([
 
 const AUDIT_LOG_PREFIX = "/api/audit";
 
+// Only API calls are logged; pages and static files are not.
+const API_PREFIXES = ["/api/", "/login_routes/"];
+
 function isSkippablePath(path) {
+  if (!API_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;
   if (SKIP_PATHS.has(path)) return true;
   if (path.startsWith(AUDIT_LOG_PREFIX)) return true;
   // Skip static assets
@@ -38,17 +42,20 @@ function isSkippablePath(path) {
 }
 
 async function autoAudit(req, res, next) {
+  // Read the full path now: Express shortens req.path inside mounted routers,
+  // so by "finish" it would read "/users" instead of "/api/settings/users".
+  const path = String(req.originalUrl || req.url || "").split("?")[0];
+  if (isSkippablePath(path)) return next();
+
   const start = Date.now();
 
   res.on("finish", async () => {
     try {
-      if (isSkippablePath(req.path)) return;
-
       const user = req.user || null;
       const sessionId = req.sessionId || null;
       const portal = detectPortal(req, user ? user.role : "");
 
-      const action = `${req.method} ${req.path}`;
+      const action = `${req.method} ${path}`;
       const details = `${req.method} ${req.originalUrl} → ${res.statusCode}`;
 
       await recordAuditEvent({

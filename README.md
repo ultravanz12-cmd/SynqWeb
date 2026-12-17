@@ -1,6 +1,6 @@
 # SynqWeb Ticketing System
 
-SynqWeb is an **application maintenance and support platform** for an organization that runs many software systems. The people who use those systems report bugs and errors as tickets, with a description and screenshots. An Admin assigns each ticket to a developer and follows it until the reporter confirms the fix, with an SLA target for each priority. Admins also track new custom-development projects for the organization. A Super Admin manages the Admin accounts and keeps SynqWeb itself healthy through the System Monitor.
+SynqWeb is an **application maintenance and support platform** for an organization that runs many software systems. The people who use those systems report bugs and errors as tickets, with a description and screenshots. An Admin assigns each ticket to a developer and follows it until the reporter confirms the fix, with an SLA target for each priority. Admins also track new custom-development projects for the organization. A Super Admin can do everything an Admin does, manages the accounts, and keeps SynqWeb itself healthy through the System Monitor.
 
 In industry terms SynqWeb covers **application maintenance & support** (corrective maintenance through an issue tracker, like a help desk for in-house systems) plus **project tracking** for custom software development. It does not build or deploy code, so it is not a CI/CD (continuous integration / continuous delivery) tool.
 
@@ -37,7 +37,7 @@ Built with Express and PostgreSQL, four user roles (Super Admin, Admin, Develope
 ├── frontend/                    # Tailwind CSS source (styles.css is generated, not committed)
 ├── public/                      # Static web root (login, css, assets)
 │   ├── synqweb/                 # Staff portal (Super Admin and Admin)
-│   ├── dev/                     # Developer portal
+│   ├── dev/                     # Developer portal (tickets, End User Accounts)
 │   ├── enduser/                 # End User portal (report issues, track them)
 │   └── js/synq-tickets.js       # Shared ticket helpers used by all three portals
 ├── .env.example                 # Environment variable template
@@ -113,35 +113,63 @@ The demo sign-ins are listed under [Demo Accounts](#demo-accounts).
 
 | Role (`role` value) | Signs in to | Responsibilities |
 | --- | --- | --- |
-| **Super Admin** (`leadtech`, also called Lead Tech) | `/synqweb/dashboard.html` | Creates and manages **Admin** accounts. Monitors SynqWeb itself in **System Monitor** (server and browser errors, app and database health). Reads the Audit Logs and SLA & Analytics, changes the system configuration, and approves developer specialty changes. |
+| **Super Admin** (`leadtech`, also called Lead Tech) | `/synqweb/dashboard.html` | Sees **every staff portal module** in the sidebar and can do everything an Admin does (tickets, projects, Dev Team, portfolio). Creates and manages **Admin**, **Developer** and **End User** accounts. Monitors SynqWeb itself in **System Monitor** (server and browser errors, app and database health). Reads the Audit Logs, changes the system configuration, and approves developer specialty changes. |
 | **Admin** (`admin`) | `/synqweb/dashboard.html` | Creates and manages **Developer** and **End User** accounts. Creates and runs the system projects. Receives the End Users' tickets and assigns each one to a developer, sets priority, and closes tickets. Manages the Dev Team. |
-| **Developer** (`dev`) | `/dev/dev-dashboard.html` | The programmers. Sees only the tickets an Admin assigned to them, opens the reporter's screenshots, starts work, and marks the ticket resolved with a note on what was fixed. |
+| **Developer** (`dev`) | `/dev/dev-dashboard.html` | The programmers. Sees only the tickets an Admin assigned to them, opens the reporter's screenshots, starts work, and marks the ticket resolved with a note on what was fixed. Can also **create End User accounts** in **End User Accounts** (create only). |
 | **End User** (`enduser`) | `/enduser/portal.html` | Reports bugs and errors in the systems they use, with a description and up to 5 screenshots. Follows their own reports and confirms the fix or sends it back. |
 
-Each role is sent to its own portal at sign-in, and opening another role's portal redirects to the right one. The Super Admin and the Admin share the staff portal but see different modules.
+Each role is sent to its own portal at sign-in, and opening another role's portal redirects to the right one. The Super Admin and the Admin share the staff portal; the Super Admin sees every module, the Admin sees the ones listed below.
 
 ### Who manages which accounts
 
-| Signed in as | Creates, edits, disables, removes | Can see |
-| --- | --- | --- |
-| Main Super Admin (`admin@gmail.com`) | Super Admin and Admin accounts | Every account |
-| Super Admin | Admin accounts | Every account (Developers and End Users read-only) |
-| Admin | Developer and End User accounts | Developer and End User accounts |
-| Developer, End User | None | None |
+| Signed in as | Creates, edits, disables, removes | Creates only | Can see |
+| --- | --- | --- | --- |
+| Main Super Admin (`admin@gmail.com`) | Super Admin, Admin, Developer and End User accounts | | Every account |
+| Super Admin | Admin, Developer and End User accounts | | Every account |
+| Admin | Developer and End User accounts | | Developer and End User accounts |
+| Developer | None | End User accounts | End User accounts (read-only) |
+| End User | None | | None |
 
-Everyone can change their own name, username, email and password, but not their own role or status. The main Super Admin account cannot be removed. A developer who still has unfinished tickets cannot be removed until they are reassigned. The server enforces all of this (`backend/controllers/settingsController.js`); the screens only hide what a role cannot do.
+Everyone can change their own name, username, email and password, but not their own role or status. The main Super Admin account cannot be removed. A developer who still has unfinished tickets cannot be removed until they are reassigned. A Developer cannot edit, disable or remove the End User accounts they create; an Admin or a Super Admin does that. The server enforces all of this (`backend/database/userStore.js` and `backend/controllers/settingsController.js`); the screens only hide what a role cannot do.
 
 ### Staff portal modules
 
 | Module | Super Admin | Admin |
 | --- | --- | --- |
+| Dashboard | Yes | Yes |
+| Tickets (create, assign, close, archive, delete) | Yes | Yes |
+| Projects | Yes | Yes |
+| Dev Team | Yes | Yes |
+| Portfolio | Yes | Yes |
+| SLA & Analytics | Yes | Yes |
 | System Monitor | Yes | |
 | Audit Logs | Yes | |
-| SLA & Analytics | Yes | Yes |
 | App Settings (accounts, specialty requests, system configuration) | Yes | Accounts only |
-| Dashboard, Tickets, Projects, Dev Team, Portfolio | | Yes |
 
-A Super Admin can narrow an Admin's modules in the account dialog (Allowed Modules).
+The Super Admin always gets every module and opens on System Monitor. A Super Admin can narrow an Admin's modules in the account dialog (Allowed Modules); only Admin accounts can be narrowed.
+
+### Developer portal: End User Accounts
+
+A Developer opens **End User Accounts** (`/dev/dev-dashboard.html#enduser-accounts`) to sign up the people who report issues:
+
+1. Fill in full name, username (no spaces), email and a password of at least 6 characters (with an uppercase letter and a number when **Require strong passwords** is on). The form shows what to fix next to each field.
+2. **Create Account** makes an active End User account that can sign in right away.
+3. The list below shows the End User accounts, read-only, with search and pages.
+
+Each new account is recorded in the Audit Logs as `account.created` with the Developer as the actor.
+
+### Accounts API
+
+All calls need the `Authorization: Bearer <token>` header from sign-in.
+
+| Method & path | Who | Purpose |
+| --- | --- | --- |
+| `GET /api/settings/users` | Super Admin, Admin, Developer | Accounts the caller can see: `search`, `role`, `page`, `limit` (max 100). Also returns `visibleRoles`, `managedRoles` and `creatableRoles`. |
+| `POST /api/settings/users` | Super Admin, Admin, Developer | Create an account of a role in the caller's `creatableRoles` (a Developer: `enduser` only) |
+| `PATCH /api/settings/users/:id` | Super Admin, Admin | Edit or disable an account the caller manages |
+| `DELETE /api/settings/users/:id` | Super Admin, Admin | Remove an account the caller manages |
+| `GET /api/settings/app` | Super Admin, Admin | Read the system configuration |
+| `PUT /api/settings/app` | Super Admin | Change the system configuration |
 
 ### Demo Accounts
 
@@ -150,9 +178,9 @@ Sign in at `http://localhost:3000` with either the email or the username. Change
 | Role | Email | Username | Password | Notes |
 | --- | --- | --- | --- | --- |
 | **Super Admin** | `admin@gmail.com` | `admin@gmail.com` | `password` | Main Super Admin: also manages other Super Admins |
-| **Super Admin** | `leadtech@synqweb.local` | `leadtech` | `lead123` | Lead Tech |
+| **Super Admin** | `leadtech@synqweb.local` | `leadtech` | `lead123` | Lead Tech: every staff portal module |
 | **Admin** | `admin@synqweb.local` | `admin` | `admin123` | System Admin: projects, tickets, Developer and End User accounts |
-| **Developer** | `alex.rivera@synqweb.local` | `dev` | `dev123` | Backend Dev (Alex Rivera) |
+| **Developer** | `alex.rivera@synqweb.local` | `dev` | `dev123` | Backend Dev (Alex Rivera): can also create End User accounts |
 | **End User** | `enduser@synqweb.local` | `enduser` | `user123` | Reports issues (Jamie Santos) |
 
 Accounts are stored in the PostgreSQL `users` table. Migration `011` changed the `admin` account from Lead Tech to Admin on databases that already existed. Anyone signed in before that change must sign out and in again to see the new portal.
@@ -162,9 +190,9 @@ Open the sign-in page from the backend (`http://localhost:3000`), not from Live 
 ## Ticket Flow
 
 1. **Report.** An End User fills in **Report an Issue** (title, kind of problem, optional project, how serious, what happened, steps) and can attach up to 5 screenshots (PNG, JPEG or WebP, 3 MB each). The ticket gets a code such as `TCK-1001` and the status **Open**.
-2. **Assign.** An Admin sees it on the dashboard queue and in **Tickets**, opens it (screenshots included), picks a developer (only active team members who are not out of office), and can change the priority and leave a note.
+2. **Assign.** An Admin (or the Super Admin) sees it on the dashboard queue and in **Tickets**, opens it (screenshots included), picks a developer (only active team members who are not out of office), and can change the priority and leave a note.
 3. **Fix.** The developer opens the ticket and its screenshots, clicks **Start Work** (**In Progress**), then **Mark Resolved** with a fix note (**Resolved**).
-4. **Confirm.** The End User checks the fix: **Yes, It Is Fixed** closes the ticket; **Still Not Fixed** reopens it with a note and sends it back to the same developer (or back to the Admin's queue if that developer is no longer available). An Admin can also close a resolved ticket.
+4. **Confirm.** The End User checks the fix: **Yes, It Is Fixed** closes the ticket; **Still Not Fixed** reopens it with a note and sends it back to the same developer (or back to the Admin's queue if that developer is no longer available). An Admin or the Super Admin can also close a resolved ticket.
 
 Every step is kept in the ticket's history. The SLA clock depends on priority: Critical 4 h, High 8 h, Medium 24 h, Low 72 h.
 
@@ -175,11 +203,14 @@ API (all calls need the `Authorization: Bearer <token>` header from sign-in):
 | `GET /api/tickets/meta` | all | Categories, priorities, SLA hours, field limits, open projects |
 | `GET /api/tickets` | all | List visible tickets: `status`, `priority`, `q`, `assigneeId` (staff), `sort=priority`, `page`, `limit` (max 100) |
 | `GET /api/tickets/:id` | all | One ticket with its history and its screenshots (`attachments`) |
-| `POST /api/tickets` | End User, Admin | Report an issue |
-| `POST /api/tickets/:id/attachments` | End User (own ticket), Admin | Upload one screenshot: the raw image as the body, `Content-Type: image/png`, `image/jpeg` or `image/webp`, optional `X-File-Name` header. Max 3 MB, 5 per ticket, not on closed tickets. The server checks the file really is that image type. |
+| `POST /api/tickets` | End User, Admin, Super Admin | Report an issue |
+| `POST /api/tickets/:id/attachments` | End User (own ticket), Admin, Super Admin | Upload one screenshot: the raw image as the body, `Content-Type: image/png`, `image/jpeg` or `image/webp`, optional `X-File-Name` header. Max 3 MB, 5 per ticket, not on closed tickets. The server checks the file really is that image type. |
 | `GET /api/tickets/:id/attachments/:attachmentId` | anyone who can see the ticket | The image |
-| `PATCH /api/tickets/:id/assign` | Admin | `{ assigneeId, priority, note }` |
-| `PATCH /api/tickets/:id/status` | depends on action | `{ action, note }`: `start`, `resolve` (Developer); `confirm`, `reopen` (End User); `close` (Admin) |
+| `PATCH /api/tickets/:id/assign` | Admin, Super Admin | `{ assigneeId, priority, note }` |
+| `PATCH /api/tickets/:id/status` | depends on action | `{ action, note }`: `start`, `resolve` (Developer); `confirm`, `reopen` (End User); `close` (Admin, Super Admin) |
+| `PATCH /api/tickets/:id/archive` | Admin, Super Admin | `{ archived: true }` or `{ archived: false }` |
+| `DELETE /api/tickets/:id` | Admin, Super Admin | Delete a ticket |
+| `POST /api/tickets/bulk` | Admin, Super Admin | `{ ids, action }` with `action` `archive`, `unarchive` or `delete` |
 
 Developers only see tickets assigned to them; End Users only see their own reports. Tables: `tickets` and `ticket_events` (migration `005`), `ticket_attachments` (migration `011`).
 
@@ -189,9 +220,9 @@ Sign-in returns a token signed with `SESSION_SECRET` (or the older `JWT` variabl
 
 ## Dev Team
 
-An Admin manages developers in **Dev Team** (`/synqweb/dashboard.html#dev-team`):
+An Admin or the Super Admin manages developers in **Dev Team** (`/synqweb/dashboard.html#dev-team`):
 
-1. **Add Developer > New account** creates the developer's sign-in (name, username, email, specialty, password) and adds them to the team in one step. **Existing account** adds a developer account already made in **Accounts**.
+1. **Add Developer > New account** creates the developer's sign-in (name, username, email, specialty, password) and adds them to the team in one step. A Developer account created in **Accounts** (App Settings) joins the team automatically, with capacity 5. **Existing account** adds back a developer account that was removed from the team earlier.
 2. The row menu edits capacity and availability (Out of Office with a note), disables or re-enables sign-in, and removes the developer from the team (their account stays). A developer who still has unfinished tickets cannot be removed until those are reassigned.
 3. Workload (active, critical, resolved, SLA on time) comes from the real tickets.
 4. A specialty is locked. **Request specialty change** sends a request with a reason; a Super Admin approves or rejects it under **App Settings > Specialty Change Requests**. The specialty changes only on approval.
@@ -216,6 +247,14 @@ The overview refreshes every minute while the screen is open.
 | `POST /api/monitoring/client-errors` | any signed-in account | A portal reports a browser error |
 
 Table: `system_errors` (migration `011`).
+
+## Audit Logs
+
+The Super Admin's **Audit Logs** (`/synqweb/dashboard.html#audit-logs`) collect three kinds of events:
+
+- **Actions** that the server records on purpose, such as `account.created`, `ticket.assigned` or `team.developer_created`.
+- **API requests**: `backend/middleware/audit.js` records every `/api` call after it finishes, with the caller, the method and path, the HTTP status and how long it took (category `system`, shown as **API Requests** in the category filter; `warning` for 4xx and 5xx). Pages are not logged. Health probes, sign-in status checks, static files and the `/api/audit` endpoints themselves are skipped. A failed audit write is logged to the console and never breaks the request.
+- **Screen activity** that each portal sends (views, clicks, sign-in and sign-out).
 
 ## Health & Verification
 

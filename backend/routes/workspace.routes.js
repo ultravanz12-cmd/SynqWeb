@@ -25,29 +25,28 @@ const {
 
 const router = express.Router();
 
-// The Admin creates and runs the system projects, the portfolio and the Dev
-// Team. The Super Admin can read projects and the portfolio (oversight) and
-// approves developer specialty changes.
+// The Admin and the Super Admin create and run the system projects, the
+// portfolio and the Dev Team (the Super Admin has every Admin module). Only the
+// Super Admin approves developer specialty changes.
 const staff = requireAuth("leadtech", "admin");
-const adminOnly = requireAuth("admin");
 const superAdminOnly = requireAuth("leadtech");
 
 router.get("/projects", staff, listProjects);
-router.post("/projects", adminOnly, createProject);
-router.patch("/projects/:id", adminOnly, updateProject);
-router.delete("/projects/:id", adminOnly, deleteProject);
+router.post("/projects", staff, createProject);
+router.patch("/projects/:id", staff, updateProject);
+router.delete("/projects/:id", staff, deleteProject);
 
 router.get("/portfolio", staff, listPortfolio);
-router.post("/portfolio", adminOnly, createPortfolioItem);
-router.delete("/portfolio/:id", adminOnly, deletePortfolioItem);
+router.post("/portfolio", staff, createPortfolioItem);
+router.delete("/portfolio/:id", staff, deletePortfolioItem);
 
-router.get("/team", adminOnly, getTeam);
-router.post("/team/developers", adminOnly, createDeveloper);
-router.post("/team/members", adminOnly, addMember);
-router.patch("/team/members/:id", adminOnly, updateMember);
-router.delete("/team/members/:id", adminOnly, removeMember);
-router.post("/team/members/:id/specialty-requests", adminOnly, createSpecialtyRequest);
-router.delete("/team/specialty-requests/:id", adminOnly, cancelSpecialtyRequest);
+router.get("/team", staff, getTeam);
+router.post("/team/developers", staff, createDeveloper);
+router.post("/team/members", staff, addMember);
+router.patch("/team/members/:id", staff, updateMember);
+router.delete("/team/members/:id", staff, removeMember);
+router.post("/team/members/:id/specialty-requests", staff, createSpecialtyRequest);
+router.delete("/team/specialty-requests/:id", staff, cancelSpecialtyRequest);
 router.get("/team/specialty-requests", superAdminOnly, listSpecialtyRequests);
 router.patch("/team/specialty-requests/:id", superAdminOnly, reviewSpecialtyRequest);
 
