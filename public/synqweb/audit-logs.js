@@ -47,7 +47,7 @@
         exportBtn: document.getElementById('audit-export-btn'),
         resetBtn: document.getElementById('audit-reset-btn'),
         lastUpdated: document.getElementById('audit-last-updated'),
-        tbody: document.getElementById('audit-logs-tbody'),
+        tbody: view.querySelector('#audit-logs-tbody'),
         paginationInfo: document.getElementById('audit-pagination-info'),
         paginationNav: document.getElementById('audit-pagination-nav'),
 
@@ -124,9 +124,9 @@
     const state = {
         activeTab: 'events',
         eventsPage: 1,
-        eventsLimit: 25,
+        eventsLimit: 10,
         sessionsPage: 1,
-        sessionsLimit: 20,
+        sessionsLimit: 10,
         sessionId: '',
         sessionLabel: '',
         eventsById: new Map(),
@@ -270,28 +270,38 @@
         }
     }
 
-    function syncActorOptions(actors) {
-        if (!els.filterActor || !Array.isArray(actors)) return;
-        const previous = els.filterActor.value || 'all';
-        const frag = document.createDocumentFragment();
-        const def = document.createElement('option');
-        def.value = 'all';
-        def.textContent = 'Actor: All Users';
-        frag.appendChild(def);
+function syncActorOptions(actors) {
+    const select = els.filterActor;
+    if (!(select instanceof HTMLSelectElement)) {
+        console.warn('[Audit Logs] #audit-filter-actor is not a <select>:', select);
+        return;
+    }
+    if (!Array.isArray(actors)) return;
 
-        for (const actor of actors) {
-            const opt = document.createElement('option');
-            opt.value = actor.id || actor.name;
-            opt.textContent = actor.name + (actor.role ? ' (' + actor.role + ')' : '');
-            frag.appendChild(opt);
-        }
+    const previous = select.value || 'all';
+    const frag = document.createDocumentFragment();
 
-        els.filterActor.textContent = '';
-        els.filterActor.appendChild(frag);
-        const stillExists = Array.from(els.filterActor.options).some((o) => o.value === previous);
-        els.filterActor.value = stillExists ? previous : 'all';
+    const def = document.createElement('option');
+    def.value = 'all';
+    def.textContent = 'Actor: All Users';
+    frag.appendChild(def);
+
+    for (const actor of actors) {
+        if (!actor) continue;
+        const value = actor.id || actor.name;
+        if (!value) continue;
+
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = (actor.name || value) + (actor.role ? ' (' + actor.role + ')' : '');
+        frag.appendChild(opt);
     }
 
+    select.textContent = '';
+    select.appendChild(frag);
+    const stillExists = Array.from(select.options).some((o) => o.value === String(previous));
+    select.value = stillExists ? previous : 'all';
+}
     function renderPagination(navEl, infoEl, pagination, label, onPage) {
         if (!navEl || !infoEl || !pagination) return;
         const { page, limit, total, totalPages } = pagination;
