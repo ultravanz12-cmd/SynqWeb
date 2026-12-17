@@ -79,11 +79,12 @@ function getUserAgent(req) {
 
 function detectPortal(req, fallbackRole = "") {
   const headerPortal = typeof req?.get === "function" ? String(req.get("x-synqweb-portal") || "").trim().toLowerCase() : "";
-  if (["leadtech", "dev", "enduser", "login", "api"].includes(headerPortal)) {
+  if (["leadtech", "admin", "dev", "enduser", "login", "api"].includes(headerPortal)) {
     return headerPortal;
   }
   const referer = typeof req?.get === "function" ? String(req.get("referer") || "").toLowerCase() : "";
-  if (referer.includes("/synqweb/")) return "leadtech";
+  // The staff portal serves both the Super Admin (leadtech) and the Admin
+  if (referer.includes("/synqweb/")) return String(fallbackRole).toLowerCase() === "admin" ? "admin" : "leadtech";
   if (referer.includes("/dev/")) return "dev";
   if (referer.includes("/enduser/")) return "enduser";
   if (referer.includes("/login")) return "login";

@@ -1,5 +1,5 @@
 /**
- * Shared ticket helpers for the three portals (Lead Tech, Developer, End User).
+ * Shared ticket helpers for the portals (Super Admin and Admin, Developer, End User).
  *
  * Exposes one namespace, window.SynqTickets, with:
  *   - the signed-in session and authenticated JSON requests (401 -> sign in again)
@@ -18,7 +18,7 @@
     const TOAST_MS = 5000;
 
     const STATUS = {
-        open: { label: 'Open', badge: 'badge badge--warning-soft', hint: 'Waiting for a Lead Tech to assign it' },
+        open: { label: 'Open', badge: 'badge badge--warning-soft', hint: 'Waiting for an Admin to assign it' },
         assigned: { label: 'Assigned', badge: 'badge badge--primary-soft', hint: 'A developer has it in their queue' },
         in_progress: { label: 'In Progress', badge: 'badge badge--primary', hint: 'A developer is working on it' },
         resolved: { label: 'Resolved', badge: 'badge badge--success-soft', hint: 'Fixed, waiting for the reporter to confirm' },
@@ -284,7 +284,139 @@
             view.resolutionWrap.hidden = !ticket.resolutionNote;
             if (view.resolution) view.resolution.textContent = ticket.resolutionNote || '';
         }
+        renderAttachments(view.attachmentsWrap, view.attachments, ticket);
         renderTimeline(view.timeline, ticket.history);
+    }
+
+    // ---------------------------------------------------------------------
+    // Screenshots: the reporter attaches PNG/JPEG/WebP images to a ticket.
+    // The images need the login token, so they are fetched and shown through
+    // object URLs (revoked when the list is drawn again).
+    // ---------------------------------------------------------------------
+    const SCREENSHOT = Object.freeze({
+        types: ['image/png', 'image/jpeg', 'image/webp'],
+        maxBytes: 3 * 1024 * 1024,
+        maxFiles: 5
+    });
+    const shownUrls = new WeakMap();
+
+    function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+        return (Math.round((bytes / (1024 * 1024)) * 10) / 10) + ' MB';
+    }
+
+    function attachmentUrl(ticketId, attachmentId) {
+        return '/api/tickets/' + encodeURIComponent(ticketId) + '/attachments/' + encodeURIComponent(attachmentId);
+    }
+
+    async function fetchScreenshotUrl(ticketId, attachmentId) {
+        const session = getSession();
+        const headers = session && session.token ? { Authorization: 'Bearer ' + session.token } : {};
+        const res = await fetch(attachmentUrl(ticketId, attachmentId), { headers: headers });
+        if (res.status === 401) {
+            clearSession();
+            window.location.href = LOGIN_PATH;
+        }
+        if (!res.ok) throw new Error('Could not load the screenshot.');
+        return URL.createObjectURL(await res.blob());
+    }
+
+    function releaseUrls(listEl) {
+        (shownUrls.get(listEl) || []).forEach(function (url) { URL.revokeObjectURL(url); });
+        shownUrls.set(listEl, []);
+    }
+
+    function buildAttachmentItem(ticket, attachment, urls) {
+        const li = el('li', 'attachment-item');
+        const link = el('a', 'attachment-thumb');
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.setAttribute('aria-label', 'Open screenshot ' + attachment.fileName + ' in a new tab');
+        link.setAttribute('aria-busy', 'true');
+        const img = el('img', 'attachment-thumb__img');
+        img.alt = 'Screenshot: ' + attachment.fileName;
+        img.decoding = 'async';
+        link.appendChild(el('span', 'attachment-thumb__status', 'Loading…'));
+        li.appendChild(link);
+
+        const caption = el('p', 'attachment-caption');
+        caption.appendChild(el('span', 'attachment-caption__name', attachment.fileName));
+        caption.appendChild(el('span', 'attachment-caption__meta', formatBytes(attachment.sizeBytes)));
+        li.appendChild(caption);
+
+        fetchScreenshotUrl(ticket.id, attachment.id)
+            .then(function (url) {
+                // The list was drawn again while this image loaded
+                if (!li.isConnected) {
+                    URL.revokeObjectURL(url);
+                    return;
+                }
+                urls.push(url);
+                link.href = url;
+                img.src = url;
+                link.textContent = '';
+                link.appendChild(img);
+            })
+            .catch(function () {
+                link.textContent = '';
+                link.appendChild(el('span', 'attachment-thumb__status', 'Could not load'));
+            })
+            .finally(function () { link.removeAttribute('aria-busy'); });
+        return li;
+    }
+
+    function renderAttachments(wrap, listEl, ticket) {
+        if (!wrap || !listEl) return;
+        releaseUrls(listEl);
+        const items = Array.isArray(ticket.attachments) ? ticket.attachments : [];
+        listEl.textContent = '';
+        wrap.hidden = items.length === 0;
+        if (!items.length) return;
+
+        const urls = shownUrls.get(listEl);
+        const fragment = document.createDocumentFragment();
+        items.forEach(function (attachment) {
+            fragment.appendChild(buildAttachmentItem(ticket, attachment, urls));
+        });
+        listEl.appendChild(fragment);
+    }
+
+    /** Returns an error message for the chosen files, or '' when they can be uploaded. */
+    function checkScreenshots(files) {
+        if (files.length > SCREENSHOT.maxFiles) {
+            return 'Attach up to ' + SCREENSHOT.maxFiles + ' screenshots.';
+        }
+        for (let i = 0; i < files.length; i += 1) {
+            const file = files[i];
+            if (SCREENSHOT.types.indexOf(file.type) === -1) {
+                return '"' + file.name + '" is not a PNG, JPEG or WebP image.';
+            }
+            if (file.size > SCREENSHOT.maxBytes) {
+                return '"' + file.name + '" is larger than ' + formatBytes(SCREENSHOT.maxBytes) + '.';
+            }
+        }
+        return '';
+    }
+
+    /** Uploads one screenshot to a ticket; resolves to the saved attachment. */
+    async function uploadScreenshot(ticketId, file) {
+        const session = getSession();
+        const headers = { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) };
+        if (session && session.token) headers.Authorization = 'Bearer ' + session.token;
+        let res;
+        try {
+            res = await fetch('/api/tickets/' + encodeURIComponent(ticketId) + '/attachments', {
+                method: 'POST',
+                headers: headers,
+                body: file
+            });
+        } catch (_networkErr) {
+            throw new Error('Cannot reach the server to upload "' + file.name + '".');
+        }
+        const data = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(data.error || 'Could not upload "' + file.name + '".');
+        return data.attachment;
     }
 
     // ---------------------------------------------------------------------
@@ -442,6 +574,10 @@
         setFormError: setFormError,
         renderTimeline: renderTimeline,
         renderTicketDetail: renderTicketDetail,
+        SCREENSHOT: SCREENSHOT,
+        formatBytes: formatBytes,
+        checkScreenshots: checkScreenshots,
+        uploadScreenshot: uploadScreenshot,
         openDialog: openDialog,
         closeDialog: closeDialog,
         activeDialog: activeDialog,

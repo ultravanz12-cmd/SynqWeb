@@ -28,6 +28,12 @@
             searchPlaceholder: 'Search resolved tickets or fix notes...',
             title: 'Resolved History | Dev Portal'
         },
+        'enduser-accounts': {
+            section: 'End User Accounts',
+            page: 'Create Accounts',
+            searchPlaceholder: 'Search End User accounts...',
+            title: 'End User Accounts | Dev Portal'
+        },
         portfolio: {
             section: 'Portfolio',
             page: 'Verified Work Showcase',
@@ -66,6 +72,7 @@
         const breadcrumbSection = document.getElementById('breadcrumb-section');
         const breadcrumbPage = document.getElementById('breadcrumb-page');
         const searchInput = document.getElementById('global-search-input');
+        const globalSearchWrap = searchInput ? searchInput.closest('.global-search') : null;
         const sidebar = document.getElementById('app-sidebar');
         const backdrop = document.getElementById('sidebar-backdrop');
         const mobileMenuBtn = document.getElementById('mobile-menu-btn');
@@ -76,9 +83,9 @@
         const topbarUserName = document.getElementById('topbar-user-name');
         const contentPane = document.querySelector('.content');
 
-        // Each account type has its own portal; send Lead Techs and End Users there
+        // Each account type has its own portal; send Super Admins, Admins and End Users there
         const session = getActiveSession();
-        if (session && session.role === 'leadtech') {
+        if (session && (session.role === 'leadtech' || session.role === 'admin')) {
             window.location.replace('../synqweb/dashboard.html');
             return;
         }
@@ -128,6 +135,10 @@
             }
             if (searchInput) {
                 searchInput.placeholder = meta.searchPlaceholder;
+            }
+            if (globalSearchWrap) {
+                // The top-bar search filters tickets; the accounts screen has its own search box
+                globalSearchWrap.hidden = safeModuleId === 'enduser-accounts';
             }
             document.title = meta.title;
 

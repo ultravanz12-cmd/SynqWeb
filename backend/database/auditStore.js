@@ -449,6 +449,7 @@ async function queryAuditLogs(filters = {}) {
          COUNT(*) FILTER (WHERE severity = 'critical' OR action IN ('auth.login_failed', 'auth.login_locked'))::INTEGER AS critical_events,
          COUNT(DISTINCT NULLIF(ip_address, ''))::INTEGER AS unique_ips,
          COUNT(*) FILTER (WHERE actor_role = 'leadtech')::INTEGER AS lead_actions,
+         COUNT(*) FILTER (WHERE actor_role = 'admin')::INTEGER AS admin_actions,
          COUNT(*) FILTER (WHERE actor_role = 'dev')::INTEGER AS dev_actions,
          COUNT(*) FILTER (WHERE actor_role = 'enduser')::INTEGER AS enduser_actions
        FROM audit_logs`
@@ -503,6 +504,7 @@ async function queryAuditLogs(filters = {}) {
       criticalEvents: s.critical_events || 0,
       uniqueIps: s.unique_ips || 0,
       leadActions: s.lead_actions || 0,
+      adminActions: s.admin_actions || 0,
       devActions: s.dev_actions || 0,
       enduserActions: s.enduser_actions || 0,
       totalSessions: ss.total_sessions || 0,
