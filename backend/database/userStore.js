@@ -14,6 +14,28 @@ const DEFAULT_APP_SETTINGS = Object.freeze({
   updatedAt: "2026-01-01T00:00:00.000Z",
 });
 
+/**
+ * The four account types:
+ *   leadtech  Super Admin (Lead Tech). Has every staff portal module: everything
+ *             an Admin does, plus monitoring SynqWeb itself (system errors,
+ *             health, audit logs, system settings). Manages Admin, Developer
+ *             and End User accounts and approves developer specialty changes.
+ *   admin     Admin. Creates Developer and End User accounts, creates and runs
+ *             the system projects, assigns reported tickets to developers.
+ *   dev       Developer. Fixes the tickets an Admin assigned to them, and can
+ *             create End User accounts (create only, no edit or removal).
+ *   enduser   End User. Reports bugs and errors in the systems they use.
+ */
+const ROLES = Object.freeze(["leadtech", "admin", "dev", "enduser"]);
+
+const ROLE_LABELS = Object.freeze({
+  leadtech: "Super Admin",
+  admin: "Admin",
+  dev: "Developer",
+  enduser: "End User",
+});
+
+// Modules of the staff portal (synqweb/dashboard.html), shared by Super Admin and Admin
 const ALL_MODULES = Object.freeze([
   "dashboard",
   "portfolio",
@@ -21,77 +43,118 @@ const ALL_MODULES = Object.freeze([
   "tickets",
   "dev-team",
   "sla-analytics",
+  "system-monitor",
   "audit-logs",
   "settings",
 ]);
 
+// The first module is where the portal opens. The Super Admin has every staff
+// portal module, so they see all of the Admin's screens as well as their own.
 const ROLE_DEFAULT_MODULES = Object.freeze({
-  admin: [...ALL_MODULES],
   leadtech: [
+    "system-monitor",
     "dashboard",
-    "portfolio",
-    "projects",
     "tickets",
+    "projects",
     "dev-team",
+    "portfolio",
     "sla-analytics",
     "audit-logs",
+    "settings",
   ],
+  admin: ["dashboard", "tickets", "projects", "dev-team", "portfolio", "sla-analytics", "settings"],
   dev: [
     "dashboard",
     "my-queue",
     "all-assigned",
     "resolved-history",
+    "enduser-accounts",
     "portfolio",
     "profile-availability",
   ],
   enduser: ["report-issue", "my-reports"],
 });
 
-/**
- * The three account types:
- *   leadtech  creates developer accounts and assigns reported issues
- *             (the main admin is a leadtech with isMain and owns App Settings)
- *   dev       works on the issues a Lead Tech assigned to them
- *   enduser   reports bugs and issues and follows them until they are fixed
- */
-const ROLES = Object.freeze(["leadtech", "dev", "enduser"]);
-
-const ROLE_LABELS = Object.freeze({
-  leadtech: "Lead Tech",
-  dev: "Developer",
-  enduser: "End User",
-});
-
-// Modules each portal can show; anything else saved on an account is ignored.
-const ROLE_MODULE_SETS = Object.freeze({
-  leadtech: new Set(ALL_MODULES),
-  dev: new Set(ROLE_DEFAULT_MODULES.dev),
-  enduser: new Set(ROLE_DEFAULT_MODULES.enduser),
-});
+// Modules each role can ever have; anything else saved on an account is ignored.
+const ROLE_MODULE_SETS = Object.freeze(
+  Object.fromEntries(ROLES.map((role) => [role, new Set(ROLE_DEFAULT_MODULES[role])]))
+);
 
 // Where each role lands after signing in (relative to the public folder).
 const ROLE_HOME = Object.freeze({
   leadtech: "synqweb/dashboard.html",
+  admin: "synqweb/dashboard.html",
   dev: "dev/dev-dashboard.html",
   enduser: "enduser/portal.html",
 });
 
-function isAdminUser(user) {
-  return Boolean(
-    user &&
-      user.role === "leadtech" &&
-      (user.isMain || String(user.roleLabel || "").toLowerCase() === "super admin")
-  );
+// Account types each role creates, edits, disables and removes. The main Super
+// Admin also manages the other Super Admin accounts.
+const MANAGED_ROLES = Object.freeze({
+  leadtech: Object.freeze(["admin", "dev", "enduser"]),
+  admin: Object.freeze(["dev", "enduser"]),
+});
+
+// Account types a role can create without managing them afterwards. A
+// Developer signs up End Users; changing or removing them stays with the
+// Admin and the Super Admin.
+const CREATE_ONLY_ROLES = Object.freeze({
+  dev: Object.freeze(["enduser"]),
+});
+
+// Account types each role can see in the account list.
+const VISIBLE_ROLES = Object.freeze({
+  leadtech: ROLES,
+  admin: MANAGED_ROLES.admin,
+  dev: CREATE_ONLY_ROLES.dev,
+});
+
+function isSuperAdmin(user) {
+  return Boolean(user && user.role === "leadtech");
+}
+
+function managedRolesFor(user) {
+  if (!user) return [];
+  if (user.role === "leadtech" && user.isMain) return ["leadtech", ...MANAGED_ROLES.leadtech];
+  return [...(MANAGED_ROLES[user.role] || [])];
+}
+
+/** Account types `user` may create: the ones they manage plus any create-only ones. */
+function creatableRolesFor(user) {
+  if (!user) return [];
+  const roles = managedRolesFor(user);
+  for (const role of CREATE_ONLY_ROLES[user.role] || []) {
+    if (!roles.includes(role)) roles.push(role);
+  }
+  return roles;
+}
+
+function visibleRolesFor(user) {
+  return user ? [...(VISIBLE_ROLES[user.role] || [])] : [];
+}
+
+/** Can `actor` edit, disable or remove `target`? Nobody manages their own account here. */
+function canManageAccount(actor, target) {
+  if (!actor || !target || actor.id === target.id || target.isMain) return false;
+  return managedRolesFor(actor).includes(target.role);
 }
 
 function getDefaultModulesForUser(user) {
-  if (user && user.isMain) return [...ROLE_DEFAULT_MODULES.admin];
-  if (user && user.role === "dev") return [...ROLE_DEFAULT_MODULES.dev];
-  if (user && user.role === "enduser") return [...ROLE_DEFAULT_MODULES.enduser];
-  if (user && String(user.roleLabel || "").toLowerCase() === "super admin") {
-    return [...ROLE_DEFAULT_MODULES.admin];
-  }
-  return [...ROLE_DEFAULT_MODULES.leadtech];
+  return [...(ROLE_DEFAULT_MODULES[user && user.role] || [])];
+}
+
+/**
+ * Saved modules the account's role allows, in the role's order; the role's
+ * defaults when none. Only Admin accounts can be narrowed (Allowed Modules), so
+ * every other role always gets its full list, even if an older list is saved.
+ */
+function effectiveModules(user) {
+  const allowed = ROLE_MODULE_SETS[user && user.role];
+  if (!allowed) return [];
+  if (user.role !== "admin") return getDefaultModulesForUser(user);
+  const saved = new Set(Array.isArray(user.allowedModules) ? user.allowedModules : []);
+  const kept = ROLE_DEFAULT_MODULES[user.role].filter((m) => saved.has(m) && allowed.has(m));
+  return kept.length ? kept : getDefaultModulesForUser(user);
 }
 
 const PUBLIC_USER_FIELDS = [
@@ -99,6 +162,7 @@ const PUBLIC_USER_FIELDS = [
   "username",
   "email",
   "displayName",
+  "avatarUrl",
   "role",
   "roleLabel",
   "specialty",
@@ -137,9 +201,7 @@ function verifyPassword(password, storedHash) {
 
 function sanitizeUser(user) {
   const safe = pick(user, PUBLIC_USER_FIELDS);
-  if (!Array.isArray(safe.allowedModules) || safe.allowedModules.length === 0) {
-    safe.allowedModules = getDefaultModulesForUser(user);
-  }
+  safe.allowedModules = effectiveModules(user);
   return safe;
 }
 
@@ -157,6 +219,7 @@ function rowToUser(row) {
     email: row.email,
     passwordHash: row.password_hash,
     displayName: row.display_name,
+    avatarUrl: row.avatar_url || "",
     role: row.role,
     roleLabel: row.role_label,
     specialty: row.specialty,
@@ -208,12 +271,13 @@ async function writeStore(store) {
 
     for (const u of store.users) {
       await client.query(
-        `INSERT INTO users (id, username, email, password_hash, display_name, role, role_label,
+        `INSERT INTO users (id, username, email, password_hash, display_name, avatar_url, role, role_label,
                             specialty, status, is_main, allowed_modules, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
          ON CONFLICT (id) DO UPDATE SET
            username = EXCLUDED.username, email = EXCLUDED.email,
            password_hash = EXCLUDED.password_hash, display_name = EXCLUDED.display_name,
+           avatar_url = EXCLUDED.avatar_url,
            role = EXCLUDED.role, role_label = EXCLUDED.role_label,
            specialty = EXCLUDED.specialty, status = EXCLUDED.status,
            is_main = EXCLUDED.is_main, allowed_modules = EXCLUDED.allowed_modules,
@@ -224,6 +288,7 @@ async function writeStore(store) {
           u.email,
           u.passwordHash,
           u.displayName || u.username,
+          u.avatarUrl || "",
           u.role,
           u.roleLabel || ROLE_LABELS[u.role],
           u.specialty || "",
@@ -262,11 +327,18 @@ module.exports = {
   ROLE_HOME,
   ROLE_LABELS,
   ROLE_MODULE_SETS,
+  ROLE_DEFAULT_MODULES,
   getDefaultModulesForUser,
-  isAdminUser,
+  effectiveModules,
+  isSuperAdmin,
+  managedRolesFor,
+  creatableRolesFor,
+  visibleRolesFor,
+  canManageAccount,
   hashPassword,
   verifyPassword,
   sanitizeUser,
   readStore,
   writeStore,
 };
+

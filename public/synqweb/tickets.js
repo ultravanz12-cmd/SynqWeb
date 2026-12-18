@@ -1,8 +1,10 @@
 /**
- * Lead Tech ticket screens: the Dashboard queue and KPIs, the Triage Queue,
- * the Tickets list, the ticket details dialog and the Assign Developer dialog.
+ * Admin ticket screens: the Dashboard queue and KPIs, the Tickets list, the
+ * ticket details dialog (with the reporter's screenshots) and the Assign
+ * Developer dialog. The Super Admin does not work tickets, so this script
+ * does nothing for them.
  *
- * Data: GET /api/tickets (role-scoped by the server; a Lead Tech sees all),
+ * Data: GET /api/tickets (role-scoped by the server; an Admin sees all),
  * GET /api/workspace/team for the developer list, PATCH .../assign and
  * PATCH .../status { action: "close" }.
  *
@@ -47,6 +49,8 @@
             tickets: byId('view-tickets')
         };
         if (!views.dashboard && !views.tickets) return;
+        const session = T.getSession();
+        if (!session || session.role !== 'admin' && session.role !== 'leadtech') return;
 
         const dom = {
             search: byId('global-search-input'),
@@ -143,6 +147,8 @@
                 steps: byId('ticket-detail-steps'),
                 resolutionWrap: byId('ticket-detail-resolution-wrap'),
                 resolution: byId('ticket-detail-resolution'),
+                attachmentsWrap: byId('ticket-detail-attachments-wrap'),
+                attachments: byId('ticket-detail-attachments'),
                 timeline: byId('ticket-detail-timeline'),
                 error: byId('ticket-detail-error'),
                 done: byId('ticket-detail-done'),

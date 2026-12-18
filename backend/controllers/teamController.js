@@ -3,17 +3,18 @@
 /**
  * Dev Team module: developer roster, workload and specialty change requests.
  *
- * A Lead Tech creates developer accounts here (the account and its team
- * profile in one step), or adds a developer account an Admin made in App
+ * The Admin (or the Super Admin) creates developer accounts here (the account and its team
+ * profile in one step), or adds a developer account made earlier in App
  * Settings. A developer is on the team while their profile (capacity,
  * availability) exists; removing them from the team keeps their account.
  * Workload (active and critical tickets, SLA on time) comes from the tickets
  * assigned to each developer.
  *
- * A developer's specialty is locked on the Dev Team screen. A Lead Tech files
- * a specialty change request and an Admin approves or rejects it.
+ * A developer's specialty is locked on the Dev Team screen. The Admin files a
+ * specialty change request and the Super Admin approves or rejects it.
  *
- * Routes run behind requireAuth("leadtech"), so req.user is the Lead Tech.
+ * Roster routes run behind requireAuth("leadtech", "admin"); the specialty review routes
+ * behind requireAuth("leadtech") (Super Admin). req.user is that account.
  * Both stores are read once per request and joined through Maps, so there are
  * no per-row lookups.
  */
@@ -235,7 +236,7 @@ function validateNewDeveloper(body, users, requireStrong) {
   return { input, fieldErrors };
 }
 
-// POST /api/workspace/team/developers  (Lead Tech creates a developer account and adds it to the team)
+// POST /api/workspace/team/developers  (Admin creates a developer account and adds it to the team)
 const createDeveloper = asyncHandler(async (req, res) => {
   const { userStore, workspace } = await loadContext();
   const { input, fieldErrors } = validateNewDeveloper(
@@ -310,8 +311,8 @@ const addMember = asyncHandler(async (req, res) => {
   }
   if (user.status !== "active") {
     return res.status(409).json({
-      error: "That account is disabled. Ask an Admin to enable it first.",
-      fieldErrors: { userId: "This account is disabled. Ask an Admin to enable it first." },
+      error: "That account is disabled. Enable it in App Settings first.",
+      fieldErrors: { userId: "This account is disabled. Enable it in App Settings first." },
     });
   }
   if (profileIdx !== -1) {
@@ -351,7 +352,7 @@ const updateMember = asyncHandler(async (req, res) => {
   }
   if (body.specialty !== undefined && String(body.specialty).trim() !== user.specialty) {
     return res.status(403).json({
-      error: "Specialty changes need Admin approval. Use \"Request specialty change\" instead.",
+      error: "Specialty changes need Super Admin approval. Use \"Request specialty change\" instead.",
     });
   }
 
@@ -510,7 +511,7 @@ const createSpecialtyRequest = asyncHandler(async (req, res) => {
   res.status(201).json({ request });
 });
 
-// DELETE /api/workspace/team/specialty-requests/:id  (Lead Tech withdraws a pending request)
+// DELETE /api/workspace/team/specialty-requests/:id  (Admin withdraws a pending request)
 const cancelSpecialtyRequest = asyncHandler(async (req, res) => {
   const requestId = String(req.params.id || "").trim();
   const { workspace } = await loadContext();
@@ -535,7 +536,7 @@ const cancelSpecialtyRequest = asyncHandler(async (req, res) => {
   res.status(200).json({ deletedId: requestId });
 });
 
-// GET /api/workspace/team/specialty-requests?status=pending  (Admin review list in App Settings)
+// GET /api/workspace/team/specialty-requests?status=pending  (Super Admin review list in App Settings)
 const listSpecialtyRequests = asyncHandler(async (req, res) => {
   const status = String(req.query.status || "pending").trim().toLowerCase();
   const limit = parseLimit(req.query.limit);
@@ -560,7 +561,7 @@ const listSpecialtyRequests = asyncHandler(async (req, res) => {
   res.status(200).json({ requests });
 });
 
-// PATCH /api/workspace/team/specialty-requests/:id  { decision: "approve" | "reject" }  (Admin)
+// PATCH /api/workspace/team/specialty-requests/:id  { decision: "approve" | "reject" }  (Super Admin)
 const reviewSpecialtyRequest = asyncHandler(async (req, res) => {
   const requestId = String(req.params.id || "").trim();
   const body = req.body || {};

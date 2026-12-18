@@ -10,6 +10,7 @@
     // Where each account type lands after signing in
     const ROLE_HOME = {
         leadtech: 'synqweb/dashboard.html',
+        admin: 'synqweb/dashboard.html',
         dev: 'dev/dev-dashboard.html',
         enduser: 'enduser/portal.html'
     };
@@ -278,6 +279,7 @@
                         email: payload.user.email,
                         username: payload.user.username,
                         displayName: payload.user.displayName,
+                        avatarUrl: payload.user.avatarUrl || '',
                         role: payload.user.role,
                         roleLabel: payload.user.roleLabel,
                         isMain: Boolean(payload.user.isMain),
@@ -317,6 +319,7 @@
                 email: matchedAccount.email || '',
                 username: matchedAccount.username,
                 displayName: matchedAccount.displayName,
+                avatarUrl: matchedAccount.avatarUrl || '',
                 role: matchedAccount.role,
                 roleLabel: matchedAccount.roleLabel,
                 isMain: Boolean(matchedAccount.isMain),

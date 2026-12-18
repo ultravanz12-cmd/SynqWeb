@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Audit Logs & Login Sessions Module (Lead Tech Portal).
+ * Audit Logs & Login Sessions Module (Super Admin, staff portal).
  *
  * Backed by PostgreSQL via:
  *   GET /api/audit/logs      (paginated events + KPI summary + facets)
@@ -17,6 +17,18 @@
 
     const T = window.SynqTickets;
     const SESSION_KEY = 'ticketing_active_session';
+
+    // Only the Super Admin reads the audit trail (the API answers 403 to others)
+    function signedInRole() {
+        try {
+            const raw = window.sessionStorage.getItem(SESSION_KEY);
+            const parsed = raw ? JSON.parse(raw) : null;
+            return parsed && parsed.role ? parsed.role : '';
+        } catch (_err) {
+            return '';
+        }
+    }
+    if (signedInRole() !== 'leadtech') return;
 
     const els = {
         tabEvents: document.getElementById('audit-tab-events'),
@@ -47,7 +59,7 @@
         exportBtn: document.getElementById('audit-export-btn'),
         resetBtn: document.getElementById('audit-reset-btn'),
         lastUpdated: document.getElementById('audit-last-updated'),
-        tbody: document.getElementById('audit-logs-tbody'),
+        tbody: view.querySelector('#audit-logs-tbody'),
         paginationInfo: document.getElementById('audit-pagination-info'),
         paginationNav: document.getElementById('audit-pagination-nav'),
 
@@ -114,7 +126,8 @@
     };
 
     const PORTAL_LABELS = {
-        leadtech: 'Lead Console',
+        leadtech: 'Super Admin Console',
+        admin: 'Admin Console',
         dev: 'Dev Portal',
         enduser: 'End User Portal',
         login: 'Login Page',
@@ -124,9 +137,9 @@
     const state = {
         activeTab: 'events',
         eventsPage: 1,
-        eventsLimit: 25,
+        eventsLimit: 10,
         sessionsPage: 1,
-        sessionsLimit: 20,
+        sessionsLimit: 10,
         sessionId: '',
         sessionLabel: '',
         eventsById: new Map(),
@@ -204,7 +217,7 @@
     }
 
     function avatarClass(role) {
-        if (role === 'leadtech') return 'avatar avatar--xs avatar--lead';
+        if (role === 'leadtech' || role === 'admin') return 'avatar avatar--xs avatar--lead';
         if (role === 'dev') return 'avatar avatar--xs avatar--blue';
         return 'avatar avatar--xs avatar--neutral';
     }
@@ -270,28 +283,38 @@
         }
     }
 
-    function syncActorOptions(actors) {
-        if (!els.filterActor || !Array.isArray(actors)) return;
-        const previous = els.filterActor.value || 'all';
-        const frag = document.createDocumentFragment();
-        const def = document.createElement('option');
-        def.value = 'all';
-        def.textContent = 'Actor: All Users';
-        frag.appendChild(def);
+function syncActorOptions(actors) {
+    const select = els.filterActor;
+    if (!(select instanceof HTMLSelectElement)) {
+        console.warn('[Audit Logs] #audit-filter-actor is not a <select>:', select);
+        return;
+    }
+    if (!Array.isArray(actors)) return;
 
-        for (const actor of actors) {
-            const opt = document.createElement('option');
-            opt.value = actor.id || actor.name;
-            opt.textContent = actor.name + (actor.role ? ' (' + actor.role + ')' : '');
-            frag.appendChild(opt);
-        }
+    const previous = select.value || 'all';
+    const frag = document.createDocumentFragment();
 
-        els.filterActor.textContent = '';
-        els.filterActor.appendChild(frag);
-        const stillExists = Array.from(els.filterActor.options).some((o) => o.value === previous);
-        els.filterActor.value = stillExists ? previous : 'all';
+    const def = document.createElement('option');
+    def.value = 'all';
+    def.textContent = 'Actor: All Users';
+    frag.appendChild(def);
+
+    for (const actor of actors) {
+        if (!actor) continue;
+        const value = actor.id || actor.name;
+        if (!value) continue;
+
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = (actor.name || value) + (actor.role ? ' (' + actor.role + ')' : '');
+        frag.appendChild(opt);
     }
 
+    select.textContent = '';
+    select.appendChild(frag);
+    const stillExists = Array.from(select.options).some((o) => o.value === String(previous));
+    select.value = stillExists ? previous : 'all';
+}
     function renderPagination(navEl, infoEl, pagination, label, onPage) {
         if (!navEl || !infoEl || !pagination) return;
         const { page, limit, total, totalPages } = pagination;
@@ -519,8 +542,8 @@
             // 2. Role
             const tdRole = document.createElement('td');
             const roleBadge = document.createElement('span');
-            roleBadge.className = s.role === 'leadtech' ? 'badge badge--primary-soft' : s.role === 'dev' ? 'badge badge--tertiary-soft' : 'badge badge--neutral-soft';
-            roleBadge.textContent = String(s.role || '').toUpperCase();
+            roleBadge.className = s.role === 'leadtech' || s.role === 'admin' ? 'badge badge--primary-soft' : s.role === 'dev' ? 'badge badge--tertiary-soft' : 'badge badge--neutral-soft';
+            roleBadge.textContent = ({ leadtech: 'SUPER ADMIN', admin: 'ADMIN', dev: 'DEVELOPER', enduser: 'END USER' })[s.role] || String(s.role || '').toUpperCase();
             tdRole.appendChild(roleBadge);
             tr.appendChild(tdRole);
 

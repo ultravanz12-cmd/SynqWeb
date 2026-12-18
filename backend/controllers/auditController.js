@@ -86,7 +86,7 @@ const ingestClientEvents = asyncHandler(async (req, res) => {
     const category = CLIENT_CATEGORIES.has(rawCategory) ? rawCategory : "ui";
     const rawSeverity = text(item.severity, 16).toLowerCase();
     const severity = rawSeverity === "warning" ? "warning" : "info";
-    const portal = ["leadtech", "dev", "enduser", "login"].includes(text(item.portal, 32).toLowerCase())
+    const portal = ["leadtech", "admin", "dev", "enduser", "login"].includes(text(item.portal, 32).toLowerCase())
       ? text(item.portal, 32).toLowerCase()
       : defaultPortal;
 

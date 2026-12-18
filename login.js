@@ -6,10 +6,25 @@
         SESSION: 'ticketing_active_session'
     };
 
+    // =============================================================================
+    // PASSWORD HASHING SETUP
+    // =============================================================================
+    // Note: bcrypt is a Node.js module and cannot run in the browser.
+    // The frontend demo accounts below use plain text for simplicity.
+    // In production, authentication is handled by the backend (server.js)
+    // which uses bcrypt to compare passwords against stored hashes.
+    //
+    // If you need to hash passwords client-side for any reason,
+    // consider using a browser-compatible library like crypto-js.
+    // =============================================================================
+
     // Role-based demo accounts: 1) leadtech -> leadteach/dashboard.html, 2) dev -> dev/dev-dashboard.html
+    // These are for demonstration only. Backend authentication uses bcrypt with database.
     const DEMO_ACCOUNTS = [
         {
             username: 'leadtech',
+            // Password: lead123 (for demo only - backend uses bcrypt)
+            // In production, authenticate against backend API with proper password hashing
             password: 'lead123',
             displayName: 'Lead Engineer',
             role: 'leadtech',
@@ -18,6 +33,8 @@
         },
         {
             username: 'admin',
+            // Password: admin123 (for demo only - backend uses bcrypt)
+            // In production, authenticate against backend API with proper password hashing
             password: 'admin123',
             displayName: 'Lead Engineer',
             role: 'leadtech',
@@ -26,6 +43,8 @@
         },
         {
             username: 'dev',
+            // Password: dev123 (for demo only - backend uses bcrypt)
+            // In production, authenticate against backend API with proper password hashing
             password: 'dev123',
             displayName: 'Alex Rivera',
             role: 'dev',
@@ -33,6 +52,8 @@
             redirectUrl: 'dev/dev-dashboard.html'
         }
     ];
+
+    // ... rest of the existing code continues unchanged
 
     function safeStorageGet(storage, key) {
         try {

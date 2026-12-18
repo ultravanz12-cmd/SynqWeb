@@ -1,16 +1,16 @@
 /**
- * Dev Team module for the Lead Tech dashboard (#dev-team), the Dashboard's
- * "Dev Team Capacity" card, and the Admin review card for specialty change
- * requests in App Settings (#settings).
+ * Dev Team module for the Admin and the Super Admin (#dev-team), the
+ * Dashboard's "Dev Team Capacity" card, and the Super Admin review card for
+ * specialty change requests in App Settings (#settings).
  *
  * Data comes from GET /api/workspace/team: developers on the team (account
  * joined with team profile and their ticket workload) and the active
  * developer accounts that can still be added. Tabs and the top-bar search
  * filter that cached data in the browser, so typing never triggers a request.
  *
- * A Lead Tech creates developer accounts here ("Add Developer"). A developer's
- * specialty is locked afterwards: a Lead Tech files a change request and an
- * Admin approves or rejects it in App Settings.
+ * An Admin or the Super Admin creates developer accounts here ("Add
+ * Developer"). A developer's specialty is locked afterwards: a change request
+ * is filed here and a Super Admin approves or rejects it in App Settings.
  *
  * Requests go through window.SynqTickets.api, which sends the login token.
  */
@@ -108,7 +108,7 @@
     })();
 
     // =====================================================================
-    // Dev Team (Lead Tech)
+    // Dev Team (Admin)
     // =====================================================================
     function initDevTeam() {
         const view = byId('view-dev-team');
@@ -311,7 +311,7 @@
             spec.appendChild(el('span', 'tag-neutral', m.specialty));
             if (m.pendingSpecialtyRequest) {
                 spec.appendChild(el('div', 'status-note',
-                    'Requested: ' + m.pendingSpecialtyRequest.requestedSpecialty + ' (awaiting Admin)'));
+                    'Requested: ' + m.pendingSpecialtyRequest.requestedSpecialty + ' (awaiting Super Admin)'));
             }
 
             const critical = el('td');
@@ -386,7 +386,7 @@
                 case 'available': return 'No developers are available right now.';
                 case 'at-capacity': return 'Nobody is at capacity.';
                 case 'out-of-office': return 'Nobody is out of office.';
-                case 'pending-requests': return 'No specialty change requests are waiting for an Admin.';
+                case 'pending-requests': return 'No specialty change requests are waiting for a Super Admin.';
                 default: return 'No developers are on the team yet.';
             }
         }
@@ -1131,7 +1131,7 @@
                         openConfirm({
                             title: 'Cancel Specialty Request',
                             message: 'Cancel the request to change ' + member.displayName + ' from ' + member.specialty +
-                                ' to ' + pending.requestedSpecialty + '? The Admin will no longer see it.',
+                                ' to ' + pending.requestedSpecialty + '? The Super Admin will no longer see it.',
                             confirmLabel: 'Cancel Request',
                             run: async function () {
                                 await requestJson(API_BASE + '/specialty-requests/' + encodeURIComponent(pending.id), { method: 'DELETE' });
@@ -1298,7 +1298,7 @@
                     });
                     await loadTeam();
                     closeDialog();
-                    toast('success', 'Request sent. An Admin will review the change to ' + f.requested.value + '.');
+                    toast('success', 'Request sent. A Super Admin will review the change to ' + f.requested.value + '.');
                 } catch (err) {
                     const fieldErrors = err.fieldErrors || {};
                     if (fieldErrors.requestedSpecialty) setFieldError(f.requested, f.requestedError, fieldErrors.requestedSpecialty);
@@ -1418,7 +1418,7 @@
     }
 
     // =====================================================================
-    // Specialty change review (Admin, App Settings)
+    // Specialty change review (Super Admin, App Settings)
     // =====================================================================
     function initSpecialtyReview() {
         const view = byId('view-settings');
@@ -1460,7 +1460,7 @@
             const reason = el('td', 'cell-reason', r.reason);
 
             const when = el('td');
-            when.appendChild(el('div', 'cell-primary', r.requestedBy || 'Lead Tech'));
+            when.appendChild(el('div', 'cell-primary', r.requestedBy || 'Admin'));
             when.appendChild(el('div', 'cell-secondary', timeAgo(r.createdAt)));
 
             const actions = el('td');
@@ -1551,9 +1551,13 @@
         if (!view.hidden) loadRequests();
     }
 
+    // Each part runs only for the roles whose API it calls: the Dev Team for the
+    // Admin and the Super Admin, the specialty review for the Super Admin
     function init() {
-        initDevTeam();
-        initSpecialtyReview();
+        const session = window.SynqTickets ? window.SynqTickets.getSession() : null;
+        const role = session ? session.role : '';
+        if (role === 'admin' || role === 'leadtech') initDevTeam();
+        if (role === 'leadtech') initSpecialtyReview();
     }
 
     if (document.readyState === 'loading') {

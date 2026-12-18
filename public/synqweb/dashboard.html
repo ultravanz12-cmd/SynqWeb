@@ -1,16 +1,17 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="SynqWeb Ticketing System — Dashboard, Dev Team, SLA Analytics, and Audit Logs." />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SynqWeb Ticketing System — Dashboard, Dev Team, SLA Analytics, and Audit Logs.">
   <title>SynqWeb | Ticketing System</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" />
-  <link rel="stylesheet" href="../css/dashboard.css" />
+    href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="../css/dashboard.css">
   <script src="../js/synq-tickets.js" defer></script>
   <script src="../js/synq-audit-tracker.js" defer></script>
   <script src="dashboard.js" defer></script>
@@ -129,7 +130,7 @@
             </button>
           </li>
           <li>
-            <button type="button" class="nav-item" data-module="settings">
+            <button type="button" class="nav-item" data-module="settings" id="app-settings">
               <!-- Heroicon: cog-6-tooth -->
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
                 aria-hidden="true">
@@ -137,7 +138,7 @@
                   d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
               </svg>
-              <span>App Settings</span>
+              <span id="nav-settings-label">App Settings</span>
             </button>
           </li>
         </ul>
@@ -145,8 +146,7 @@
 
       <div class="sidebar__footer">
         <div class="sidebar-user">
-          <span class="avatar avatar--lead" aria-hidden="true">LE</span>
-          <span id="sidebar-user-name" class="sidebar-user__name">Lead Engineer</span>
+
         </div>
         <button type="button" id="logout-btn" class="sidebar-logout" title="Sign out"
           aria-label="Sign out and return to login">
@@ -191,7 +191,7 @@
                   d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
               </svg>
               <input type="search" id="global-search-input" class="global-search__input"
-                placeholder="Search ticket ID, email, or keyword..." />
+                placeholder="Search ticket ID, email, or keyword...">
               <kbd class="kbd-hint">Ctrl + K</kbd>
             </div>
           </div>
@@ -237,7 +237,7 @@
             </div>
           </div>
 
-          <div class="topbar-profile">
+          <div class="topbar-profile" role="button" tabindex="0" style="cursor: pointer;" id="topbar-profile-btn">
             <span class="avatar avatar--lead" aria-hidden="true">LT</span>
             <span id="topbar-role-badge" class="role-badge">Lead Tech</span>
           </div>
@@ -250,9 +250,7 @@
                      MODULE 1: DASHBOARD OVERVIEW
                      ========================================================= -->
         <section id="view-dashboard" class="module-view" aria-labelledby="heading-dashboard">
-          <h1 id="heading-dashboard" class="visually-hidden">
-            Dashboard Overview
-          </h1>
+          <h1 id="heading-dashboard" class="visually-hidden">Dashboard Overview</h1>
 
           <!-- 4 KPI Cards -->
           <div class="kpi-grid">
@@ -297,9 +295,7 @@
                 </svg>
               </div>
               <p id="lead-kpi-overdue" class="kpi-card__value">0</p>
-              <p id="lead-kpi-overdue-sub" class="kpi-card__sub">
-                Nearing or past the SLA deadline
-              </p>
+              <p id="lead-kpi-overdue-sub" class="kpi-card__sub">Nearing or past the SLA deadline</p>
             </article>
 
             <article class="card kpi-card">
@@ -313,9 +309,7 @@
                 </svg>
               </div>
               <p id="lead-kpi-resolved" class="kpi-card__value">0</p>
-              <p id="lead-kpi-resolved-sub" class="kpi-card__sub">
-                Resolved today
-              </p>
+              <p id="lead-kpi-resolved-sub" class="kpi-card__sub">Resolved today</p>
             </article>
           </div>
 
@@ -329,32 +323,25 @@
 
               <div class="pill-tabs" role="tablist" aria-label="Queue filters">
                 <button type="button" id="queue-tab-all" class="pill-tab is-active" role="tab" aria-selected="true"
-                  aria-controls="dashboard-queue-panel" data-queue-filter="all">
-                  All <span data-queue-count="all">(0)</span>
-                </button>
+                  aria-controls="dashboard-queue-panel" data-queue-filter="all">All <span
+                    data-queue-count="all">(0)</span></button>
                 <button type="button" id="queue-tab-to-assign" class="pill-tab" role="tab" aria-selected="false"
-                  aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="to-assign">
-                  To Assign <span data-queue-count="to-assign">(0)</span>
-                </button>
+                  aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="to-assign">To Assign <span
+                    data-queue-count="to-assign">(0)</span></button>
                 <button type="button" id="queue-tab-critical" class="pill-tab" role="tab" aria-selected="false"
-                  aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="critical">
-                  Critical <span data-queue-count="critical">(0)</span>
-                </button>
+                  aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="critical">Critical <span
+                    data-queue-count="critical">(0)</span></button>
                 <button type="button" id="queue-tab-overdue" class="pill-tab" role="tab" aria-selected="false"
-                  aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="overdue">
-                  Overdue <span data-queue-count="overdue">(0)</span>
-                </button>
+                  aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="overdue">Overdue <span
+                    data-queue-count="overdue">(0)</span></button>
                 <button type="button" id="queue-tab-reopened" class="pill-tab" role="tab" aria-selected="false"
-                  aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="reopened">
-                  Reopened <span data-queue-count="reopened">(0)</span>
-                </button>
+                  aria-controls="dashboard-queue-panel" tabindex="-1" data-queue-filter="reopened">Reopened <span
+                    data-queue-count="reopened">(0)</span></button>
               </div>
 
               <div id="dashboard-queue-panel" class="table-wrap" role="tabpanel" aria-labelledby="queue-tab-all">
                 <table class="data-table">
-                  <caption class="visually-hidden">
-                    Unfinished tickets, most urgent first
-                  </caption>
+                  <caption class="visually-hidden">Unfinished tickets, most urgent first</caption>
                   <thead>
                     <tr>
                       <th scope="col">Ticket ID</th>
@@ -380,9 +367,8 @@
               <article class="card panel-card">
                 <div class="card__header card__header--between">
                   <h2 class="card__title">Dev Team Capacity</h2>
-                  <button type="button" id="add-dev-btn" class="btn btn--primary btn--sm">
-                    + Add Dev
-                  </button>
+                  <button type="button" id="add-dev-btn" class="btn btn--primary btn--sm">+ Add
+                    Dev</button>
                 </div>
 
                 <ul id="dev-capacity-list" class="capacity-list" aria-live="polite">
@@ -417,83 +403,306 @@
           <div class="page-header">
             <div>
               <h1 id="heading-tickets" class="page-title">Tickets</h1>
-              <p class="page-subtitle">
-                Every issue reported by end users, from new reports to
-                confirmed fixes.
-              </p>
+              <p class="page-subtitle">Every issue reported across projects, from new reports to confirmed
+                fixes.</p>
+            </div>
+            <div class="view-switcher" role="group" aria-label="Tickets layout">
+              <button type="button" id="tickets-view-list" class="view-switcher__btn is-active" aria-pressed="true"
+                aria-label="List view" title="List view">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                  aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                </svg>
+              </button>
+              <button type="button" id="tickets-view-grid" class="view-switcher__btn" aria-pressed="false"
+                aria-label="Grid view" title="Grid view">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                  aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+                </svg>
+              </button>
             </div>
           </div>
 
+          <!-- 6 Tickets KPI Cards -->
+          <div class="kpi-grid">
+            <button type="button" class="card kpi-card kpi-card--interactive is-active" data-kpi-status="all"
+              aria-pressed="true">
+              <span class="kpi-card__top">
+                <span class="badge badge--primary">Total</span>
+                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.5" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
+                </svg>
+              </span>
+              <span id="tickets-kpi-total" class="kpi-card__value">0</span>
+              <span id="tickets-kpi-total-sub" class="kpi-card__sub">0 active</span>
+            </button>
+
+            <button type="button" class="card kpi-card kpi-card--interactive" data-kpi-status="open"
+              aria-pressed="false">
+              <span class="kpi-card__top">
+                <span class="badge badge--warning-solid">Open</span>
+                <svg class="icon kpi-icon kpi-icon--warning" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.5" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                </svg>
+              </span>
+              <span id="tickets-kpi-open" class="kpi-card__value">0</span>
+              <span class="kpi-card__sub">Waiting for assignment</span>
+            </button>
+
+            <button type="button" class="card kpi-card kpi-card--interactive" data-kpi-status="active"
+              aria-pressed="false">
+              <span class="kpi-card__top">
+                <span class="badge badge--primary">In Progress</span>
+                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.5" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                </svg>
+              </span>
+              <span id="tickets-kpi-active" class="kpi-card__value">0</span>
+              <span id="tickets-kpi-active-sub" class="kpi-card__sub">0 assigned • 0 working</span>
+            </button>
+
+            <button type="button" class="card kpi-card kpi-card--interactive" data-kpi-status="resolved"
+              aria-pressed="false">
+              <span class="kpi-card__top">
+                <span class="badge badge--success-solid">Resolved</span>
+                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.5" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                </svg>
+              </span>
+              <span id="tickets-kpi-resolved" class="kpi-card__value">0</span>
+              <span class="kpi-card__sub">Awaiting confirmation</span>
+            </button>
+
+            <button type="button" class="card kpi-card kpi-card--interactive" data-kpi-status="closed"
+              aria-pressed="false">
+              <span class="kpi-card__top">
+                <span class="badge badge--neutral-soft">Closed</span>
+                <svg class="icon kpi-icon kpi-icon--neutral" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.5" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                </svg>
+              </span>
+              <span id="tickets-kpi-closed" class="kpi-card__value">0</span>
+              <span class="kpi-card__sub">Confirmed &amp; closed</span>
+            </button>
+
+            <button type="button" class="card kpi-card kpi-card--interactive" data-kpi-status="archived"
+              aria-pressed="false">
+              <span class="kpi-card__top">
+                <span class="badge badge--neutral-soft">Archived</span>
+                <svg class="icon kpi-icon kpi-icon--neutral" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.5" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
+                </svg>
+              </span>
+              <span id="tickets-kpi-archived" class="kpi-card__value">0</span>
+              <span class="kpi-card__sub">Stored out of queue</span>
+            </button>
+          </div>
+
           <article class="card panel-card">
-            <div class="card__header card__header--between">
-              <div id="tickets-tabs" class="segmented-tabs" role="tablist" aria-label="Ticket status">
-                <button type="button" id="tickets-tab-all" class="seg-tab is-active" role="tab" aria-selected="true"
-                  aria-controls="tickets-panel" data-ticket-status="all">
-                  All <span data-ticket-count="all">(0)</span>
-                </button>
-                <button type="button" id="tickets-tab-open" class="seg-tab" role="tab" aria-selected="false"
-                  aria-controls="tickets-panel" tabindex="-1" data-ticket-status="open">
-                  New <span data-ticket-count="open">(0)</span>
-                </button>
-                <button type="button" id="tickets-tab-active" class="seg-tab" role="tab" aria-selected="false"
-                  aria-controls="tickets-panel" tabindex="-1" data-ticket-status="active">
-                  Being Fixed <span data-ticket-count="active">(0)</span>
-                </button>
-                <button type="button" id="tickets-tab-resolved" class="seg-tab" role="tab" aria-selected="false"
-                  aria-controls="tickets-panel" tabindex="-1" data-ticket-status="resolved">
-                  Resolved <span data-ticket-count="resolved">(0)</span>
-                </button>
-                <button type="button" id="tickets-tab-closed" class="seg-tab" role="tab" aria-selected="false"
-                  aria-controls="tickets-panel" tabindex="-1" data-ticket-status="closed">
-                  Closed <span data-ticket-count="closed">(0)</span>
-                </button>
+            <div class="tickets-toolbar">
+              <div class="tickets-toolbar__left">
+                <div class="tickets-filter-group">
+                  <div class="tickets-filter-wrap">
+                    <button type="button" id="tickets-filter-btn" class="tickets-filter-btn" aria-expanded="false"
+                      aria-controls="tickets-filter-popover">
+                      <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z" />
+                      </svg>
+                      <span>Filter</span>
+                      <span id="tickets-filter-count" class="tickets-filter-count" hidden>0</span>
+                      <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                      </svg>
+                    </button>
+                    <div id="tickets-filter-popover" class="tickets-filter-popover" role="region"
+                      aria-label="Ticket filters" hidden>
+                      <div class="tickets-filter-popover__grid">
+                        <div class="form-field">
+                          <label for="tickets-priority-filter" class="form-label">Priority</label>
+                          <select id="tickets-priority-filter" class="form-select form-select--compact">
+                            <option value="">All priorities</option>
+                            <option value="critical">Critical</option>
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                          </select>
+                        </div>
+                        <div class="form-field">
+                          <label for="tickets-category-filter" class="form-label">Category</label>
+                          <select id="tickets-category-filter" class="form-select form-select--compact">
+                            <option value="">All categories</option>
+                          </select>
+                        </div>
+                        <div class="form-field">
+                          <label for="tickets-project-filter" class="form-label">Project</label>
+                          <select id="tickets-project-filter" class="form-select form-select--compact">
+                            <option value="">All projects</option>
+                          </select>
+                        </div>
+                        <div class="form-field">
+                          <label for="tickets-assignee-filter" class="form-label">Assignee</label>
+                          <select id="tickets-assignee-filter" class="form-select form-select--compact">
+                            <option value="">All assignees</option>
+                          </select>
+                        </div>
+                        <div class="form-field">
+                          <label for="tickets-sort-filter" class="form-label">Sort by</label>
+                          <select id="tickets-sort-filter" class="form-select form-select--compact">
+                            <option value="newest">Newest first</option>
+                            <option value="oldest">Oldest first</option>
+                            <option value="priority">Priority (highest first)</option>
+                            <option value="due">SLA due soonest</option>
+                            <option value="updated">Recently updated</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="tickets-filter-popover__footer">
+                        <button type="button" id="tickets-filter-reset" class="btn btn--outline btn--xs">Reset
+                          filters</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="tickets-search-wrap">
+                    <label for="tickets-search-input" class="visually-hidden">Search tickets</label>
+                    <input id="tickets-search-input" type="search" class="tickets-search-input"
+                      placeholder="Search ticket ID, title, or reporter (press /)..." autocomplete="off">
+                    <button type="button" id="tickets-search-clear" class="tickets-search-clear"
+                      aria-label="Clear search" title="Clear search" hidden>
+                      <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                    <svg class="tickets-search-icon icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.5" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round"
+                        d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
+                  </div>
+                </div>
               </div>
-              <div class="toolbar-inline">
-                <label for="tickets-priority-filter" class="visually-hidden">Filter by priority</label>
-                <select id="tickets-priority-filter" class="form-select form-select--compact">
-                  <option value="">All priorities</option>
-                  <option value="critical">Critical</option>
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </select>
+
+              <div class="tickets-toolbar__right">
+                <button type="button" id="tickets-bulk-delete" class="icon-btn icon-btn--bordered"
+                  aria-label="Delete selected tickets" title="Delete selected" disabled>
+                  <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                  </svg>
+                </button>
+                <button type="button" id="tickets-bulk-archive" class="icon-btn icon-btn--bordered"
+                  aria-label="Archive selected tickets" title="Archive selected" disabled>
+                  <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
+                  </svg>
+                </button>
+                <button type="button" id="tickets-create-btn" class="btn btn--primary btn--sm">
+                  <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                  </svg>
+                  <span>Ticket</span>
+                </button>
               </div>
             </div>
 
+            <div class="tickets-subbar">
+              <div id="tickets-tabs" class="segmented-tabs" role="tablist" aria-label="Ticket status">
+                <button type="button" id="tickets-tab-all" class="seg-tab is-active" role="tab" aria-selected="true"
+                  aria-controls="tickets-panel" data-ticket-status="all">All
+                  <span data-ticket-count="all">(0)</span></button>
+                <button type="button" id="tickets-tab-open" class="seg-tab" role="tab" aria-selected="false"
+                  aria-controls="tickets-panel" tabindex="-1" data-ticket-status="open">New <span
+                    data-ticket-count="open">(0)</span></button>
+                <button type="button" id="tickets-tab-active" class="seg-tab" role="tab" aria-selected="false"
+                  aria-controls="tickets-panel" tabindex="-1" data-ticket-status="active">Being Fixed <span
+                    data-ticket-count="active">(0)</span></button>
+                <button type="button" id="tickets-tab-resolved" class="seg-tab" role="tab" aria-selected="false"
+                  aria-controls="tickets-panel" tabindex="-1" data-ticket-status="resolved">Resolved <span
+                    data-ticket-count="resolved">(0)</span></button>
+                <button type="button" id="tickets-tab-closed" class="seg-tab" role="tab" aria-selected="false"
+                  aria-controls="tickets-panel" tabindex="-1" data-ticket-status="closed">Closed <span
+                    data-ticket-count="closed">(0)</span></button>
+                <button type="button" id="tickets-tab-archived" class="seg-tab" role="tab" aria-selected="false"
+                  aria-controls="tickets-panel" tabindex="-1" data-ticket-status="archived">Archived <span
+                    data-ticket-count="archived">(0)</span></button>
+              </div>
+              <span id="tickets-selection-meta" class="cell-secondary" aria-live="polite" hidden></span>
+            </div>
+
+            <div id="tickets-active-filters" class="tickets-active-filters" aria-live="polite" hidden></div>
+
             <div id="tickets-panel" role="tabpanel" aria-labelledby="tickets-tab-all">
-              <p id="tickets-meta" class="cell-secondary list-meta" aria-live="polite"></p>
-              <div class="table-wrap">
-                <table class="data-table">
-                  <caption class="visually-hidden">
-                    Tickets
-                  </caption>
+              <div id="tickets-table-wrap" class="table-wrap">
+                <table class="data-table tickets-data-table">
+                  <caption class="visually-hidden">Tickets</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Ticket ID</th>
-                      <th scope="col">Issue / Reporter</th>
-                      <th scope="col">Priority</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Assignee</th>
+                      <th scope="col" class="col-checkbox">
+                        <input type="checkbox" id="tickets-select-all" class="ticket-checkbox"
+                          aria-label="Select all visible tickets">
+                      </th>
+                      <th scope="col">Reporter</th>
+                      <th scope="col">Details</th>
+                      <th scope="col">Project / Category</th>
                       <th scope="col">SLA</th>
-                      <th scope="col">Actions</th>
+                      <th scope="col">Assignee</th>
+                      <th scope="col">Status</th>
+                      <th scope="col" class="col-actions">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="tickets-body">
                     <tr class="empty-state-row">
-                      <td colspan="7">Loading tickets...</td>
+                      <td colspan="8">Loading tickets...</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-              <nav id="tickets-pager" class="pager" aria-label="Ticket pages" hidden>
-                <button type="button" id="tickets-prev" class="btn btn--outline btn--xs">
-                  Previous
-                </button>
-                <span id="tickets-page-label" class="cell-secondary"></span>
-                <button type="button" id="tickets-next" class="btn btn--outline btn--xs">
-                  Next
-                </button>
-              </nav>
+
+              <div id="tickets-grid" class="tickets-grid" hidden></div>
+
+              <div class="tickets-footer">
+                <div class="tickets-footer__left">
+                  <span id="tickets-meta" class="cell-secondary" aria-live="polite"></span>
+                  <div class="priority-legend" aria-label="Priority legend">
+                    <span class="priority-legend__item"><span class="priority-dot priority-dot--low"
+                        aria-hidden="true"></span>Low</span>
+                    <span class="priority-legend__item"><span class="priority-dot priority-dot--medium"
+                        aria-hidden="true"></span>Medium</span>
+                    <span class="priority-legend__item"><span class="priority-dot priority-dot--high"
+                        aria-hidden="true"></span>High</span>
+                    <span class="priority-legend__item"><span class="priority-dot priority-dot--critical"
+                        aria-hidden="true"></span>Critical</span>
+                  </div>
+                </div>
+                <nav id="tickets-pager" class="pager" aria-label="Ticket pages" hidden>
+                  <button type="button" id="tickets-prev" class="btn btn--outline btn--xs"
+                    aria-label="Previous page">Previous</button>
+                  <span id="tickets-page-label" class="cell-secondary"></span>
+                  <button type="button" id="tickets-next" class="btn btn--outline btn--xs"
+                    aria-label="Next page">Next</button>
+                </nav>
+              </div>
             </div>
           </article>
         </section>
@@ -505,10 +714,8 @@
           <div class="page-header">
             <div>
               <h1 id="heading-triage" class="page-title">Triage Queue</h1>
-              <p class="page-subtitle">
-                New reports from end users that still need a developer. The
-                most urgent and oldest are at the top.
-              </p>
+              <p class="page-subtitle">New reports from end users that still need a developer. The most
+                urgent and oldest are at the top.</p>
             </div>
           </div>
 
@@ -519,9 +726,7 @@
             </div>
             <div class="table-wrap">
               <table class="data-table">
-                <caption class="visually-hidden">
-                  Reports waiting for a developer
-                </caption>
+                <caption class="visually-hidden">Reports waiting for a developer</caption>
                 <thead>
                   <tr>
                     <th scope="col">Ticket ID</th>
@@ -550,47 +755,36 @@
           <div class="page-header">
             <div>
               <h1 id="heading-dev-team" class="page-title">Dev Team</h1>
-              <p class="page-subtitle">
-                Manage engineer availability, active workloads, and team
-                permissions
-              </p>
+              <p class="page-subtitle">Manage engineer availability, active workloads, and team
+                permissions</p>
             </div>
           </div>
 
           <div id="team-filter-tabs" class="segmented-tabs" role="tablist" aria-label="Team status filters">
             <button type="button" id="team-tab-all" class="seg-tab is-active" role="tab" aria-selected="true"
-              aria-controls="team-roster-panel" data-team-filter="all">
-              All Members <span data-team-count="all">(0)</span>
-            </button>
+              aria-controls="team-roster-panel" data-team-filter="all">All Members
+              <span data-team-count="all">(0)</span></button>
             <button type="button" id="team-tab-available" class="seg-tab" role="tab" aria-selected="false"
-              aria-controls="team-roster-panel" data-team-filter="available" tabindex="-1">
-              Available <span data-team-count="available">(0)</span>
-            </button>
+              aria-controls="team-roster-panel" data-team-filter="available" tabindex="-1">Available <span
+                data-team-count="available">(0)</span></button>
             <button type="button" id="team-tab-at-capacity" class="seg-tab" role="tab" aria-selected="false"
-              aria-controls="team-roster-panel" data-team-filter="at-capacity" tabindex="-1">
-              At Capacity <span data-team-count="at-capacity">(0)</span>
-            </button>
+              aria-controls="team-roster-panel" data-team-filter="at-capacity" tabindex="-1">At Capacity
+              <span data-team-count="at-capacity">(0)</span></button>
             <button type="button" id="team-tab-out-of-office" class="seg-tab" role="tab" aria-selected="false"
-              aria-controls="team-roster-panel" data-team-filter="out-of-office" tabindex="-1">
-              Out of Office <span data-team-count="out-of-office">(0)</span>
-            </button>
+              aria-controls="team-roster-panel" data-team-filter="out-of-office" tabindex="-1">Out of Office <span
+                data-team-count="out-of-office">(0)</span></button>
             <button type="button" id="team-tab-pending-requests" class="seg-tab" role="tab" aria-selected="false"
-              aria-controls="team-roster-panel" data-team-filter="pending-requests" tabindex="-1">
-              Pending Requests
-              <span data-team-count="pending-requests">(0)</span>
-            </button>
+              aria-controls="team-roster-panel" data-team-filter="pending-requests" tabindex="-1">Pending Requests <span
+                data-team-count="pending-requests">(0)</span></button>
           </div>
 
           <div class="split-grid split-grid--devteam">
             <!-- Left: Developer Roster Table (tab panel for the filters above) -->
             <article id="team-roster-panel" class="card panel-card" role="tabpanel" aria-labelledby="team-tab-all">
               <div class="card__header card__header--between">
-                <h2 id="team-roster-title" class="card__title" tabindex="-1">
-                  Developer Roster &amp; Active Load
-                </h2>
-                <p id="team-roster-meta" class="cell-secondary" aria-live="polite">
-                  Loading team...
-                </p>
+                <h2 id="team-roster-title" class="card__title" tabindex="-1">Developer Roster &amp;
+                  Active Load</h2>
+                <p id="team-roster-meta" class="cell-secondary" aria-live="polite">Loading team...</p>
               </div>
 
               <div class="table-wrap">
@@ -615,8 +809,6 @@
               </div>
             </article>
 
-            <!-- Right Column: Team Capacity Health -->
-
           </div>
         </section>
 
@@ -635,27 +827,19 @@
                   <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
                     aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round"
-                      d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+                      d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
                   </svg>
                   <span>Last 30 Days</span>
                 </button>
-                <button type="button" class="seg-btn" data-range="7">
-                  Last 7 Days
-                </button>
-                <button type="button" class="seg-btn" data-range="90">
-                  This Quarter
-                </button>
-                <button type="button" class="seg-btn" data-range="all">
-                  All Time
-                </button>
+                <button type="button" class="seg-btn" data-range="7">Last 7 Days</button>
+                <button type="button" class="seg-btn" data-range="90">This Quarter</button>
+                <button type="button" class="seg-btn" data-range="all">All Time</button>
               </div>
 
-              <button type="button" id="sla-filter-priority" class="filter-chip">
-                Priority: <strong>All</strong>
-              </button>
-              <button type="button" id="sla-filter-category" class="filter-chip">
-                Category: <strong>All</strong>
-              </button>
+              <button type="button" id="sla-filter-priority" class="filter-chip">Priority:
+                <strong>All</strong></button>
+              <button type="button" id="sla-filter-category" class="filter-chip">Category:
+                <strong>All</strong></button>
             </div>
 
             <div class="toolbar__group">
@@ -686,44 +870,32 @@
             <article class="card kpi-card kpi-card--compact">
               <p class="kpi-card__label">Overall SLA Compliance</p>
               <div class="kpi-card__spark-row">
-                <p id="sla-kpi-compliance" class="kpi-card__value text-success">
-                  --
-                </p>
+                <p id="sla-kpi-compliance" class="kpi-card__value text-success">--</p>
                 <svg class="sparkline" viewBox="0 0 72 24" fill="none" aria-hidden="true">
                   <polyline points="2,18 16,13 28,15 44,7 58,12 68,10" stroke="#16a34a" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round" />
                   <circle cx="68" cy="10" r="3" fill="#16a34a" />
                 </svg>
               </div>
-              <p id="sla-kpi-compliance-sub" class="kpi-card__sub">
-                Target: &gt;95.0%
-              </p>
+              <p id="sla-kpi-compliance-sub" class="kpi-card__sub">Target: &gt;95.0%</p>
             </article>
 
             <article class="card kpi-card kpi-card--compact">
               <p class="kpi-card__label">Avg. First Response Time</p>
               <p id="sla-kpi-response" class="kpi-card__value">--</p>
-              <p id="sla-kpi-response-sub" class="kpi-card__sub">
-                Target: 30m
-              </p>
+              <p id="sla-kpi-response-sub" class="kpi-card__sub">Target: 30m</p>
             </article>
 
             <article class="card kpi-card kpi-card--compact">
               <p class="kpi-card__label">Avg. Time to Resolution</p>
               <p id="sla-kpi-resolution" class="kpi-card__value">--</p>
-              <p id="sla-kpi-resolution-sub" class="kpi-card__sub">
-                Target: 4h
-              </p>
+              <p id="sla-kpi-resolution-sub" class="kpi-card__sub">Target: 4h</p>
             </article>
 
             <article class="card kpi-card kpi-card--compact">
               <p class="kpi-card__label">SLA Breaches</p>
-              <p id="sla-kpi-breaches" class="kpi-card__value text-danger">
-                0
-              </p>
-              <p id="sla-kpi-breaches-sub" class="kpi-card__sub">
-                0 overdue or missed
-              </p>
+              <p id="sla-kpi-breaches" class="kpi-card__value text-danger">0</p>
+              <p id="sla-kpi-breaches-sub" class="kpi-card__sub">0 overdue or missed</p>
             </article>
           </div>
 
@@ -732,9 +904,7 @@
             <!-- Chart 1: SLA Resolution Performance by Priority -->
             <article class="card panel-card">
               <div class="card__header card__header--between">
-                <h2 class="card__title">
-                  SLA Resolution Performance by Priority
-                </h2>
+                <h2 class="card__title">SLA Resolution Performance by Priority</h2>
                 <span class="chart-legend-inline">&mdash; SLA Target (95%)</span>
               </div>
 
@@ -782,26 +952,26 @@
                   <div class="bar-label-col">
                     <span class="bar-label-title">Critical (Target &lt; 2h)</span>
                     <strong class="bar-label-pct">92.1%</strong>
-                    <span class="bar-label-meta">Met 35,
-                      <span class="text-danger">Breached 3</span></span>
+                    <span class="bar-label-meta">Met 35, <span class="text-danger">Breached
+                        3</span></span>
                   </div>
                   <div class="bar-label-col">
                     <span class="bar-label-title">High (Target &lt; 4h)</span>
                     <strong class="bar-label-pct">94.6%</strong>
-                    <span class="bar-label-meta">Met 72,
-                      <span class="text-danger">Breached 4</span></span>
+                    <span class="bar-label-meta">Met 72, <span class="text-danger">Breached
+                        4</span></span>
                   </div>
                   <div class="bar-label-col">
                     <span class="bar-label-title">Medium (Target &lt; 24h)</span>
                     <strong class="bar-label-pct">96.2%</strong>
-                    <span class="bar-label-meta">Met 115,
-                      <span class="text-danger">Breached 5</span></span>
+                    <span class="bar-label-meta">Met 115, <span class="text-danger">Breached
+                        5</span></span>
                   </div>
                   <div class="bar-label-col">
                     <span class="bar-label-title">Low (Target &lt; 48h)</span>
                     <strong class="bar-label-pct">97.4%</strong>
-                    <span class="bar-label-meta">Met 180,
-                      <span class="text-danger">Breached 5</span></span>
+                    <span class="bar-label-meta">Met 180, <span class="text-danger">Breached
+                        5</span></span>
                   </div>
                 </div>
               </div>
@@ -810,9 +980,7 @@
             <!-- Chart 2: Ticket Resolution Volume & Backlog Trend -->
             <article class="card panel-card">
               <div class="card__header">
-                <h2 class="card__title">
-                  Ticket Resolution Volume &amp; Backlog Trend
-                </h2>
+                <h2 class="card__title">Ticket Resolution Volume &amp; Backlog Trend</h2>
               </div>
 
               <div class="chart-box">
@@ -900,13 +1068,13 @@
                       <th scope="col" class="text-right">Tickets</th>
                     </tr>
                   </thead>
-                  <tbody id="audit-logs-tbody">
+                  <tbody>
                     <tr>
                       <td class="cell-primary">Auth &amp; Access</td>
                       <td>
                         <div class="cat-bar-row">
-                          <div class="progress-track progress-track--lg">
-                            <span class="progress-fill progress-fill--success w-98"></span>
+                          <div class="progress-track progress-track--lg"><span
+                              class="progress-fill progress-fill--success w-98"></span>
                           </div>
                           <strong class="cat-pct">97.8%</strong>
                         </div>
@@ -917,8 +1085,8 @@
                       <td class="cell-primary">Backend API</td>
                       <td>
                         <div class="cat-bar-row">
-                          <div class="progress-track progress-track--lg">
-                            <span class="progress-fill progress-fill--success w-95"></span>
+                          <div class="progress-track progress-track--lg"><span
+                              class="progress-fill progress-fill--success w-95"></span>
                           </div>
                           <strong class="cat-pct">95.2%</strong>
                         </div>
@@ -929,8 +1097,8 @@
                       <td class="cell-primary">Frontend UI</td>
                       <td>
                         <div class="cat-bar-row">
-                          <div class="progress-track progress-track--lg">
-                            <span class="progress-fill progress-fill--warning w-94"></span>
+                          <div class="progress-track progress-track--lg"><span
+                              class="progress-fill progress-fill--warning w-94"></span>
                           </div>
                           <strong class="cat-pct">94.1%</strong>
                         </div>
@@ -941,8 +1109,8 @@
                       <td class="cell-primary">Database</td>
                       <td>
                         <div class="cat-bar-row">
-                          <div class="progress-track progress-track--lg">
-                            <span class="progress-fill progress-fill--warning w-94"></span>
+                          <div class="progress-track progress-track--lg"><span
+                              class="progress-fill progress-fill--warning w-94"></span>
                           </div>
                           <strong class="cat-pct">93.6%</strong>
                         </div>
@@ -953,8 +1121,8 @@
                       <td class="cell-primary">Billing &amp; Payments</td>
                       <td>
                         <div class="cat-bar-row">
-                          <div class="progress-track progress-track--lg">
-                            <span class="progress-fill progress-fill--warning w-92"></span>
+                          <div class="progress-track progress-track--lg"><span
+                              class="progress-fill progress-fill--warning w-92"></span>
                           </div>
                           <strong class="cat-pct">91.5%</strong>
                         </div>
@@ -965,8 +1133,8 @@
                       <td class="cell-primary">Infrastructure</td>
                       <td>
                         <div class="cat-bar-row">
-                          <div class="progress-track progress-track--lg">
-                            <span class="progress-fill progress-fill--danger w-90"></span>
+                          <div class="progress-track progress-track--lg"><span
+                              class="progress-fill progress-fill--danger w-90"></span>
                           </div>
                           <strong class="cat-pct">90.0%</strong>
                         </div>
@@ -981,9 +1149,7 @@
             <!-- Engineer SLA & Response Leaderboard -->
             <article class="card panel-card">
               <div class="card__header">
-                <h2 class="card__title">
-                  Engineer SLA &amp; Response Leaderboard
-                </h2>
+                <h2 class="card__title">Engineer SLA &amp; Response Leaderboard</h2>
               </div>
               <div class="table-wrap">
                 <table class="data-table data-table--compact">
@@ -996,7 +1162,7 @@
                       <th scope="col" class="text-right">SLA Met %</th>
                     </tr>
                   </thead>
-                  <tbody id="audit-logs-tbody">
+                  <tbody>
                     <tr>
                       <td class="cell-primary">Alex Rivera</td>
                       <td>35 tickets</td>
@@ -1038,6 +1204,8 @@
             </article>
           </div>
         </section>
+
+
 
         <!-- =========================================================
                      MODULE 6: AUDIT LOGS
@@ -1334,18 +1502,13 @@
         <section id="view-portfolio" class="module-view" aria-labelledby="heading-portfolio" hidden>
           <div class="page-header">
             <div>
-              <h1 id="heading-portfolio" class="page-title">
-                Team Portfolio
-              </h1>
-              <p class="page-subtitle">
-                Verified engineering deliverables, shipped fixes, and
-                measurable impact.
-              </p>
+              <h1 id="heading-portfolio" class="page-title">Team Portfolio</h1>
+              <p class="page-subtitle">Verified engineering deliverables, shipped fixes, and measurable
+                impact.</p>
             </div>
             <div class="page-actions">
-              <button type="button" id="add-portfolio-btn" class="btn btn--primary btn--sm">
-                + Add Deliverable
-              </button>
+              <button type="button" id="add-portfolio-btn" class="btn btn--primary btn--sm">+ Add
+                Deliverable</button>
             </div>
           </div>
 
@@ -1355,8 +1518,9 @@
               <div class="toolbar-inline">
                 <label for="portfolio-search" class="visually-hidden">Search portfolio</label>
                 <input type="search" id="portfolio-search" class="form-input form-input--compact"
-                  placeholder="Search title, owner, ticket..." />
-                <label for="portfolio-category-filter" class="visually-hidden">Filter by category</label>
+                  placeholder="Search title, owner, ticket...">
+                <label for="portfolio-category-filter" class="visually-hidden">Filter by
+                  category</label>
                 <select id="portfolio-category-filter" class="form-select form-select--compact">
                   <option value="all">All Categories</option>
                   <option value="Backend">Backend</option>
@@ -1381,15 +1545,12 @@
           <div class="page-header">
             <div>
               <h1 id="heading-projects" class="page-title">Projects</h1>
-              <p class="page-subtitle">
-                Active engineering initiatives, delivery progress, and
-                ownership.
+              <p class="page-subtitle">Active engineering initiatives, delivery progress, and ownership.
               </p>
             </div>
             <div class="page-actions">
-              <button type="button" id="add-project-btn" class="btn btn--primary btn--sm">
-                + New Project
-              </button>
+              <button type="button" id="add-project-btn" class="btn btn--primary btn--sm">+ New
+                Project</button>
             </div>
           </div>
 
@@ -1399,7 +1560,7 @@
               <div class="toolbar-inline">
                 <label for="projects-search" class="visually-hidden">Search projects</label>
                 <input type="search" id="projects-search" class="form-input form-input--compact"
-                  placeholder="Search code, project, client..." />
+                  placeholder="Search code, project, client...">
                 <label for="projects-status-filter" class="visually-hidden">Filter by status</label>
                 <select id="projects-status-filter" class="form-select form-select--compact">
                   <option value="all">All Statuses</option>
@@ -1416,18 +1577,20 @@
                 <thead>
                   <tr>
                     <th scope="col">Code</th>
+                    <th scope="col">Logo</th>
                     <th scope="col">Project / Client</th>
                     <th scope="col">Lead</th>
                     <th scope="col">Priority</th>
                     <th scope="col">Progress</th>
                     <th scope="col">Status</th>
                     <th scope="col">Due Date</th>
+                    <th scope="col">URL</th>
                     <th scope="col">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="projects-table-body">
                   <tr class="empty-state-row">
-                    <td colspan="8">Loading projects...</td>
+                    <td colspan="10">Loading projects...</td>
                   </tr>
                 </tbody>
               </table>
@@ -1441,43 +1604,38 @@
         <section id="view-settings" class="module-view" aria-labelledby="heading-settings" hidden>
           <div class="page-header">
             <div>
-              <h1 id="heading-settings" class="page-title">
-                Application Settings
-              </h1>
-              <p class="page-subtitle">
-                Create, edit, disable, or remove user accounts and configure
-                system defaults.
-              </p>
+              <h1 id="heading-settings" class="page-title">Application Settings</h1>
+              <p id="settings-subtitle" class="page-subtitle">Create, edit, disable, or remove user accounts and
+                configure system
+                defaults.</p>
             </div>
             <div class="page-actions">
-              <button type="button" id="create-account-btn" class="btn btn--primary btn--sm">
-                + Create Account
-              </button>
+              <button type="button" id="create-account-btn" class="btn btn--primary btn--sm">Create
+                Account</button>
             </div>
           </div>
 
-          <div id="settings-status-banner" class="settings-banner" role="status" aria-live="polite" hidden></div>
+          <div id="settings-status-banner" class="settings-banner" role="status" aria-live="polite" hidden>
+          </div>
 
           <!-- User Accounts Management -->
           <article class="card panel-card">
             <div class="card__header card__header--between">
               <div>
-                <h2 class="card__title">
-                  User Accounts &amp; Access Control
-                </h2>
-                <p class="cell-secondary">
-                  Accounts created here can immediately sign in at the login
-                  portal.
-                </p>
+                <h2 class="card__title">User Accounts &amp; Access Control</h2>
+                <p id="settings-accounts-note" class="cell-secondary">Accounts created here can immediately sign in at
+                  the login
+                  portal.</p>
               </div>
               <div class="toolbar-inline">
                 <label for="settings-user-search" class="visually-hidden">Search user accounts</label>
                 <input type="search" id="settings-user-search" class="form-input form-input--compact"
-                  placeholder="Search name, username, email..." />
+                  placeholder="Search name, username, email...">
                 <label for="settings-role-filter" class="visually-hidden">Filter by role</label>
                 <select id="settings-role-filter" class="form-select form-select--compact">
                   <option value="all">All Roles</option>
-                  <option value="leadtech">Lead Tech / Admin</option>
+                  <option value="leadtech">Super Admin</option>
+                  <option value="admin">Admin</option>
                   <option value="dev">Developer</option>
                   <option value="enduser">End User</option>
                 </select>
@@ -1505,17 +1663,13 @@
             </div>
           </article>
 
-          <!-- Specialty Change Requests (Admin review; filed from Dev Team) -->
-          <article class="card panel-card" aria-labelledby="specialty-requests-title">
+          <!-- Specialty Change Requests (Super Admin review; filed from Dev Team) -->
+          <article id="specialty-requests-card" class="card panel-card" aria-labelledby="specialty-requests-title">
             <div class="card__header card__header--between">
               <div>
-                <h2 id="specialty-requests-title" class="card__title">
-                  Specialty Change Requests
-                </h2>
-                <p class="cell-secondary">
-                  Lead Techs file these from Dev Team. Approving updates the
-                  developer's specialty.
-                </p>
+                <h2 id="specialty-requests-title" class="card__title">Specialty Change Requests</h2>
+                <p class="cell-secondary">Filed from Dev Team. Approving updates the
+                  developer's specialty.</p>
               </div>
               <span id="specialty-requests-count" class="badge badge--neutral-soft">0 pending</span>
             </div>
@@ -1539,40 +1693,40 @@
             </div>
           </article>
 
-          <!-- System Defaults -->
-          <article class="card panel-card">
+          <!-- System Defaults (Super Admin only) -->
+          <article id="system-config-card" class="card panel-card">
             <div class="card__header">
               <h2 class="card__title">System &amp; Security Configuration</h2>
             </div>
             <form id="app-settings-form" class="settings-grid" novalidate>
               <div class="form-field">
                 <label for="setting-app-name" class="form-label">Application Name</label>
-                <input type="text" id="setting-app-name" name="appName" class="form-input" value="SynqWeb" required />
+                <input type="text" id="setting-app-name" name="appName" class="form-input" value="SynqWeb" required>
               </div>
               <div class="form-field">
                 <label for="setting-sla-hours" class="form-label">Default SLA Target (Hours)</label>
                 <input type="number" id="setting-sla-hours" name="defaultSlaHours" class="form-input" min="1" max="168"
-                  value="4" required />
+                  value="4" required>
               </div>
               <div class="form-field">
-                <label for="setting-session-timeout" class="form-label">Session Timeout (Minutes)</label>
+                <label for="setting-session-timeout" class="form-label">Session Timeout
+                  (Minutes)</label>
                 <input type="number" id="setting-session-timeout" name="sessionTimeoutMinutes" class="form-input"
-                  min="5" max="1440" value="60" required />
+                  min="5" max="1440" value="60" required>
               </div>
               <div class="settings-toggles">
                 <label class="toggle-row" for="setting-strong-passwords">
-                  <input type="checkbox" id="setting-strong-passwords" name="requireStrongPasswords" />
+                  <input type="checkbox" id="setting-strong-passwords" name="requireStrongPasswords">
                   <span>Require strong passwords (uppercase + number)</span>
                 </label>
                 <label class="toggle-row" for="setting-maintenance-mode">
-                  <input type="checkbox" id="setting-maintenance-mode" name="maintenanceMode" />
+                  <input type="checkbox" id="setting-maintenance-mode" name="maintenanceMode">
                   <span>Enable maintenance mode notice</span>
                 </label>
               </div>
               <div class="settings-actions">
-                <button type="submit" id="save-app-settings-btn" class="btn btn--primary btn--sm">
-                  Save Configuration
-                </button>
+                <button type="submit" id="save-app-settings-btn" class="btn btn--primary btn--sm">Save
+                  Configuration</button>
               </div>
             </form>
           </article>
@@ -1581,16 +1735,25 @@
     </div>
   </div>
 
-  <!-- Ticket details (Lead Tech) -->
+  <!-- Ticket details (Admin) -->
   <div id="ticket-detail-modal" class="modal-backdrop" hidden>
     <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="ticket-detail-title"
       aria-describedby="ticket-detail-code">
       <div class="modal-card__header">
         <div>
-          <span id="ticket-detail-code" class="cell-mono text-primary">TCK-0000</span>
-          <h2 id="ticket-detail-title" class="modal-card__title">
-            Ticket Details
-          </h2>
+          <div class="ticket-detail-code-row">
+            <span id="ticket-detail-code" class="cell-mono text-primary">TCK-0000</span>
+            <button type="button" id="ticket-detail-copy" class="icon-btn icon-btn--xs" aria-label="Copy ticket code"
+              title="Copy ticket code">
+              <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" />
+              </svg>
+            </button>
+            <span id="ticket-detail-archived-badge" class="badge badge--neutral-soft" hidden>Archived</span>
+          </div>
+          <h2 id="ticket-detail-title" class="modal-card__title">Ticket Details</h2>
         </div>
         <button type="button" id="ticket-detail-close" class="icon-btn" aria-label="Close ticket details">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -1601,56 +1764,48 @@
       <div class="modal-card__body">
         <dl id="ticket-detail-facts" class="detail-grid"></dl>
         <section class="ticket-section" aria-labelledby="ticket-detail-desc-label">
-          <h3 id="ticket-detail-desc-label" class="ticket-section__title">
-            What happened
-          </h3>
+          <h3 id="ticket-detail-desc-label" class="ticket-section__title">What happened</h3>
           <p id="ticket-detail-description" class="ticket-section__text"></p>
         </section>
         <section class="ticket-section" aria-labelledby="ticket-detail-steps-label">
-          <h3 id="ticket-detail-steps-label" class="ticket-section__title">
-            Steps to reproduce
-          </h3>
+          <h3 id="ticket-detail-steps-label" class="ticket-section__title">Steps to reproduce</h3>
           <p id="ticket-detail-steps" class="ticket-section__text"></p>
         </section>
         <section id="ticket-detail-resolution-wrap" class="ticket-section ticket-section--resolution"
           aria-labelledby="ticket-detail-resolution-label" hidden>
-          <h3 id="ticket-detail-resolution-label" class="ticket-section__title">
-            How it was fixed
-          </h3>
+          <h3 id="ticket-detail-resolution-label" class="ticket-section__title">How it was fixed</h3>
           <p id="ticket-detail-resolution" class="ticket-section__text"></p>
         </section>
+        <section id="ticket-detail-attachments-wrap" class="ticket-section"
+          aria-labelledby="ticket-detail-attachments-label" hidden>
+          <h3 id="ticket-detail-attachments-label" class="ticket-section__title">Screenshots</h3>
+          <ul id="ticket-detail-attachments" class="attachment-list"></ul>
+        </section>
         <section class="ticket-section" aria-labelledby="ticket-detail-history-label">
-          <h3 id="ticket-detail-history-label" class="ticket-section__title">
-            History
-          </h3>
+          <h3 id="ticket-detail-history-label" class="ticket-section__title">History</h3>
           <ol id="ticket-detail-timeline" class="timeline"></ol>
         </section>
         <p id="ticket-detail-error" class="form-error" role="alert" hidden></p>
         <div class="modal-card__footer modal-card__footer--split">
-          <button type="button" id="ticket-detail-done" class="btn btn--outline btn--sm footer-start">
-            Close
-          </button>
-          <button type="button" id="ticket-detail-close-ticket" class="btn btn--outline btn--sm" hidden>
-            Close Ticket
-          </button>
-          <button type="button" id="ticket-detail-assign" class="btn btn--primary btn--sm" hidden>
-            Assign Developer
-          </button>
+          <button type="button" id="ticket-detail-done" class="btn btn--outline btn--sm footer-start">Close</button>
+          <button type="button" id="ticket-detail-archive" class="btn btn--outline btn--sm" hidden>Archive</button>
+          <button type="button" id="ticket-detail-close-ticket" class="btn btn--outline btn--sm" hidden>Close
+            Ticket</button>
+          <button type="button" id="ticket-detail-assign" class="btn btn--primary btn--sm" hidden>Assign
+            Developer</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Assign a ticket to a developer (Lead Tech) -->
+  <!-- Assign a ticket to a developer (Admin) -->
   <div id="ticket-assign-modal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ticket-assign-title"
       aria-describedby="ticket-assign-summary">
       <div class="modal-card__header">
         <div>
           <span id="ticket-assign-code" class="cell-mono text-primary">TCK-0000</span>
-          <h2 id="ticket-assign-title" class="modal-card__title">
-            Assign Developer
-          </h2>
+          <h2 id="ticket-assign-title" class="modal-card__title">Assign Developer</h2>
         </div>
         <button type="button" id="ticket-assign-close" class="icon-btn" aria-label="Close assign dialog">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -1666,10 +1821,8 @@
             aria-describedby="ticket-assign-developer-hint ticket-assign-developer-error">
             <option value="">Select a developer...</option>
           </select>
-          <p id="ticket-assign-developer-hint" class="field-help">
-            Shows each developer's specialty and current load. Developers who
-            are out of office or disabled cannot be picked.
-          </p>
+          <p id="ticket-assign-developer-hint" class="field-help">Shows each developer's specialty and
+            current load. Developers who are out of office or disabled cannot be picked.</p>
           <p id="ticket-assign-developer-error" class="field-error-msg" aria-live="polite"></p>
         </div>
         <div class="form-field">
@@ -1681,29 +1834,118 @@
             <option value="medium">Medium (within 24 hours)</option>
             <option value="low">Low (within 3 days)</option>
           </select>
-          <p id="ticket-assign-priority-hint" class="field-help">
-            Starts as the reporter's choice. The SLA deadline follows the
-            priority.
-          </p>
+          <p id="ticket-assign-priority-hint" class="field-help">Starts as the reporter's choice. The SLA
+            deadline follows the priority.</p>
           <p id="ticket-assign-priority-error" class="field-error-msg" aria-live="polite"></p>
         </div>
         <div class="form-field">
-          <label for="ticket-assign-note" class="form-label">Note for the developer
-            <span class="cell-secondary">(optional)</span></label>
+          <label for="ticket-assign-note" class="form-label">Note for the developer <span
+              class="cell-secondary">(optional)</span></label>
           <textarea id="ticket-assign-note" name="note" class="form-input form-textarea" rows="3" maxlength="500"
             autocomplete="off" aria-describedby="ticket-assign-note-error"></textarea>
           <p id="ticket-assign-note-error" class="field-error-msg" aria-live="polite"></p>
         </div>
         <p id="ticket-assign-error" class="form-error" role="alert" hidden></p>
         <div class="modal-card__footer">
-          <button type="button" id="ticket-assign-cancel" class="btn btn--outline btn--sm">
-            Cancel
-          </button>
-          <button type="submit" id="ticket-assign-submit" class="btn btn--primary btn--sm">
-            Assign
-          </button>
+          <button type="button" id="ticket-assign-cancel" class="btn btn--outline btn--sm">Cancel</button>
+          <button type="submit" id="ticket-assign-submit" class="btn btn--primary btn--sm">Assign</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Create Ticket Modal -->
+  <div id="ticket-create-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="ticket-create-heading">
+      <div class="modal-card__header">
+        <h2 id="ticket-create-heading" class="modal-card__title">Create Ticket</h2>
+        <button type="button" id="ticket-create-close" class="icon-btn" aria-label="Close create ticket dialog">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="ticket-create-form" class="modal-card__body" novalidate>
+        <div class="form-field">
+          <label for="ticket-create-title" class="form-label">Issue Title</label>
+          <input id="ticket-create-title" name="title" type="text" class="form-input" maxlength="120"
+            placeholder="Short summary of the issue" autocomplete="off" required
+            aria-describedby="ticket-create-title-error">
+          <p id="ticket-create-title-error" class="field-error-msg" aria-live="polite"></p>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="ticket-create-category" class="form-label">Category</label>
+            <select id="ticket-create-category" name="category" class="form-select" required
+              aria-describedby="ticket-create-category-error">
+              <option value="">Select category...</option>
+            </select>
+            <p id="ticket-create-category-error" class="field-error-msg" aria-live="polite"></p>
+          </div>
+          <div class="form-field">
+            <label for="ticket-create-priority" class="form-label">Priority</label>
+            <select id="ticket-create-priority" name="priority" class="form-select" required
+              aria-describedby="ticket-create-priority-error">
+              <option value="medium">Medium (24h SLA)</option>
+              <option value="critical">Critical (4h SLA)</option>
+              <option value="high">High (8h SLA)</option>
+              <option value="low">Low (72h SLA)</option>
+            </select>
+            <p id="ticket-create-priority-error" class="field-error-msg" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="ticket-create-project" class="form-label">Project <span
+              class="cell-secondary">(optional)</span></label>
+          <select id="ticket-create-project" name="projectId" class="form-select"
+            aria-describedby="ticket-create-project-error">
+            <option value="">No project selected</option>
+          </select>
+          <p id="ticket-create-project-error" class="field-error-msg" aria-live="polite"></p>
+        </div>
+        <div class="form-field">
+          <label for="ticket-create-description" class="form-label">Description</label>
+          <textarea id="ticket-create-description" name="description" class="form-input form-textarea" rows="3"
+            maxlength="2000" placeholder="Describe what happened and expected behavior" required
+            aria-describedby="ticket-create-description-error"></textarea>
+          <p id="ticket-create-description-error" class="field-error-msg" aria-live="polite"></p>
+        </div>
+        <div class="form-field">
+          <label for="ticket-create-steps" class="form-label">Steps to Reproduce <span
+              class="cell-secondary">(optional)</span></label>
+          <textarea id="ticket-create-steps" name="steps" class="form-input form-textarea" rows="2" maxlength="2000"
+            placeholder="1. Go to... 2. Click..." aria-describedby="ticket-create-steps-error"></textarea>
+          <p id="ticket-create-steps-error" class="field-error-msg" aria-live="polite"></p>
+        </div>
+        <p id="ticket-create-error" class="form-error" role="alert" hidden></p>
+        <div class="modal-card__footer">
+          <button type="button" id="ticket-create-cancel" class="btn btn--outline btn--sm">Cancel</button>
+          <button type="submit" id="ticket-create-submit" class="btn btn--primary btn--sm">Create
+            Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Ticket Action Modal -->
+  <div id="ticket-confirm-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ticket-confirm-heading">
+      <div class="modal-card__header">
+        <h2 id="ticket-confirm-heading" class="modal-card__title">Confirm Action</h2>
+        <button type="button" id="ticket-confirm-close" class="icon-btn" aria-label="Close confirmation dialog">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-card__body">
+        <p id="ticket-confirm-message" class="detail-text"></p>
+        <p id="ticket-confirm-error" class="form-error" role="alert" hidden></p>
+      </div>
+      <div class="modal-card__footer">
+        <button type="button" id="ticket-confirm-cancel" class="btn btn--outline btn--sm">Cancel</button>
+        <button type="button" id="ticket-confirm-submit" class="btn btn--danger btn--sm">Confirm</button>
+      </div>
     </div>
   </div>
 
@@ -1711,77 +1953,58 @@
   <div id="account-modal" class="modal-backdrop" hidden>
     <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
       <div class="modal-card__header">
-        <h2 id="account-modal-title" class="modal-card__title">
-          Create User Account
-        </h2>
+        <h2 id="account-modal-title" class="modal-card__title">Create User Account</h2>
         <button type="button" id="account-modal-close" class="icon-btn" aria-label="Close account dialog">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
-
-      <!--
-                TASK : NEED TO ADD IN THE MODAL 
-                CAPABLE TO UPLOAD LOGO OF THE PROJECT 
-                AND CAPBLE TO ADD A LINK OF THE PROJECT 
-            -->
       <form id="account-form" class="modal-card__body" novalidate>
         <div class="form-grid-2">
           <div class="form-field">
             <label for="account-display-name" class="form-label">Full / Display Name</label>
             <input type="text" id="account-display-name" name="displayName" class="form-input"
-              placeholder="e.g. Maya Lin" autocomplete="name" aria-describedby="account-form-error" required />
+              placeholder="e.g. Maya Lin" autocomplete="name" aria-describedby="account-form-error" required>
           </div>
           <div class="form-field">
             <label for="account-username" class="form-label">Username</label>
             <input type="text" id="account-username" name="username" class="form-input" placeholder="e.g. maya.lin"
-              autocomplete="username" aria-describedby="account-form-error" required />
+              autocomplete="username" aria-describedby="account-form-error" required>
           </div>
           <div class="form-field">
             <label for="account-email" class="form-label">Email Address</label>
             <input type="email" id="account-email" name="email" class="form-input" placeholder="e.g. maya@synqweb.com"
-              autocomplete="email" aria-describedby="account-form-error" required />
+              autocomplete="email" aria-describedby="account-form-error" required>
           </div>
-          <!-- <div class="form-field">
-              <label for="account-role" class="form-label">Portal Role</label>
-              <select id="account-role" name="role" class="form-select">
-                <option value="dev">Developer (fixes assigned issues)</option>
-                <option value="leadtech">
-                  Lead Tech / Admin (assigns issues)
-                </option>
-                <option value="enduser">End User (reports issues)</option>
-              </select>
-            </div> -->
+          <div class="form-field">
+            <label for="account-role" class="form-label">Portal Role</label>
+            <select id="account-role" name="role" class="form-select" aria-describedby="account-role-hint">
+              <option value="leadtech">Super Admin (every module, monitors SynqWeb)</option>
+              <option value="admin">Admin (runs projects, assigns tickets)</option>
+              <option value="dev">Developer (fixes assigned tickets)</option>
+              <option value="enduser">End User (reports issues)</option>
+            </select>
+            <p id="account-role-hint" class="field-help"></p>
+          </div>
           <div class="form-field">
             <label for="account-role-label" class="form-label">Role Title</label>
-            <select id="account-role-label" name="roleLabel" placeholder="Select Role" class="form-select" required>
-              <option value="" disabled selected hidden>Select a role</option>
-              <option value="Super Admin">Super Admin</option>
-              <option value="Admin">Admin</option>
-              <option value="Dev">Dev</option>
-              <option value="End User" selected>End User</option>
+            <input type="text" id="account-role-label" name="roleLabel" class="form-input"
+              placeholder="e.g. Frontend Dev" required>
+          </div>
+          <div id="account-specialty-field" class="form-field">
+            <label for="account-specialty" class="form-label">Specialty</label>
+            <select id="account-specialty" name="specialty" class="form-select">
+              <option value="Fullstack">Fullstack</option>
+              <option value="Backend">Backend</option>
+              <option value="Frontend">Frontend</option>
+              <option value="Database">Database</option>
+              <option value="Mobile">Mobile</option>
+              <option value="Infrastructure">Infrastructure</option>
+              <option value="Operations">Operations</option>
+              <option value="Platform">Platform</option>
             </select>
           </div>
-          <!-- <div id="account-specialty-field" class="form-field">
-              <label for="account-specialty" class="form-label"
-                >Specialty</label
-              >
-              <select
-                id="account-specialty"
-                name="specialty"
-                class="form-select"
-              >
-                <option value="Fullstack">Fullstack</option>
-                <option value="Backend">Backend</option>
-                <option value="Frontend">Frontend</option>
-                <option value="Database">Database</option>
-                <option value="Mobile">Mobile</option>
-                <option value="Infrastructure">Infrastructure</option>
-                <option value="Operations">Operations</option>
-                <option value="Platform">Platform</option>
-              </select>
-            </div> -->
           <div class="form-field">
             <label for="account-status" class="form-label">Account Status</label>
             <select id="account-status" name="status" class="form-select">
@@ -1790,47 +2013,105 @@
             </select>
           </div>
           <div class="form-field">
-            <label for="account-password" class="form-label">Password
-              <span id="account-password-hint" class="cell-secondary">(min 6 chars)</span></label>
+            <label for="account-password" class="form-label">Password <span id="account-password-hint"
+                class="cell-secondary">(min 6 chars)</span></label>
             <input type="password" id="account-password" name="password" class="form-input" placeholder="Enter password"
-              autocomplete="new-password" aria-describedby="account-form-error" />
+              autocomplete="new-password" aria-describedby="account-form-error">
           </div>
         </div>
-        <fieldset id="account-allowed-modules" class="module-perm-group">
-          <legend class="form-label">
-            Allowed Modules (Lead Tech portal only)
-          </legend>
+        <fieldset id="account-allowed-modules" class="module-perm-group" aria-describedby="account-modules-hint">
+          <legend class="form-label">Allowed Modules (Admin accounts only)</legend>
+          <p id="account-modules-hint" class="field-help">Pick the staff portal screens this Admin can open. Keep at
+            least one.</p>
           <div class="module-perm-grid">
             <label class="toggle-row"><input type="checkbox" name="allowedModules" value="dashboard"
-                checked /><span>Dashboard</span></label>
-            <label class="toggle-row"><input type="checkbox" name="allowedModules" value="portfolio"
-                checked /><span>Portfolio</span></label>
-            <label class="toggle-row"><input type="checkbox" name="allowedModules" value="projects"
-                checked /><span>Projects</span></label>
+                checked><span>Dashboard</span></label>
             <label class="toggle-row"><input type="checkbox" name="allowedModules" value="tickets"
-                checked /><span>Tickets</span></label>
-            <label class="toggle-row"><input type="checkbox" name="allowedModules" value="triage-queue"
-                checked /><span>Triage Queue</span></label>
-            <label class="toggle-row"><input type="checkbox" name="allowedModules" value="dev-team" checked /><span>Dev
+                checked><span>Tickets</span></label>
+            <label class="toggle-row"><input type="checkbox" name="allowedModules" value="projects"
+                checked><span>Projects</span></label>
+            <label class="toggle-row"><input type="checkbox" name="allowedModules" value="dev-team" checked><span>Dev
                 Team</span></label>
+            <label class="toggle-row"><input type="checkbox" name="allowedModules" value="portfolio"
+                checked><span>Portfolio</span></label>
             <label class="toggle-row"><input type="checkbox" name="allowedModules" value="sla-analytics"
-                checked /><span>SLA &amp; Analytics</span></label>
-            <label class="toggle-row"><input type="checkbox" name="allowedModules" value="audit-logs"
-                checked /><span>Audit Logs</span></label>
-            <label class="toggle-row"><input type="checkbox" name="allowedModules" value="settings" /><span>App
-                Settings</span></label>
+                checked><span>SLA &amp; Analytics</span></label>
+            <label class="toggle-row"><input type="checkbox" name="allowedModules" value="settings"
+                checked><span>Accounts (Developers &amp; End Users)</span></label>
           </div>
         </fieldset>
         <p id="account-form-error" class="form-error" role="alert" hidden></p>
         <div class="modal-card__footer">
-          <button type="button" id="account-modal-cancel" class="btn btn--outline btn--sm">
-            Cancel
-          </button>
-          <button type="submit" id="account-submit-btn" class="btn btn--primary btn--sm">
-            Create Account
-          </button>
+          <button type="button" id="account-modal-cancel" class="btn btn--outline btn--sm">Cancel</button>
+          <button type="submit" id="account-submit-btn" class="btn btn--primary btn--sm">Create
+            Account</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- System error details (Super Admin) -->
+  <div id="monitor-error-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="monitor-error-title"
+      aria-describedby="monitor-error-message">
+      <div class="modal-card__header">
+        <h2 id="monitor-error-title" class="modal-card__title">System Error</h2>
+        <button type="button" id="monitor-error-close" class="icon-btn" aria-label="Close error details">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-card__body">
+        <p id="monitor-error-message" class="monitor-detail__message"></p>
+        <dl class="monitor-detail">
+          <div>
+            <dt>Status</dt>
+            <dd id="monitor-error-status"></dd>
+          </div>
+          <div>
+            <dt>Source</dt>
+            <dd id="monitor-error-source"></dd>
+          </div>
+          <div>
+            <dt>Request</dt>
+            <dd id="monitor-error-request" class="cell-mono"></dd>
+          </div>
+          <div>
+            <dt>Times seen</dt>
+            <dd id="monitor-error-count"></dd>
+          </div>
+          <div>
+            <dt>First seen</dt>
+            <dd id="monitor-error-first"></dd>
+          </div>
+          <div>
+            <dt>Last seen</dt>
+            <dd id="monitor-error-last"></dd>
+          </div>
+          <div>
+            <dt>Last account</dt>
+            <dd id="monitor-error-user"></dd>
+          </div>
+          <div>
+            <dt>IP address</dt>
+            <dd id="monitor-error-ip" class="cell-mono"></dd>
+          </div>
+          <div class="monitor-detail__wide">
+            <dt>Browser</dt>
+            <dd id="monitor-error-agent"></dd>
+          </div>
+        </dl>
+        <section class="ticket-section" aria-labelledby="monitor-error-detail-title">
+          <h3 id="monitor-error-detail-title" class="ticket-section__title">Technical detail</h3>
+          <pre id="monitor-error-detail" class="monitor-detail__trace" tabindex="0"></pre>
+        </section>
+        <p id="monitor-error-form-error" class="form-error" role="alert" hidden></p>
+      </div>
+      <div class="modal-card__footer">
+        <button type="button" id="monitor-error-cancel" class="btn btn--outline btn--sm">Close</button>
+        <button type="button" id="monitor-error-toggle" class="btn btn--primary btn--sm">Mark Resolved</button>
+      </div>
     </div>
   </div>
 
@@ -1838,9 +2119,7 @@
   <div id="delete-user-modal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="delete-user-title">
       <div class="modal-card__header">
-        <h2 id="delete-user-title" class="modal-card__title">
-          Remove User Account
-        </h2>
+        <h2 id="delete-user-title" class="modal-card__title">Remove User Account</h2>
         <button type="button" id="delete-user-close" class="icon-btn" aria-label="Close confirmation dialog">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -1848,16 +2127,11 @@
         </button>
       </div>
       <div class="modal-card__body">
-        <p id="delete-user-message" class="cell-primary">
-          Are you sure you want to remove this account?
-        </p>
+        <p id="delete-user-message" class="cell-primary">Are you sure you want to remove this account?</p>
         <div class="modal-card__footer">
-          <button type="button" id="delete-user-cancel" class="btn btn--outline btn--sm">
-            Cancel
-          </button>
-          <button type="button" id="delete-user-confirm" class="btn btn--danger btn--sm">
-            Remove Account
-          </button>
+          <button type="button" id="delete-user-cancel" class="btn btn--outline btn--sm">Cancel</button>
+          <button type="button" id="delete-user-confirm" class="btn btn--danger btn--sm">Remove
+            Account</button>
         </div>
       </div>
     </div>
@@ -1866,9 +2140,7 @@
   <div id="portfolio-modal" class="modal-backdrop" hidden>
     <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="portfolio-modal-title">
       <div class="modal-card__header">
-        <h2 id="portfolio-modal-title" class="modal-card__title">
-          Add Portfolio Deliverable
-        </h2>
+        <h2 id="portfolio-modal-title" class="modal-card__title">Add Portfolio Deliverable</h2>
         <button type="button" id="portfolio-modal-close" class="icon-btn" aria-label="Close portfolio dialog">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -1880,7 +2152,7 @@
           <div class="form-field">
             <label for="portfolio-title-input" class="form-label">Deliverable Title</label>
             <input type="text" id="portfolio-title-input" name="title" class="form-input"
-              placeholder="e.g. Zero-Downtime Queue Worker" aria-describedby="portfolio-form-error" required />
+              placeholder="e.g. Zero-Downtime Queue Worker" aria-describedby="portfolio-form-error" required>
           </div>
           <div class="form-field">
             <label for="portfolio-category-input" class="form-label">Category</label>
@@ -1895,27 +2167,23 @@
           <div class="form-field">
             <label for="portfolio-owner-input" class="form-label">Owner</label>
             <input type="text" id="portfolio-owner-input" name="ownerName" class="form-input"
-              placeholder="e.g. Alex Rivera" required />
+              placeholder="e.g. Alex Rivera" required>
           </div>
           <div class="form-field">
             <label for="portfolio-ticket-input" class="form-label">Ticket Reference</label>
             <input type="text" id="portfolio-ticket-input" name="ticketRef" class="form-input"
-              placeholder="e.g. TCK-1042" />
+              placeholder="e.g. TCK-1042">
           </div>
         </div>
         <div class="form-field">
           <label for="portfolio-impact-input" class="form-label">Impact Summary</label>
           <input type="text" id="portfolio-impact-input" name="impactSummary" class="form-input"
-            placeholder="Measurable outcome or improvement..." required />
+            placeholder="Measurable outcome or improvement..." required>
         </div>
         <p id="portfolio-form-error" class="form-error" role="alert" hidden></p>
         <div class="modal-card__footer">
-          <button type="button" id="portfolio-modal-cancel" class="btn btn--outline btn--sm">
-            Cancel
-          </button>
-          <button type="submit" class="btn btn--primary btn--sm">
-            Save Deliverable
-          </button>
+          <button type="button" id="portfolio-modal-cancel" class="btn btn--outline btn--sm">Cancel</button>
+          <button type="submit" class="btn btn--primary btn--sm">Save Deliverable</button>
         </div>
       </form>
     </div>
@@ -1925,9 +2193,7 @@
   <div id="project-modal" class="modal-backdrop" hidden>
     <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="project-modal-title">
       <div class="modal-card__header">
-        <h2 id="project-modal-title" class="modal-card__title">
-          Create New Project
-        </h2>
+        <h2 id="project-modal-title" class="modal-card__title">Create New Project</h2>
         <button type="button" id="project-modal-close" class="icon-btn" aria-label="Close project dialog">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -1935,21 +2201,26 @@
         </button>
       </div>
       <form id="project-form" class="modal-card__body" novalidate>
+        <div class="form-field">
+          <label for="project-logo-input" class="form-label">Project Logo</label>
+          <input type="file" id="project-logo-input" name="logo" class="form-input"
+            accept="image/png,image/jpeg,image/webp">
+        </div>
         <div class="form-grid-2">
           <div class="form-field">
             <label for="project-name-input" class="form-label">Project Name</label>
             <input type="text" id="project-name-input" name="name" class="form-input"
-              placeholder="e.g. API Rate Limiter Rollout" aria-describedby="project-form-error" required />
+              placeholder="e.g. API Rate Limiter Rollout" aria-describedby="project-form-error" required>
           </div>
           <div class="form-field">
             <label for="project-client-input" class="form-label">Client / Team</label>
             <input type="text" id="project-client-input" name="clientName" class="form-input"
-              placeholder="e.g. SynqWeb Core" required />
+              placeholder="e.g. SynqWeb Core" required>
           </div>
           <div class="form-field">
             <label for="project-lead-input" class="form-label">Project Lead</label>
             <input type="text" id="project-lead-input" name="leadName" class="form-input" placeholder="e.g. Maya Lin"
-              required />
+              required>
           </div>
           <div class="form-field">
             <label for="project-priority-input" class="form-label">Priority</label>
@@ -1963,23 +2234,82 @@
           <div class="form-field">
             <label for="project-progress-input" class="form-label">Initial Progress (%)</label>
             <input type="number" id="project-progress-input" name="progressPct" class="form-input" min="0" max="100"
-              value="15" />
+              value="15">
           </div>
           <div class="form-field">
             <label for="project-due-input" class="form-label">Target Due Date</label>
-            <input type="date" id="project-due-input" name="dueDate" class="form-input" />
+            <input type="date" id="project-due-input" name="dueDate" class="form-input">
           </div>
         </div>
         <p id="project-form-error" class="form-error" role="alert" hidden></p>
         <div class="modal-card__footer">
-          <button type="button" id="project-modal-cancel" class="btn btn--outline btn--sm">
-            Cancel
-          </button>
-          <button type="submit" class="btn btn--primary btn--sm">
-            Create Project
-          </button>
+          <button type="button" id="project-modal-cancel" class="btn btn--outline btn--sm">Cancel</button>
+          <button type="submit" class="btn btn--primary btn--sm">Create Project</button>
         </div>
       </form>
+    </div>
+  </div>
+  <!-- Project Detail Modal -->
+  <div id="project-detail-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="project-detail-title">
+      <div class="modal-card__header">
+        <h2 id="project-detail-title" class="modal-card__title">Project Details</h2>
+        <button type="button" id="project-detail-close" class="icon-btn" aria-label="Close project details dialog">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-card__body">
+        <div class="form-grid-2">
+          <div class="form-field">
+            <span class="form-label">Project Logo</span>
+            <img id="project-detail-logo" class="project-logo-thumb" alt="" width="40" height="40" hidden>
+            <span id="project-detail-logo-empty" class="cell-secondary">No logo uploaded</span>
+          </div>
+          <div class="form-field">
+            <span class="form-label">Project Code</span>
+            <span id="project-detail-code" class="cell-mono">-</span>
+          </div>
+          <div class="form-field">
+            <span class="form-label">Client / Team</span>
+            <span id="project-detail-client" class="cell-primary">-</span>
+          </div>
+          <div class="form-field">
+            <span class="form-label">Project Lead</span>
+            <span id="project-detail-lead" class="cell-primary">-</span>
+          </div>
+          <div class="form-field">
+            <span class="form-label">Priority</span>
+            <span id="project-detail-priority" class="cell-primary">-</span>
+          </div>
+          <div class="form-field">
+            <span class="form-label">Status</span>
+            <span id="project-detail-status" class="cell-primary">-</span>
+          </div>
+          <div class="form-field">
+            <span class="form-label">Progress</span>
+            <span id="project-detail-progress" class="cell-primary">0%</span>
+          </div>
+          <div class="form-field">
+            <span class="form-label">Target Due Date</span>
+            <span id="project-detail-due" class="cell-primary">-</span>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="project-detail-url" class="form-label">Project Link</label>
+          <div class="toolbar-inline">
+            <input type="url" id="project-detail-url" class="form-input" readonly>
+            <button type="button" id="project-detail-copy" class="btn btn--outline btn--sm">Copy
+              Link</button>
+            <a id="project-detail-open-tab" class="btn btn--primary btn--sm" href="#" target="_blank"
+              rel="noopener noreferrer">Open Tab</a>
+          </div>
+        </div>
+        <div class="modal-card__footer">
+          <button type="button" id="project-detail-done" class="btn btn--outline btn--sm">Close</button>
+        </div>
+      </div>
     </div>
   </div>
   <!-- Dev Team: row action menu (positioned next to the clicked kebab button) -->
@@ -2002,40 +2332,37 @@
           <legend class="form-label">How do you want to add them?</legend>
           <div class="choice-group__options">
             <label class="choice-option">
-              <input type="radio" id="team-add-mode-new" name="mode" value="new" checked />
+              <input type="radio" id="team-add-mode-new" name="mode" value="new" checked>
               <span>Create a new developer account</span>
             </label>
             <label class="choice-option">
-              <input type="radio" id="team-add-mode-existing" name="mode" value="existing" />
-              <span>Add an existing account
-                <span id="team-add-existing-count">(0)</span></span>
+              <input type="radio" id="team-add-mode-existing" name="mode" value="existing">
+              <span>Add an existing account <span id="team-add-existing-count">(0)</span></span>
             </label>
           </div>
         </fieldset>
 
-        <p id="team-add-intro" class="cell-secondary">
-          They can sign in right away and will only see the tickets you assign
-          to them.
-        </p>
+        <p id="team-add-intro" class="cell-secondary">They can sign in right away and will only see the
+          tickets you assign to them.</p>
 
         <div id="team-add-new-fields" class="form-grid-2">
           <div class="form-field">
             <label for="team-new-name" class="form-label">Full Name</label>
             <input type="text" id="team-new-name" name="displayName" class="form-input" maxlength="120"
-              autocomplete="off" placeholder="e.g. Maya Lin" aria-describedby="team-new-name-error" />
+              autocomplete="off" placeholder="e.g. Maya Lin" aria-describedby="team-new-name-error">
             <p id="team-new-name-error" class="field-error-msg" aria-live="polite"></p>
           </div>
           <div class="form-field">
             <label for="team-new-username" class="form-label">Username</label>
             <input type="text" id="team-new-username" name="username" class="form-input" maxlength="60"
               autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. maya.lin"
-              aria-describedby="team-new-username-error" />
+              aria-describedby="team-new-username-error">
             <p id="team-new-username-error" class="field-error-msg" aria-live="polite"></p>
           </div>
           <div class="form-field">
             <label for="team-new-email" class="form-label">Work Email</label>
             <input type="email" id="team-new-email" name="email" class="form-input" maxlength="190" autocomplete="off"
-              spellcheck="false" placeholder="e.g. maya@company.com" aria-describedby="team-new-email-error" />
+              spellcheck="false" placeholder="e.g. maya@company.com" aria-describedby="team-new-email-error">
             <p id="team-new-email-error" class="field-error-msg" aria-live="polite"></p>
           </div>
           <div class="form-field">
@@ -2050,21 +2377,17 @@
               <option value="Mobile">Mobile</option>
               <option value="Infrastructure">Infrastructure</option>
             </select>
-            <p id="team-new-specialty-hint" class="field-help">
-              Changing it later needs Admin approval.
-            </p>
+            <p id="team-new-specialty-hint" class="field-help">Changing it later needs Admin approval.</p>
             <p id="team-new-specialty-error" class="field-error-msg" aria-live="polite"></p>
           </div>
           <div class="form-field">
             <label for="team-new-password" class="form-label">Temporary Password</label>
             <input type="password" id="team-new-password" name="password" class="form-input" autocomplete="new-password"
-              aria-describedby="team-new-password-hint team-new-password-error" />
-            <p id="team-new-password-hint" class="field-help">
-              At least 6 characters. Share it with the developer privately.
-            </p>
+              aria-describedby="team-new-password-hint team-new-password-error">
+            <p id="team-new-password-hint" class="field-help">At least 6 characters. Share it with the
+              developer privately.</p>
             <p id="team-new-password-error" class="field-error-msg" aria-live="polite"></p>
           </div>
-          x
         </div>
 
         <div id="team-add-fields" class="team-add-fields" hidden>
@@ -2088,8 +2411,7 @@
             </div>
             <div>
               <dt class="detail-label">Specialty</dt>
-              <dd class="detail-value">
-                <span id="team-add-specialty"></span>
+              <dd class="detail-value"><span id="team-add-specialty"></span>
                 <span class="badge badge--neutral-soft">Locked</span>
               </dd>
             </div>
@@ -2100,21 +2422,15 @@
           <label for="team-add-capacity" class="form-label">Capacity Limit</label>
           <input type="number" id="team-add-capacity" name="capacity" class="form-input" value="5" min="1" max="20"
             step="1" inputmode="numeric" autocomplete="off" required
-            aria-describedby="team-add-capacity-hint team-add-capacity-error" />
-          <p id="team-add-capacity-hint" class="field-help">
-            Max active tickets at once (1-20).
-          </p>
+            aria-describedby="team-add-capacity-hint team-add-capacity-error">
+          <p id="team-add-capacity-hint" class="field-help">Max active tickets at once (1-20).</p>
           <p id="team-add-capacity-error" class="field-error-msg" aria-live="polite"></p>
         </div>
 
         <p id="team-add-error" class="form-error" role="alert" hidden></p>
         <div class="modal-card__footer">
-          <button type="button" id="team-add-cancel" class="btn btn--outline btn--sm">
-            Cancel
-          </button>
-          <button type="submit" id="team-add-submit" class="btn btn--primary btn--sm">
-            Create Account
-          </button>
+          <button type="button" id="team-add-cancel" class="btn btn--outline btn--sm">Cancel</button>
+          <button type="submit" id="team-add-submit" class="btn btn--primary btn--sm">Create Account</button>
         </div>
       </form>
     </div>
@@ -2126,9 +2442,7 @@
       <div class="modal-card__header">
         <div>
           <p id="team-member-subtitle" class="detail-label">Developer</p>
-          <h2 id="team-member-title" class="modal-card__title">
-            Edit Developer
-          </h2>
+          <h2 id="team-member-title" class="modal-card__title">Edit Developer</h2>
         </div>
         <button type="button" id="team-member-close" class="icon-btn" aria-label="Close edit developer dialog">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -2141,19 +2455,16 @@
           <div class="form-field">
             <label for="team-member-specialty" class="form-label">Specialty/Stack</label>
             <input type="text" id="team-member-specialty" name="specialty" class="form-input" readonly
-              autocomplete="off" aria-describedby="team-member-specialty-hint" />
-            <p id="team-member-specialty-hint" class="field-help">
-              Locked. Use "Request specialty change" in the row menu.
-            </p>
+              autocomplete="off" aria-describedby="team-member-specialty-hint">
+            <p id="team-member-specialty-hint" class="field-help">Locked. Use "Request specialty change"
+              in the row menu.</p>
           </div>
           <div class="form-field">
             <label for="team-member-capacity" class="form-label">Capacity Limit</label>
             <input type="number" id="team-member-capacity" name="capacity" class="form-input" min="1" max="20" step="1"
               inputmode="numeric" autocomplete="off" required
-              aria-describedby="team-member-capacity-hint team-member-capacity-error" />
-            <p id="team-member-capacity-hint" class="field-help">
-              Max active tickets (1-20)
-            </p>
+              aria-describedby="team-member-capacity-hint team-member-capacity-error">
+            <p id="team-member-capacity-hint" class="field-help">Max active tickets (1-20)</p>
             <p id="team-member-capacity-error" class="field-error-msg" aria-live="polite"></p>
           </div>
           <div class="form-field">
@@ -2166,20 +2477,15 @@
           <div class="form-field">
             <label for="team-member-note" class="form-label">Availability note</label>
             <input type="text" id="team-member-note" name="availabilityNote" class="form-input" maxlength="80"
-              autocomplete="off" placeholder="e.g., Returns Monday" aria-describedby="team-member-note-hint" />
-            <p id="team-member-note-hint" class="field-help">
-              Shown under the status. Optional.
-            </p>
+              autocomplete="off" placeholder="e.g., Returns Monday" aria-describedby="team-member-note-hint">
+            <p id="team-member-note-hint" class="field-help">Shown under the status. Optional.</p>
           </div>
         </div>
         <p id="team-member-error" class="form-error" role="alert" hidden></p>
         <div class="modal-card__footer">
-          <button type="button" id="team-member-cancel" class="btn btn--outline btn--sm">
-            Cancel
-          </button>
-          <button type="submit" id="team-member-submit" class="btn btn--primary btn--sm">
-            Save Changes
-          </button>
+          <button type="button" id="team-member-cancel" class="btn btn--outline btn--sm">Cancel</button>
+          <button type="submit" id="team-member-submit" class="btn btn--primary btn--sm">Save
+            Changes</button>
         </div>
       </form>
     </div>
@@ -2192,9 +2498,7 @@
       <div class="modal-card__header">
         <div>
           <p class="detail-label">Specialty Change Request</p>
-          <h2 id="team-specialty-title" class="modal-card__title">
-            Request Change
-          </h2>
+          <h2 id="team-specialty-title" class="modal-card__title">Request Change</h2>
         </div>
         <button type="button" id="team-specialty-close" class="icon-btn" aria-label="Close specialty request dialog">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -2203,15 +2507,13 @@
         </button>
       </div>
       <form id="team-specialty-form" class="modal-card__body" novalidate>
-        <p id="team-specialty-intro" class="cell-secondary">
-          An Admin reviews this in App Settings. The specialty stays the same
-          until the request is approved.
-        </p>
+        <p id="team-specialty-intro" class="cell-secondary">An Admin reviews this in App Settings. The
+          specialty stays the same until the request is approved.</p>
         <div class="form-grid-2">
           <div class="form-field">
             <label for="team-specialty-current" class="form-label">Current specialty</label>
             <input type="text" id="team-specialty-current" name="currentSpecialty" class="form-input" readonly
-              autocomplete="off" />
+              autocomplete="off">
           </div>
           <div class="form-field">
             <label for="team-specialty-requested" class="form-label">Requested specialty</label>
@@ -2233,19 +2535,14 @@
           <textarea id="team-specialty-reason" name="reason" class="form-input form-textarea" rows="3" maxlength="200"
             autocomplete="off" required placeholder="e.g., Moving to the mobile app squad"
             aria-describedby="team-specialty-reason-hint team-specialty-reason-error"></textarea>
-          <p id="team-specialty-reason-hint" class="field-help">
-            Up to 200 characters.
-          </p>
+          <p id="team-specialty-reason-hint" class="field-help">Up to 200 characters.</p>
           <p id="team-specialty-reason-error" class="field-error-msg" aria-live="polite"></p>
         </div>
         <p id="team-specialty-error" class="form-error" role="alert" hidden></p>
         <div class="modal-card__footer">
-          <button type="button" id="team-specialty-cancel" class="btn btn--outline btn--sm">
-            Cancel
-          </button>
-          <button type="submit" id="team-specialty-submit" class="btn btn--primary btn--sm">
-            Send Request
-          </button>
+          <button type="button" id="team-specialty-cancel" class="btn btn--outline btn--sm">Cancel</button>
+          <button type="submit" id="team-specialty-submit" class="btn btn--primary btn--sm">Send
+            Request</button>
         </div>
       </form>
     </div>
@@ -2256,9 +2553,7 @@
     <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="team-confirm-title"
       aria-describedby="team-confirm-message">
       <div class="modal-card__header">
-        <h2 id="team-confirm-title" class="modal-card__title">
-          Please Confirm
-        </h2>
+        <h2 id="team-confirm-title" class="modal-card__title">Please Confirm</h2>
         <button type="button" id="team-confirm-close" class="icon-btn" aria-label="Close confirmation dialog">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -2269,12 +2564,8 @@
         <p id="team-confirm-message" class="cell-primary">Are you sure?</p>
         <p id="team-confirm-error" class="form-error" role="alert" hidden></p>
         <div class="modal-card__footer">
-          <button type="button" id="team-confirm-cancel" class="btn btn--outline btn--sm">
-            Cancel
-          </button>
-          <button type="button" id="team-confirm-btn" class="btn btn--danger btn--sm">
-            Confirm
-          </button>
+          <button type="button" id="team-confirm-cancel" class="btn btn--outline btn--sm">Cancel</button>
+          <button type="button" id="team-confirm-btn" class="btn btn--danger btn--sm">Confirm</button>
         </div>
       </div>
     </div>
@@ -2296,17 +2587,51 @@
         </button>
       </div>
       <div class="modal-card__body">
-        <p id="team-tickets-summary" class="cell-secondary">
-          Workload summary
-        </p>
+        <p id="team-tickets-summary" class="cell-secondary">Workload summary</p>
         <ul id="team-tickets-list" class="ticket-mini-list"></ul>
         <div class="modal-card__footer">
-          <button type="button" id="team-tickets-queue" class="btn btn--outline btn--sm">
-            Open in Tickets
-          </button>
-          <button type="button" id="team-tickets-done" class="btn btn--primary btn--sm">
-            Close
-          </button>
+          <button type="button" id="team-tickets-queue" class="btn btn--outline btn--sm">Open in
+            Tickets</button>
+          <button type="button" id="team-tickets-done" class="btn btn--primary btn--sm">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audit Event Detail Inspector Modal -->
+  <div id="audit-detail-modal" class="modal-backdrop" role="dialog" aria-modal="true"
+    aria-labelledby="audit-detail-title" hidden>
+    <div class="modal-card modal-card--wide">
+      <div class="modal-card__header">
+        <h2 id="audit-detail-title" class="modal-card__title">Audit Event Details</h2>
+        <button type="button" id="audit-detail-close" class="icon-btn" aria-label="Close event details">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+            aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-card__body">
+        <dl id="audit-detail-facts" class="detail-grid"></dl>
+        <div class="audit-detail-section">
+          <h3 class="detail-label">Description</h3>
+          <p id="audit-detail-description" class="detail-value detail-value--wrap"></p>
+        </div>
+        <div class="audit-detail-section">
+          <h3 class="detail-label">User-Agent</h3>
+          <p id="audit-detail-ua" class="cell-secondary audit-ua-text"></p>
+        </div>
+        <div class="audit-detail-section">
+          <h3 class="detail-label">Event Metadata</h3>
+          <pre id="audit-detail-meta" class="audit-meta-pre">{}</pre>
+        </div>
+        <div class="modal-card__footer modal-card__footer--split">
+          <div class="footer-start">
+            <button type="button" id="audit-detail-session-btn" class="btn btn--outline btn--sm" hidden>
+              Filter by Session
+            </button>
+          </div>
+          <button type="button" id="audit-detail-done" class="btn btn--primary btn--sm">Close</button>
         </div>
       </div>
     </div>
@@ -2316,17 +2641,6 @@
   <div id="team-toast" class="team-toast" role="status" aria-live="polite" hidden></div>
   <script src="/synqweb/sla-analytics.js" defer></script>
   <script src="/synqweb/audit-logs.js" defer></script>
-
-  <script>
-    (() => {
-      const modal = document.getElementById("account-modal");
-      const select = document.getElementById("account-role-label");
-      new MutationObserver(() => {
-        if (!modal.hidden && select.selectedIndex === -1)
-          select.selectedIndex = 0;
-      }).observe(modal, { attributes: true, attributeFilter: ["hidden"] });
-    })();
-  </script>
 </body>
 
 </html>

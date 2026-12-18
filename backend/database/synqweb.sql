@@ -222,9 +222,11 @@ CREATE INDEX IF NOT EXISTS idx_specialty_requests_status_created ON specialty_ch
 -- ticket_events:  the ticket's history (reported, assigned, started, resolved...)
 -- ==============================================================================
 
--- Allow the End User role (safe to run again: the old check is dropped first)
+-- Allow the End User role (safe to run again: the old check is dropped first).
+-- 'admin' is listed too: migration 011 adds that role, and synqweb.sql runs every
+-- migration again (as does the server on a database loaded from that file).
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('leadtech', 'dev', 'enduser'));
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('leadtech', 'admin', 'dev', 'enduser'));
 
 CREATE TABLE IF NOT EXISTS tickets (
     id               VARCHAR(64)  PRIMARY KEY,
@@ -444,6 +446,126 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_ip_created        ON audit_logs (ip_ad
 CREATE INDEX IF NOT EXISTS idx_audit_logs_target            ON audit_logs (target_type, target_id);
 
 -- ------------------------------------------------------------------------------
+-- Migration: builder_db/010_add_user_avatar.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- SynqWeb Ticketing System — User profile avatar support
+-- Placed in backend/database/migrations/builder_db/ per system SOP.
+-- ==============================================================================
+
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS avatar_url TEXT NOT NULL DEFAULT '';
+
+-- ------------------------------------------------------------------------------
+-- Migration: builder_db/011_add_admin_role_system_errors_and_attachments.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- SynqWeb Ticketing System — Four account types, system error monitoring and
+-- ticket screenshots
+-- Placed in backend/database/migrations/builder_db/ per system SOP.
+--
+-- Account types (users.role):
+--   leadtech  Super Admin (Lead Tech). Creates Admin accounts, monitors SynqWeb
+--             itself (system errors, health, audit logs, system settings) and
+--             approves developer specialty changes.
+--   admin     Admin. Creates Developer and End User accounts, creates and
+--             manages the system projects, assigns reported tickets.
+--   dev       Developer. Fixes the tickets an Admin assigned to them.
+--   enduser   End User. Reports bugs and errors in the systems they use, with a
+--             description and screenshots.
+--
+-- system_errors:       server errors (HTTP 5xx, unhandled promise rejections)
+--                      and browser errors from the portals. Repeats of an open
+--                      error are counted on one row (fingerprint), so a noisy
+--                      bug does not flood the System Monitor.
+-- ticket_attachments:  screenshots attached to a ticket, kept in the database so
+--                      any app instance behind a load balancer can serve them.
+-- ==============================================================================
+
+-- Allow the Admin role (safe to run again: the old check is dropped first)
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('leadtech', 'admin', 'dev', 'enduser'));
+
+-- The demo account "admin" becomes the Admin. Every other Lead Tech account is
+-- a Super Admin; saved module lists are cleared because the module sets changed.
+-- The demo display names change with them ("Lead Engineer" was used twice).
+UPDATE users
+   SET role = 'admin', role_label = 'Admin', specialty = '', allowed_modules = '{}'::TEXT[],
+       display_name = CASE WHEN display_name = 'Lead Engineer' THEN 'System Admin' ELSE display_name END,
+       updated_at = CURRENT_TIMESTAMP
+ WHERE id = 'usr-admin' AND role = 'leadtech' AND is_main = FALSE;
+
+UPDATE users
+   SET role_label = CASE WHEN role_label IN ('Lead Tech', 'Admin') THEN 'Super Admin' ELSE role_label END,
+       display_name = CASE WHEN is_main AND display_name = 'Main Admin' THEN 'Main Super Admin' ELSE display_name END,
+       allowed_modules = '{}'::TEXT[],
+       updated_at = CURRENT_TIMESTAMP
+ WHERE role = 'leadtech';
+
+-- ------------------------------------------------------------------------------
+-- System errors
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS system_errors (
+    id            BIGSERIAL    PRIMARY KEY,
+    fingerprint   VARCHAR(64)  NOT NULL,
+    source        VARCHAR(16)  NOT NULL CHECK (source IN ('server', 'client')),
+    message       VARCHAR(500) NOT NULL,
+    detail        TEXT         NOT NULL DEFAULT '',
+    http_method   VARCHAR(12)  NOT NULL DEFAULT '',
+    path          VARCHAR(255) NOT NULL DEFAULT '',
+    status_code   SMALLINT,
+    occurrences   INTEGER      NOT NULL DEFAULT 1 CHECK (occurrences >= 1),
+    user_id       VARCHAR(64)  REFERENCES users(id) ON DELETE SET NULL,
+    user_role     VARCHAR(32)  NOT NULL DEFAULT '',
+    portal        VARCHAR(48)  NOT NULL DEFAULT '',
+    ip_address    VARCHAR(64)  NOT NULL DEFAULT '',
+    user_agent    VARCHAR(300) NOT NULL DEFAULT '',
+    resolved_at   TIMESTAMP,
+    resolved_by   VARCHAR(64)  REFERENCES users(id) ON DELETE SET NULL,
+    created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_seen_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- One open row per distinct error; a repeat increments occurrences instead
+CREATE UNIQUE INDEX IF NOT EXISTS uq_system_errors_open_fingerprint
+    ON system_errors (fingerprint) WHERE resolved_at IS NULL;
+
+-- System Monitor list: newest activity first, optionally by source; open errors
+CREATE INDEX IF NOT EXISTS idx_system_errors_last_seen        ON system_errors (last_seen_at DESC);
+CREATE INDEX IF NOT EXISTS idx_system_errors_source_last_seen ON system_errors (source, last_seen_at DESC);
+CREATE INDEX IF NOT EXISTS idx_system_errors_open_last_seen
+    ON system_errors (last_seen_at DESC) WHERE resolved_at IS NULL;
+
+-- Foreign keys
+CREATE INDEX IF NOT EXISTS idx_system_errors_user_id     ON system_errors (user_id);
+CREATE INDEX IF NOT EXISTS idx_system_errors_resolved_by ON system_errors (resolved_by);
+
+-- ------------------------------------------------------------------------------
+-- Ticket screenshots
+--
+-- ticket_id has no foreign key on purpose: the workspace store saves tickets by
+-- deleting and re-inserting them (same ids), and ON DELETE CASCADE would erase
+-- every screenshot on each save. Deleting a ticket deletes its screenshots in
+-- the ticket controller instead.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS ticket_attachments (
+    id           VARCHAR(64)  PRIMARY KEY,
+    ticket_id    VARCHAR(64)  NOT NULL,
+    file_name    VARCHAR(160) NOT NULL,
+    mime_type    VARCHAR(32)  NOT NULL CHECK (mime_type IN ('image/png', 'image/jpeg', 'image/webp')),
+    size_bytes   INTEGER      NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 3145728),
+    content      BYTEA        NOT NULL,
+    uploaded_by  VARCHAR(64)  REFERENCES users(id) ON DELETE SET NULL,
+    created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- A ticket's screenshots in order (also the lookup by ticket), and foreign key
+CREATE INDEX IF NOT EXISTS idx_ticket_attachments_ticket_created ON ticket_attachments (ticket_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_ticket_attachments_uploaded_by    ON ticket_attachments (uploaded_by);
+
+-- ------------------------------------------------------------------------------
 -- Seed: seeders/seed.sql
 -- ------------------------------------------------------------------------------
 
@@ -457,20 +579,20 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_target            ON audit_logs (targe
 --
 -- Demo sign-ins (change these before any real deployment).
 -- Sign in with either the email or the username.
---   Role       Email                      Username         Password
---   Lead Tech  admin@gmail.com            admin@gmail.com  password  (Main Admin)
---   Lead Tech  leadtech@synqweb.local     leadtech         lead123
---   Lead Tech  admin@synqweb.local        admin            admin123
---   Developer  alex.rivera@synqweb.local  dev              dev123    (Backend Dev)
---   End User   enduser@synqweb.local      enduser          user123   (reports issues)
+--   Role         Email                      Username         Password
+--   Super Admin  admin@gmail.com            admin@gmail.com  password  (main account)
+--   Super Admin  leadtech@synqweb.local     leadtech         lead123   (Lead Tech)
+--   Admin        admin@synqweb.local        admin            admin123
+--   Developer    alex.rivera@synqweb.local  dev              dev123    (Backend Dev)
+--   End User     enduser@synqweb.local      enduser          user123   (reports issues)
 -- password_hash format: "<salt hex>:<scrypt key hex>" (userStore.hashPassword).
 -- ==============================================================================
 
 INSERT INTO users (id, username, email, password_hash, display_name, role, role_label, specialty, status, is_main)
 VALUES
-    ('usr-admin-main', 'admin@gmail.com', 'admin@gmail.com', 'ea46999c4e5aa01c4ebd2ec24adb1072:90d293244be037e54b73fd0818ca30f709de4e73accfcc4e53d1d7b5baf7b418a08dadf2f79c50eaa8de47c8d0e8b07c5874d1aaa73f6a6601c3ce6c820ad5c9', 'Main Admin', 'leadtech', 'Admin', 'Platform', 'active', TRUE),
-    ('usr-leadtech', 'leadtech', 'leadtech@synqweb.local', 'c340674a2d654104d1d129ffc739efec:32ab17a3f45c94c16a89f69462c3a6de15fd55a4cfbaf05d9c5c1ce22cf43c1a84487c716aae8d675e6e18268490926cbfdabb780bc607115ae57f8ba698f52c', 'Lead Engineer', 'leadtech', 'Lead Tech', 'Operations', 'active', FALSE),
-    ('usr-admin', 'admin', 'admin@synqweb.local', '206b1841366ae88e2dd977624198a6be:0b516d1a655f5ee5556000858704c17cbb736855b6d3c22296243921acf4a42de472a7fdcdeb8716db3eb3077a8a202819f32477cad3054f65363dbd18060dee', 'Lead Engineer', 'leadtech', 'Lead Tech', 'Operations', 'active', FALSE),
+    ('usr-admin-main', 'admin@gmail.com', 'admin@gmail.com', 'ea46999c4e5aa01c4ebd2ec24adb1072:90d293244be037e54b73fd0818ca30f709de4e73accfcc4e53d1d7b5baf7b418a08dadf2f79c50eaa8de47c8d0e8b07c5874d1aaa73f6a6601c3ce6c820ad5c9', 'Main Super Admin', 'leadtech', 'Super Admin', 'Platform', 'active', TRUE),
+    ('usr-leadtech', 'leadtech', 'leadtech@synqweb.local', 'c340674a2d654104d1d129ffc739efec:32ab17a3f45c94c16a89f69462c3a6de15fd55a4cfbaf05d9c5c1ce22cf43c1a84487c716aae8d675e6e18268490926cbfdabb780bc607115ae57f8ba698f52c', 'Lead Engineer', 'leadtech', 'Super Admin', 'Operations', 'active', FALSE),
+    ('usr-admin', 'admin', 'admin@synqweb.local', '206b1841366ae88e2dd977624198a6be:0b516d1a655f5ee5556000858704c17cbb736855b6d3c22296243921acf4a42de472a7fdcdeb8716db3eb3077a8a202819f32477cad3054f65363dbd18060dee', 'System Admin', 'admin', 'Admin', '', 'active', FALSE),
     ('usr-dev-alex', 'dev', 'alex.rivera@synqweb.local', 'ad30047360d5da9f98a014ea1688879e:b9718e19156dc0022fbc233c739ecb36be3b0b5ce112492e87904b6e59a55ec5e162dfaa74379c780a851a7775979b4d22f578b170b6ec04db9cb0ed49d48eee', 'Alex Rivera', 'dev', 'Backend Dev', 'Backend', 'active', FALSE),
     ('usr-enduser-demo', 'enduser', 'enduser@synqweb.local', 'b130e14d0fe520b45d15229fd0b7ae2e:bd2389ba8d421242caeed138081d334b91d0bd0bdf6451407460502e875bee4afac7993011e9ff8eeb734edbe8f41eb21625f57ab1f7977322a9eb8d3a7e048b', 'Jamie Santos', 'enduser', 'End User', '', 'active', FALSE)
 ON CONFLICT DO NOTHING;

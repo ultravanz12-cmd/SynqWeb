@@ -2748,9 +2748,122 @@ dd {
     color: var(--color-text-secondary);
 }
 
-/* End User report form */
+.profile-avatar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.avatar--xl {
+    width: 64px;
+    height: 64px;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.avatar {
+    overflow: hidden;
+}
+
+.avatar__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.profile-avatar-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.profile-avatar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.updates-feed {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.updates-feed__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg);
+}
+
+.updates-feed__body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.updates-feed__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.updates-feed__title {
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.updates-feed__summary {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--color-text-secondary);
+}
+
+.updates-feed__meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.updates-feed__empty {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+}
+
+@media (max-width: 600px) {
+    .updates-feed__item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .updates-feed__meta {
+        justify-content: space-between;
+    }
+}
+
+/* End User report & profile forms */
+#view-report-issue .page-header,
+#view-profile-settings .page-header,
 .report-card {
     max-width: 860px;
+    margin-inline: auto;
 }
 
 .report-form {
@@ -3681,5 +3794,307 @@ dd {
         width: 100%;
         min-width: 0;
         max-width: none;
+    }
+}
+
+/* ==========================================================================
+   Ticket screenshots (reporter uploads; shown in every portal's ticket details)
+   Thumbnails keep a fixed 4:3 box, so loading an image never shifts the layout.
+   ========================================================================== */
+.attachment-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.attachment-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.attachment-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-subtle);
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+    text-decoration: none;
+    transition: border-color var(--transition-fast);
+}
+
+.attachment-thumb[href]:hover {
+    border-color: var(--color-tertiary);
+}
+
+.attachment-thumb:focus-visible {
+    outline: 2px solid var(--color-tertiary);
+    outline-offset: 2px;
+}
+
+.attachment-thumb__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.attachment-caption {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.78rem;
+}
+
+.attachment-caption__name {
+    overflow: hidden;
+    color: var(--color-text-primary);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.attachment-caption__meta {
+    color: var(--color-text-muted);
+}
+
+/* End User report form: screenshot picker */
+.form-file {
+    width: 100%;
+    min-height: 40px;
+    padding: 6px;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-subtle);
+    color: var(--color-text-secondary);
+    font-size: 0.86rem;
+}
+
+.form-file::file-selector-button {
+    min-height: 32px;
+    margin-right: 10px;
+    padding: 4px 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.form-file:focus-visible {
+    outline: none;
+    border-color: var(--color-tertiary);
+    box-shadow: var(--focus-ring);
+}
+
+.form-file[aria-invalid="true"] {
+    border-color: var(--color-danger);
+}
+
+.file-pick-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.file-pick {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+}
+
+.file-pick__thumb {
+    width: 56px;
+    height: 42px;
+    border-radius: 4px;
+    background-color: var(--color-surface-subtle);
+    object-fit: cover;
+}
+
+.file-pick__meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.82rem;
+}
+
+.file-pick__name {
+    overflow: hidden;
+    color: var(--color-text-primary);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-pick__size {
+    color: var(--color-text-muted);
+}
+
+/* ==========================================================================
+   System Monitor (Super Admin)
+   ========================================================================== */
+#monitor-checked-at {
+    margin: 0;
+}
+
+.monitor-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.monitor-stats__item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-subtle);
+}
+
+.monitor-stats dt {
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+}
+
+.monitor-stats dd {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+}
+
+.monitor-search {
+    flex: 1 1 240px;
+    max-width: 360px;
+}
+
+.monitor-search .form-input {
+    width: 100%;
+}
+
+.monitor-table__message {
+    min-width: 240px;
+    max-width: 460px;
+}
+
+.monitor-table__message .cell-primary {
+    overflow-wrap: anywhere;
+}
+
+.monitor-detail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    margin: 0;
+}
+
+.monitor-detail > div {
+    min-width: 0;
+}
+
+.monitor-detail dt {
+    font-size: 0.76rem;
+    color: var(--color-text-muted);
+}
+
+.monitor-detail dd {
+    margin: 2px 0 0;
+    font-size: 0.86rem;
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+}
+
+.monitor-detail__wide {
+    grid-column: 1 / -1;
+}
+
+.monitor-detail__message {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-danger);
+    overflow-wrap: anywhere;
+}
+
+.monitor-detail__trace {
+    max-height: 220px;
+    margin: 0;
+    padding: 10px 12px;
+    overflow: auto;
+    border-radius: var(--radius-sm);
+    background-color: #0f172a;
+    color: #e2e8f0;
+    font-size: 0.76rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.monitor-detail__trace:focus-visible {
+    outline: 2px solid var(--color-tertiary);
+    outline-offset: 2px;
+}
+
+@media (max-width: 1180px) {
+    .monitor-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .monitor-stats,
+    .monitor-detail {
+        grid-template-columns: 1fr;
+    }
+
+    .monitor-search {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .file-pick {
+        grid-template-columns: 48px minmax(0, 1fr);
+    }
+
+    .file-pick__thumb {
+        width: 48px;
+        height: 36px;
+    }
+
+    .file-pick .btn {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .attachment-thumb {
+        transition: none;
     }
 }

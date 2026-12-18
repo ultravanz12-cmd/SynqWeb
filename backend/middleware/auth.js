@@ -14,7 +14,7 @@
 
 const crypto = require("crypto");
 const config = require("../config/env");
-const { readStore, sanitizeUser, isAdminUser } = require("../database/userStore");
+const { ROLES, readStore, sanitizeUser, isSuperAdmin } = require("../database/userStore");
 
 const TOKEN_TTL_MS = config.tokenTtlHours * 60 * 60 * 1000;
 
@@ -58,9 +58,14 @@ function unauthorized(res) {
   return res.status(401).json({ error: "Your session has expired. Please sign in again." });
 }
 
+// The signed-in account as controllers see it: public fields plus isSuperAdmin.
+function toRequestUser(user) {
+  return { ...sanitizeUser(user), isSuperAdmin: isSuperAdmin(user) };
+}
+
 /**
  * requireAuth()                  any signed-in account
- * requireAuth("leadtech")        only these roles
+ * requireAuth("leadtech")        only these roles (leadtech = Super Admin)
  * Sets req.user (public fields only) for the controller.
  */
 function requireAuth(...roles) {
@@ -78,11 +83,7 @@ function requireAuth(...roles) {
         if (allowed.size > 0 && !allowed.has(user.role)) {
           return res.status(403).json({ error: "Your account type cannot do this." });
         }
-        const safe = sanitizeUser(user);
-        // App Settings access: the Admin, or a Lead Tech the Admin granted it to
-        const canManageSettings =
-          isAdminUser(user) || (user.role === "leadtech" && safe.allowedModules.includes("settings"));
-        req.user = { ...safe, isAdmin: canManageSettings };
+        req.user = toRequestUser(user);
         req.sessionId = typeof payload.sid === "string" ? payload.sid : null;
         return next();
       })
@@ -104,10 +105,7 @@ function attachOptionalAuth(req, _res, next) {
     .then((store) => {
       const user = store.users.find((u) => u.id === payload.sub);
       if (user && user.status === "active" && user.role === payload.role) {
-        const safe = sanitizeUser(user);
-        const canManageSettings =
-          isAdminUser(user) || (user.role === "leadtech" && safe.allowedModules.includes("settings"));
-        req.user = { ...safe, isAdmin: canManageSettings };
+        req.user = toRequestUser(user);
         req.sessionId = typeof payload.sid === "string" ? payload.sid : null;
       }
       return next();
@@ -124,10 +122,7 @@ function allowRoles(...roles) {
   };
 }
 
-// Use after requireAuth("leadtech"): only accounts with App Settings access.
-function requireAdmin(req, res, next) {
-  if (req.user && req.user.isAdmin) return next();
-  return res.status(403).json({ error: "Only an Admin (App Settings access) can do this." });
-}
+// Every account type, for routes any signed-in account may use.
+const ALL_ROLES = Object.freeze([...ROLES]);
 
-module.exports = { issueToken, verifyToken, requireAuth, attachOptionalAuth, allowRoles, requireAdmin };
+module.exports = { ALL_ROLES, issueToken, verifyToken, requireAuth, attachOptionalAuth, allowRoles };
