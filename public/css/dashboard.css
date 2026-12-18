@@ -489,10 +489,6 @@ dd {
     cursor: pointer;
 }
 
-.topbar-profile-btn {
-    cursor: pointer;
-}
-
 .topbar-profile:hover {
     background: var(--color-primary-soft);
 }
