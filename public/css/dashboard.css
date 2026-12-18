@@ -1250,17 +1250,49 @@ dd {
     background-color: #9ca3af;
 }
 
-.w-0 { width: 0%; }
-.w-20 { width: 20%; }
-.w-40 { width: 40%; }
-.w-60 { width: 60%; }
-.w-80 { width: 80%; }
-.w-90 { width: 90%; }
-.w-92 { width: 91.5%; }
-.w-94 { width: 94%; }
-.w-95 { width: 95.2%; }
-.w-98 { width: 97.8%; }
-.w-100 { width: 100%; }
+.w-0 {
+    width: 0%;
+}
+
+.w-20 {
+    width: 20%;
+}
+
+.w-40 {
+    width: 40%;
+}
+
+.w-60 {
+    width: 60%;
+}
+
+.w-80 {
+    width: 80%;
+}
+
+.w-90 {
+    width: 90%;
+}
+
+.w-92 {
+    width: 91.5%;
+}
+
+.w-94 {
+    width: 94%;
+}
+
+.w-95 {
+    width: 95.2%;
+}
+
+.w-98 {
+    width: 97.8%;
+}
+
+.w-100 {
+    width: 100%;
+}
 
 /* Dashboard Right Panel Lists */
 .capacity-list {
@@ -1674,13 +1706,33 @@ dd {
 }
 
 /* Text Utilities */
-.text-primary { color: var(--color-primary); }
-.text-success { color: var(--color-success); }
-.text-warning { color: var(--color-warning); }
-.text-danger { color: var(--color-danger); }
-.text-muted { color: var(--color-text-muted); }
-.text-medium { font-weight: 600; }
-.text-right { text-align: right; }
+.text-primary {
+    color: var(--color-primary);
+}
+
+.text-success {
+    color: var(--color-success);
+}
+
+.text-warning {
+    color: var(--color-warning);
+}
+
+.text-danger {
+    color: var(--color-danger);
+}
+
+.text-muted {
+    color: var(--color-text-muted);
+}
+
+.text-medium {
+    font-weight: 600;
+}
+
+.text-right {
+    text-align: right;
+}
 
 /* ==========================================================================
    Responsive Breakpoints
@@ -1804,6 +1856,7 @@ dd {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {
@@ -2169,6 +2222,7 @@ dd {
 }
 
 @media (max-width: 800px) {
+
     .settings-grid,
     .form-grid-2 {
         grid-template-columns: 1fr;
@@ -3789,6 +3843,7 @@ dd {
 }
 
 @media (max-width: 600px) {
+
     .audit-filter-select,
     .audit-inline-search {
         width: 100%;
@@ -4014,7 +4069,7 @@ dd {
     margin: 0;
 }
 
-.monitor-detail > div {
+.monitor-detail>div {
     min-width: 0;
 }
 
@@ -4068,6 +4123,7 @@ dd {
 }
 
 @media (max-width: 600px) {
+
     .monitor-stats,
     .monitor-detail {
         grid-template-columns: 1fr;

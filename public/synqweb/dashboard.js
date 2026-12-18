@@ -77,7 +77,7 @@
     // Same as ROLE_DEFAULT_MODULES on the server; used when the session has none.
     // The Super Admin has every module: the Admin's screens plus their own.
     const ROLE_DEFAULT_MODULES = {
-        leadtech: ['system-monitor', 'dashboard', 'tickets', 'projects', 'dev-team', 'portfolio',
+        leadtech: ['dashboard', 'tickets', 'projects', 'dev-team', 'portfolio',
             'sla-analytics', 'audit-logs', 'settings'],
         admin: ['dashboard', 'tickets', 'projects', 'dev-team', 'portfolio', 'sla-analytics', 'settings']
     };
@@ -292,11 +292,6 @@
                 }
                 const monitorView = document.getElementById('view-system-monitor');
                 const monitorSearch = document.getElementById('monitor-search');
-                if (monitorView && !monitorView.hidden && monitorSearch) {
-                    monitorSearch.focus();
-                    monitorSearch.select();
-                    return;
-                }
                 if (searchInput && (!globalSearchWrap || !globalSearchWrap.hidden)) {
                     searchInput.focus();
                     searchInput.select();
