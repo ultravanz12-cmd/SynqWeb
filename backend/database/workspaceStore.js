@@ -52,10 +52,15 @@ const TABLES = {
       ["assignedAt", "assigned_at", "time"], ["startedAt", "started_at", "time"],
       ["resolvedAt", "resolved_at", "time"], ["closedAt", "closed_at", "time"],
       ["resolutionNote", "resolution_note", "text"], ["reopenCount", "reopen_count"],
+      ["archived", "archived", "bool"], ["archivedAt", "archived_at", "time"],
       ["dueAt", "due_at", "time"], ["createdAt", "created_at", "stamp"], ["updatedAt", "updated_at", "stamp"],
     ],
   },
 };
+
+// Kept in workspace_meta. A database that has never been saved to has no rows
+// yet (e.g. one built from synqweb.sql), so these stand in until the first save.
+const DEFAULT_META = Object.freeze({ ticketSeq: 1000, teamSeeded: false });
 
 const toDate = (value) => {
   const date = value ? new Date(value) : null;
@@ -65,6 +70,7 @@ const toDate = (value) => {
 // Converts an app value into something the column accepts
 function toColumn(value, type, ids) {
   if (type === "text") return value ?? "";
+  if (type === "bool") return Boolean(value);
   if (type === "time") return toDate(value);
   if (type === "stamp") return toDate(value) || new Date();
   if (type === "day") return value || null;
@@ -102,9 +108,7 @@ async function insert(client, table, row) {
 async function readWorkspaceStore() {
   return inTransaction("BEGIN ISOLATION LEVEL REPEATABLE READ", async (client) => {
     const meta = await client.query("SELECT key, value FROM workspace_meta");
-    if (!meta.rowCount) throw new Error("Run database/import-workspace.js first.");
-
-    const store = Object.fromEntries(meta.rows.map((r) => [r.key, r.value]));
+    const store = { ...DEFAULT_META, ...Object.fromEntries(meta.rows.map((r) => [r.key, r.value])) };
 
     for (const [name, { table, fields }] of Object.entries(TABLES)) {
       // Dates without a time are read as text so the day does not shift

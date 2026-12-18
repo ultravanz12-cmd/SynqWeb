@@ -10,6 +10,7 @@
     // Where each account type lands after signing in
     const ROLE_HOME = {
         leadtech: 'synqweb/dashboard.html',
+        admin: 'synqweb/dashboard.html',
         dev: 'dev/dev-dashboard.html',
         enduser: 'enduser/portal.html'
     };
@@ -46,7 +47,7 @@
             const data = await res.json();
             const dbOk = data && data.database && data.database.status === 'connected';
             pillEl.classList.remove('connection-badge--offline');
-            textEl.textContent = dbOk ? 'All Hospital Portals Online' : 'System Online';
+            textEl.textContent = dbOk ? 'Ticketing Portal Online' : 'System Online';
         } catch (_err) {
             pillEl.classList.add('connection-badge--offline');
             textEl.textContent = 'Server Unreachable';
@@ -67,8 +68,6 @@
         const submitBtn = document.getElementById('login-submit');
         const submitLabel = document.getElementById('login-submit-label');
         const lockoutCountdown = document.getElementById('lockout-countdown');
-        const helpToggleBtn = document.getElementById('help-toggle-btn');
-        const helpPanel = document.getElementById('signin-help-panel');
         const statusPill = document.getElementById('system-status-pill');
         const statusText = document.getElementById('system-status-text');
 
@@ -201,10 +200,16 @@
         }
 
         // Keep the button locked after a page refresh
-        const savedUntil = Number(safeStorageGet(window.localStorage, STORAGE_KEYS.LOCKOUT_UNTIL));
-        if (savedUntil > Date.now()) {
-            startLockout(savedUntil);
-            setFormStatus('error', 'Too many failed attempts. Please wait for the timer to finish.');
+        // Skip lockout in development mode (?dev=true on URL or window.DEV_MODE=true)
+        const isDev =
+            window.DEV_MODE === true ||
+            window.location.search.includes('dev=true');
+        if (!isDev) {
+            const savedUntil = Number(safeStorageGet(window.localStorage, STORAGE_KEYS.LOCKOUT_UNTIL));
+            if (savedUntil > Date.now()) {
+                startLockout(savedUntil);
+                setFormStatus('error', 'Too many failed attempts. Please wait for the timer to finish.');
+            }
         }
 
         // Toggle password visibility cleanly using SVG icons
@@ -218,23 +223,6 @@
                 eyeClosedIcon.hidden = !isHidden;
             }
         });
-
-        // Accessible sign-in help disclosure
-        if (helpToggleBtn && helpPanel) {
-            helpToggleBtn.addEventListener('click', function () {
-                const willOpen = helpPanel.hidden;
-                helpPanel.hidden = !willOpen;
-                helpToggleBtn.setAttribute('aria-expanded', String(willOpen));
-            });
-
-            document.addEventListener('keydown', function (event) {
-                if (event.key === 'Escape' && !helpPanel.hidden) {
-                    helpPanel.hidden = true;
-                    helpToggleBtn.setAttribute('aria-expanded', 'false');
-                    helpToggleBtn.focus();
-                }
-            });
-        }
 
         // Clear inline errors as user corrects input
         usernameInput.addEventListener('input', function () {
@@ -291,6 +279,7 @@
                         email: payload.user.email,
                         username: payload.user.username,
                         displayName: payload.user.displayName,
+                        avatarUrl: payload.user.avatarUrl || '',
                         role: payload.user.role,
                         roleLabel: payload.user.roleLabel,
                         isMain: Boolean(payload.user.isMain),
@@ -330,6 +319,7 @@
                 email: matchedAccount.email || '',
                 username: matchedAccount.username,
                 displayName: matchedAccount.displayName,
+                avatarUrl: matchedAccount.avatarUrl || '',
                 role: matchedAccount.role,
                 roleLabel: matchedAccount.roleLabel,
                 isMain: Boolean(matchedAccount.isMain),

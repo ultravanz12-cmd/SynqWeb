@@ -27,6 +27,61 @@ const ALLOWED_CATEGORIES = new Set([
 const ALLOWED_SEVERITIES = new Set(["info", "warning", "critical"]);
 const SENSITIVE_KEY_PATTERN = /(password|passwd|secret|token|authorization|cookie|hash)/i;
 
+const ACTION_LABELS = Object.freeze({
+  "auth.login": "Signed In",
+  "auth.logout": "Signed Out",
+  "auth.login_failed": "Failed Login",
+  "auth.login_disabled": "Disabled Login Blocked",
+  "auth.login_locked": "Account Locked",
+  "view.page": "Page Viewed",
+  "view.module": "Module Viewed",
+  "ui.click": "Clicked Control",
+  "ui.filter": "Changed Filter",
+  "ui.search": "Searched",
+  "ui.submit": "Submitted Form",
+  "audit.exported": "Exported Audit CSV",
+  "ticket.created": "Ticket Reported",
+  "ticket.viewed": "Ticket Viewed",
+  "ticket.assigned": "Ticket Assigned",
+  "ticket.reassigned": "Ticket Reassigned",
+  "ticket.priority_changed": "Priority Changed",
+  "ticket.started": "Work Started",
+  "ticket.resolved": "Ticket Resolved",
+  "ticket.confirmed": "Fix Confirmed",
+  "ticket.reopened": "Ticket Reopened",
+  "ticket.closed": "Ticket Closed",
+  "team.developer_created": "Dev Account Created",
+  "team.member_added": "Added to Dev Team",
+  "team.member_updated": "Dev Profile Updated",
+  "team.member_removed": "Removed from Team",
+  "team.specialty_requested": "Specialty Requested",
+  "team.specialty_cancelled": "Specialty Cancelled",
+  "team.specialty_approved": "Specialty Approved",
+  "team.specialty_rejected": "Specialty Rejected",
+  "account.created": "Account Created",
+  "account.updated": "Account Updated",
+  "account.disabled": "Account Disabled",
+  "account.deleted": "Account Deleted",
+  "settings.updated": "Settings Updated",
+  "project.created": "Project Created",
+  "project.updated": "Project Updated",
+  "project.deleted": "Project Deleted",
+  "portfolio.created": "Portfolio Added",
+  "portfolio.deleted": "Portfolio Deleted",
+});
+
+function matchingActionsForSearch(term) {
+  const lower = String(term || "").trim().toLowerCase();
+  if (!lower) return [];
+  const matches = [];
+  for (const [code, label] of Object.entries(ACTION_LABELS)) {
+    if (label.toLowerCase().includes(lower) || code.toLowerCase().includes(lower)) {
+      matches.push(code);
+    }
+  }
+  return matches;
+}
+
 function clip(value, maxLen) {
   if (value === undefined || value === null) return "";
   return String(value).trim().slice(0, maxLen);
@@ -205,6 +260,11 @@ async function recordAuditBatch(entries) {
     for (let j = 1; j <= columnsPerRow; j += 1) {
       group.push(`$${base + j}`);
     }
+    // A sign-in token can outlive its session row (e.g. one issued before
+    // user_sessions existed) or its account. Store NULL for a missing link
+    // instead of losing the whole batch to a foreign key error.
+    group[0] = `(SELECT id FROM user_sessions WHERE id = ${group[0]})`;
+    group[1] = `(SELECT id FROM users WHERE id = ${group[1]})`;
     placeholders.push(`(${group.join(", ")})`);
     values.push(
       e.sessionId,
@@ -328,9 +388,28 @@ function buildAuditWhere(filters) {
   if (filters.search) {
     params.push(`%${filters.search}%`);
     const p = `$${params.length}`;
-    conditions.push(
-      `(actor_name ILIKE ${p} OR actor_email ILIKE ${p} OR action ILIKE ${p} OR target_id ILIKE ${p} OR target_label ILIKE ${p} OR details ILIKE ${p} OR ip_address ILIKE ${p} OR COALESCE(session_id, '') ILIKE ${p})`
-    );
+    const clauses = [
+      `actor_name ILIKE ${p}`,
+      `actor_email ILIKE ${p}`,
+      `actor_role ILIKE ${p}`,
+      `category ILIKE ${p}`,
+      `action ILIKE ${p}`,
+      `severity ILIKE ${p}`,
+      `target_type ILIKE ${p}`,
+      `target_id ILIKE ${p}`,
+      `target_label ILIKE ${p}`,
+      `details ILIKE ${p}`,
+      `ip_address ILIKE ${p}`,
+      `portal ILIKE ${p}`,
+      `path ILIKE ${p}`,
+      `COALESCE(session_id, '') ILIKE ${p}`,
+    ];
+    const matchedActions = matchingActionsForSearch(filters.search);
+    if (matchedActions.length > 0) {
+      params.push(matchedActions);
+      clauses.push(`action = ANY($${params.length}::text[])`);
+    }
+    conditions.push(`(${clauses.join(" OR ")})`);
   }
 
   return {
@@ -370,6 +449,7 @@ async function queryAuditLogs(filters = {}) {
          COUNT(*) FILTER (WHERE severity = 'critical' OR action IN ('auth.login_failed', 'auth.login_locked'))::INTEGER AS critical_events,
          COUNT(DISTINCT NULLIF(ip_address, ''))::INTEGER AS unique_ips,
          COUNT(*) FILTER (WHERE actor_role = 'leadtech')::INTEGER AS lead_actions,
+         COUNT(*) FILTER (WHERE actor_role = 'admin')::INTEGER AS admin_actions,
          COUNT(*) FILTER (WHERE actor_role = 'dev')::INTEGER AS dev_actions,
          COUNT(*) FILTER (WHERE actor_role = 'enduser')::INTEGER AS enduser_actions
        FROM audit_logs`
@@ -424,6 +504,7 @@ async function queryAuditLogs(filters = {}) {
       criticalEvents: s.critical_events || 0,
       uniqueIps: s.unique_ips || 0,
       leadActions: s.lead_actions || 0,
+      adminActions: s.admin_actions || 0,
       devActions: s.dev_actions || 0,
       enduserActions: s.enduser_actions || 0,
       totalSessions: ss.total_sessions || 0,

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Audit Logs & Login Sessions Module (Lead Tech Portal).
+ * Audit Logs & Login Sessions Module (Super Admin, staff portal).
  *
  * Backed by PostgreSQL via:
  *   GET /api/audit/logs      (paginated events + KPI summary + facets)
@@ -17,6 +17,18 @@
 
     const T = window.SynqTickets;
     const SESSION_KEY = 'ticketing_active_session';
+
+    // Only the Super Admin reads the audit trail (the API answers 403 to others)
+    function signedInRole() {
+        try {
+            const raw = window.sessionStorage.getItem(SESSION_KEY);
+            const parsed = raw ? JSON.parse(raw) : null;
+            return parsed && parsed.role ? parsed.role : '';
+        } catch (_err) {
+            return '';
+        }
+    }
+    if (signedInRole() !== 'leadtech') return;
 
     const els = {
         tabEvents: document.getElementById('audit-tab-events'),
@@ -47,7 +59,7 @@
         exportBtn: document.getElementById('audit-export-btn'),
         resetBtn: document.getElementById('audit-reset-btn'),
         lastUpdated: document.getElementById('audit-last-updated'),
-        tbody: document.getElementById('audit-logs-tbody'),
+        tbody: view.querySelector('#audit-logs-tbody'),
         paginationInfo: document.getElementById('audit-pagination-info'),
         paginationNav: document.getElementById('audit-pagination-nav'),
 
@@ -114,7 +126,8 @@
     };
 
     const PORTAL_LABELS = {
-        leadtech: 'Lead Console',
+        leadtech: 'Super Admin Console',
+        admin: 'Admin Console',
         dev: 'Dev Portal',
         enduser: 'End User Portal',
         login: 'Login Page',
@@ -124,14 +137,16 @@
     const state = {
         activeTab: 'events',
         eventsPage: 1,
-        eventsLimit: 25,
+        eventsLimit: 10,
         sessionsPage: 1,
-        sessionsLimit: 20,
+        sessionsLimit: 10,
         sessionId: '',
         sessionLabel: '',
         eventsById: new Map(),
         activeEvent: null,
         actorsLoaded: false,
+        eventsReqSeq: 0,
+        sessionsReqSeq: 0,
     };
 
     function getToken() {
@@ -202,7 +217,7 @@
     }
 
     function avatarClass(role) {
-        if (role === 'leadtech') return 'avatar avatar--xs avatar--lead';
+        if (role === 'leadtech' || role === 'admin') return 'avatar avatar--xs avatar--lead';
         if (role === 'dev') return 'avatar avatar--xs avatar--blue';
         return 'avatar avatar--xs avatar--neutral';
     }
@@ -268,28 +283,38 @@
         }
     }
 
-    function syncActorOptions(actors) {
-        if (!els.filterActor || !Array.isArray(actors)) return;
-        const previous = els.filterActor.value || 'all';
-        const frag = document.createDocumentFragment();
-        const def = document.createElement('option');
-        def.value = 'all';
-        def.textContent = 'Actor: All Users';
-        frag.appendChild(def);
+function syncActorOptions(actors) {
+    const select = els.filterActor;
+    if (!(select instanceof HTMLSelectElement)) {
+        console.warn('[Audit Logs] #audit-filter-actor is not a <select>:', select);
+        return;
+    }
+    if (!Array.isArray(actors)) return;
 
-        for (const actor of actors) {
-            const opt = document.createElement('option');
-            opt.value = actor.id || actor.name;
-            opt.textContent = actor.name + (actor.role ? ' (' + actor.role + ')' : '');
-            frag.appendChild(opt);
-        }
+    const previous = select.value || 'all';
+    const frag = document.createDocumentFragment();
 
-        els.filterActor.textContent = '';
-        els.filterActor.appendChild(frag);
-        const stillExists = Array.from(els.filterActor.options).some((o) => o.value === previous);
-        els.filterActor.value = stillExists ? previous : 'all';
+    const def = document.createElement('option');
+    def.value = 'all';
+    def.textContent = 'Actor: All Users';
+    frag.appendChild(def);
+
+    for (const actor of actors) {
+        if (!actor) continue;
+        const value = actor.id || actor.name;
+        if (!value) continue;
+
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = (actor.name || value) + (actor.role ? ' (' + actor.role + ')' : '');
+        frag.appendChild(opt);
     }
 
+    select.textContent = '';
+    select.appendChild(frag);
+    const stillExists = Array.from(select.options).some((o) => o.value === String(previous));
+    select.value = stillExists ? previous : 'all';
+}
     function renderPagination(navEl, infoEl, pagination, label, onPage) {
         if (!navEl || !infoEl || !pagination) return;
         const { page, limit, total, totalPages } = pagination;
@@ -352,19 +377,42 @@
         navEl.appendChild(frag);
     }
 
+    const EVENT_COLUMNS = 5;
+    const SESSION_COLUMNS = 9;
+
+    // One full-width row for an empty table or a load error (announced to screen readers).
+    function renderMessageRow(tbody, colSpan, message, isError) {
+        if (!tbody) return;
+        tbody.textContent = '';
+        const tr = document.createElement('tr');
+        tr.className = isError ? 'empty-state-row empty-state-row--error' : 'empty-state-row';
+        const td = document.createElement('td');
+        td.colSpan = colSpan;
+        const text = document.createElement('span');
+        if (isError) text.setAttribute('role', 'alert');
+        text.textContent = message;
+        td.appendChild(text);
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+    }
+
+    async function readErrorMessage(res, fallback) {
+        try {
+            const data = await res.json();
+            if (data && typeof data.error === 'string' && data.error) return data.error;
+        } catch (_err) {
+            // Not JSON; use the fallback below
+        }
+        return fallback;
+    }
+
     function renderEventRows(events) {
         if (!els.tbody) return;
         els.tbody.textContent = '';
         state.eventsById.clear();
 
         if (!events || events.length === 0) {
-            const tr = document.createElement('tr');
-            tr.className = 'empty-state-row';
-            const td = document.createElement('td');
-            td.colSpan = 7;
-            td.textContent = 'No audit events match the selected filters.';
-            tr.appendChild(td);
-            els.tbody.appendChild(tr);
+            renderMessageRow(els.tbody, EVENT_COLUMNS, 'No audit events match the selected filters.', false);
             return;
         }
 
@@ -372,6 +420,8 @@
         for (const ev of events) {
             state.eventsById.set(ev.id, ev);
             const tr = document.createElement('tr');
+            tr.className = 'audit-row--clickable';
+            tr.title = 'Click to view full event details';
 
             // 1. Timestamp
             const tdTime = document.createElement('td');
@@ -410,13 +460,21 @@
             tdAction.appendChild(badge);
             tr.appendChild(tdAction);
 
-            // 4. Target
+            // 4. Target (includes native keyboard-focusable button trigger)
             const tdTarget = document.createElement('td');
             const targetText = ev.targetLabel || ev.targetId || '—';
-            const ref = document.createElement('span');
-            ref.className = ev.targetType === 'ticket' ? 'link-ref' : 'cell-mono';
-            ref.textContent = targetText.length > 36 ? targetText.slice(0, 35) + '\u2026' : targetText;
-            tdTarget.appendChild(ref);
+            const triggerBtn = document.createElement('button');
+            triggerBtn.type = 'button';
+            triggerBtn.className = 'audit-row-trigger ' + (ev.targetType === 'ticket' ? 'link-ref' : 'cell-mono');
+            triggerBtn.textContent = targetText.length > 36 ? targetText.slice(0, 35) + '\u2026' : targetText;
+            triggerBtn.setAttribute('aria-label', 'Inspect ' + formatAction(ev.action) + ' on ' + targetText);
+            triggerBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const fromKeyboard = e.detail === 0;
+                if (!fromKeyboard) triggerBtn.blur();
+                openEventModal(ev, triggerBtn, fromKeyboard);
+            });
+            tdTarget.appendChild(triggerBtn);
             tr.appendChild(tdTarget);
 
             // 5. Details
@@ -425,30 +483,12 @@
             tdDetails.textContent = ev.details || ev.path || '—';
             tr.appendChild(tdDetails);
 
-            // 6. IP & Portal
-            const tdIp = document.createElement('td');
-            tdIp.className = 'cell-nowrap';
-            const ipPill = document.createElement('span');
-            ipPill.className = 'audit-ip-pill';
-            ipPill.textContent = ev.ipAddress || 'unknown';
-            const portalSub = document.createElement('span');
-            portalSub.className = 'cell-secondary audit-portal-sub';
-            portalSub.textContent = PORTAL_LABELS[ev.portal] || ev.portal || 'System';
-            tdIp.appendChild(ipPill);
-            tdIp.appendChild(portalSub);
-            tr.appendChild(tdIp);
-
-            // 7. Inspect action
-            const tdInspect = document.createElement('td');
-            tdInspect.className = 'text-right cell-nowrap';
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'btn btn--outline btn--xs';
-            btn.textContent = 'Details';
-            btn.setAttribute('aria-label', 'Inspect audit event ' + ev.id);
-            btn.addEventListener('click', (e) => openEventModal(ev, e.currentTarget));
-            tdInspect.appendChild(btn);
-            tr.appendChild(tdInspect);
+            // Clicking anywhere on the row opens the Event Details popup
+            tr.addEventListener('click', () => {
+                const selection = window.getSelection ? String(window.getSelection()) : '';
+                if (selection.trim()) return;
+                openEventModal(ev, triggerBtn, false);
+            });
 
             frag.appendChild(tr);
         }
@@ -461,19 +501,20 @@
         els.sessionsTbody.textContent = '';
 
         if (!sessions || sessions.length === 0) {
-            const tr = document.createElement('tr');
-            tr.className = 'empty-state-row';
-            const td = document.createElement('td');
-            td.colSpan = 9;
-            td.textContent = 'No login sessions recorded yet. Sign in or out to populate session history.';
-            tr.appendChild(td);
-            els.sessionsTbody.appendChild(tr);
+            renderMessageRow(
+                els.sessionsTbody,
+                SESSION_COLUMNS,
+                'No login sessions recorded yet. Sign in or out to populate session history.',
+                false
+            );
             return;
         }
 
         const frag = document.createDocumentFragment();
         for (const s of sessions) {
             const tr = document.createElement('tr');
+            tr.className = 'audit-row--clickable';
+            tr.title = 'Click to view all events from this session';
 
             // 1. Account
             const tdAcct = document.createElement('td');
@@ -501,8 +542,8 @@
             // 2. Role
             const tdRole = document.createElement('td');
             const roleBadge = document.createElement('span');
-            roleBadge.className = s.role === 'leadtech' ? 'badge badge--primary-soft' : s.role === 'dev' ? 'badge badge--tertiary-soft' : 'badge badge--neutral-soft';
-            roleBadge.textContent = String(s.role || '').toUpperCase();
+            roleBadge.className = s.role === 'leadtech' || s.role === 'admin' ? 'badge badge--primary-soft' : s.role === 'dev' ? 'badge badge--tertiary-soft' : 'badge badge--neutral-soft';
+            roleBadge.textContent = ({ leadtech: 'SUPER ADMIN', admin: 'ADMIN', dev: 'DEVELOPER', enduser: 'END USER' })[s.role] || String(s.role || '').toUpperCase();
             tdRole.appendChild(roleBadge);
             tr.appendChild(tdRole);
 
@@ -557,9 +598,18 @@
             btn.type = 'button';
             btn.className = 'btn btn--outline btn--xs';
             btn.textContent = 'View Events';
-            btn.addEventListener('click', () => filterBySession(s.id, (s.displayName || s.username) + ' (' + s.ipAddress + ')'));
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                filterBySession(s.id, (s.displayName || s.username) + ' (' + s.ipAddress + ')');
+            });
             tdTrail.appendChild(btn);
             tr.appendChild(tdTrail);
+
+            tr.addEventListener('click', () => {
+                const selection = window.getSelection ? String(window.getSelection()) : '';
+                if (selection.trim()) return;
+                filterBySession(s.id, (s.displayName || s.username) + ' (' + s.ipAddress + ')');
+            });
 
             frag.appendChild(tr);
         }
@@ -567,7 +617,7 @@
         els.sessionsTbody.appendChild(frag);
     }
 
-    function openEventModal(ev, opener) {
+    function openEventModal(ev, opener, fromKeyboard) {
         if (!els.detailModal) return;
         state.activeEvent = ev;
 
@@ -616,7 +666,20 @@
         }
 
         if (T && typeof T.openDialog === 'function') {
-            T.openDialog(els.detailModal, els.detailClose, opener);
+            T.openDialog(
+                els.detailModal,
+                els.detailClose,
+                fromKeyboard ? opener : null,
+                fromKeyboard
+                    ? null
+                    : () => {
+                          window.requestAnimationFrame(() => {
+                              if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                                  document.activeElement.blur();
+                              }
+                          });
+                      }
+            );
         } else {
             els.detailModal.hidden = false;
         }
@@ -676,6 +739,7 @@
     async function loadAuditLogs() {
         const token = getToken();
         if (!token) return;
+        const reqId = ++state.eventsReqSeq;
 
         // Flush pending UI events first so the latest actions appear immediately
         if (window.SynqAudit && typeof window.SynqAudit.flush === 'function') {
@@ -691,8 +755,15 @@
                     'X-SynqWeb-Portal': 'leadtech',
                 },
             });
-            if (!res.ok) return;
+            if (reqId !== state.eventsReqSeq) return;
+            if (!res.ok) {
+                const message = await readErrorMessage(res, 'Audit logs could not be loaded.');
+                state.eventsById.clear();
+                renderMessageRow(els.tbody, EVENT_COLUMNS, 'Could not load audit logs: ' + message, true);
+                return;
+            }
             const data = await res.json();
+            if (reqId !== state.eventsReqSeq) return;
 
             renderKpis(data.summary);
             if (data.facets && Array.isArray(data.facets.actors)) {
@@ -708,12 +779,20 @@
             }
         } catch (err) {
             console.error('[Audit Logs] Failed to load:', err);
+            state.eventsById.clear();
+            renderMessageRow(
+                els.tbody,
+                EVENT_COLUMNS,
+                'Could not reach the server to load audit logs. Check your connection, then select Refresh.',
+                true
+            );
         }
     }
 
     async function loadSessions() {
         const token = getToken();
         if (!token) return;
+        const reqId = ++state.sessionsReqSeq;
 
         const params = new URLSearchParams();
         params.set('page', String(state.sessionsPage));
@@ -733,8 +812,14 @@
                     'X-SynqWeb-Portal': 'leadtech',
                 },
             });
-            if (!res.ok) return;
+            if (reqId !== state.sessionsReqSeq) return;
+            if (!res.ok) {
+                const message = await readErrorMessage(res, 'Login sessions could not be loaded.');
+                renderMessageRow(els.sessionsTbody, SESSION_COLUMNS, 'Could not load login sessions: ' + message, true);
+                return;
+            }
             const data = await res.json();
+            if (reqId !== state.sessionsReqSeq) return;
             renderSessionRows(Array.isArray(data.sessions) ? data.sessions : []);
             renderPagination(els.sessionsPageNav, els.sessionsPageInfo, data.pagination, 'sessions', (nextPage) => {
                 state.sessionsPage = nextPage;
@@ -742,6 +827,12 @@
             });
         } catch (err) {
             console.error('[Audit Sessions] Failed to load:', err);
+            renderMessageRow(
+                els.sessionsTbody,
+                SESSION_COLUMNS,
+                'Could not reach the server to load login sessions. Check your connection, then select Refresh.',
+                true
+            );
         }
     }
 
@@ -804,12 +895,24 @@
 
     if (els.searchInput) {
         let timer = null;
+        const triggerEventSearch = () => {
+            window.clearTimeout(timer);
+            state.eventsPage = 1;
+            loadAuditLogs();
+        };
         els.searchInput.addEventListener('input', () => {
             window.clearTimeout(timer);
             timer = window.setTimeout(() => {
                 state.eventsPage = 1;
                 loadAuditLogs();
             }, 220);
+        });
+        els.searchInput.addEventListener('search', triggerEventSearch);
+        els.searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                triggerEventSearch();
+            }
         });
     }
 
@@ -851,12 +954,24 @@
     }
     if (els.sessionsSearch) {
         let sTimer = null;
+        const triggerSessionSearch = () => {
+            window.clearTimeout(sTimer);
+            state.sessionsPage = 1;
+            loadSessions();
+        };
         els.sessionsSearch.addEventListener('input', () => {
             window.clearTimeout(sTimer);
             sTimer = window.setTimeout(() => {
                 state.sessionsPage = 1;
                 loadSessions();
             }, 220);
+        });
+        els.sessionsSearch.addEventListener('search', triggerSessionSearch);
+        els.sessionsSearch.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                triggerSessionSearch();
+            }
         });
     }
 

@@ -1,12 +1,17 @@
 /**
  * SynqWeb Universal Activity & Audit Tracker.
  *
- * Loaded on all three authenticated portals (Lead Tech, Developer, End User).
- * Records page views, module/tab views, button/link/control clicks, filter and
- * search interactions, form submissions, and graceful sign-out session closing.
+ * Loaded on all three authenticated portals (staff portal for Super Admin and
+ * Admin, Developer, End User). Records page views, module/tab views,
+ * button/link/control clicks, filter and search interactions, form
+ * submissions, and graceful sign-out session closing.
  *
  * Events are batched and flushed asynchronously to POST /api/audit/events so
  * tracking never blocks user input or causes layout/network thrashing.
+ *
+ * Script errors and unhandled promise rejections are sent to
+ * POST /api/monitoring/client-errors for the Super Admin's System Monitor
+ * (each distinct error once, at most a few per page load).
  */
 (function () {
     'use strict';
@@ -15,6 +20,8 @@
     const FLUSH_INTERVAL_MS = 2000;
     const MAX_BATCH = 10;
     const SEARCH_DEBOUNCE_MS = 800;
+    const MAX_ERROR_REPORTS = 5;
+    const STAFF_ROLES = ['leadtech', 'admin'];
 
     const queue = [];
     let flushTimer = null;
@@ -32,11 +39,13 @@
 
     function detectPortal() {
         const path = window.location.pathname.toLowerCase();
-        if (path.indexOf('/synqweb/') !== -1) return 'leadtech';
+        const session = getSession();
+        const role = session && session.role ? session.role : '';
+        // The staff portal is shared: report whether a Super Admin or an Admin uses it
+        if (path.indexOf('/synqweb/') !== -1) return STAFF_ROLES.indexOf(role) !== -1 ? role : 'leadtech';
         if (path.indexOf('/dev/') !== -1) return 'dev';
         if (path.indexOf('/enduser/') !== -1) return 'enduser';
-        const session = getSession();
-        return (session && session.role) || 'leadtech';
+        return role || 'leadtech';
     }
 
     function currentModule() {
@@ -165,6 +174,52 @@
         }
     }
 
+    // ---------------------------------------------------------------------
+    // Browser errors for the System Monitor
+    // ---------------------------------------------------------------------
+    const reportedErrors = new Set();
+
+    function reportClientError(kind, message, detail) {
+        const session = getSession();
+        const text = cleanText(message, 500);
+        if (!session || !session.token || !text) return;
+        const key = kind + '|' + text;
+        if (reportedErrors.has(key) || reportedErrors.size >= MAX_ERROR_REPORTS) return;
+        reportedErrors.add(key);
+        fetch('/api/monitoring/client-errors', {
+            method: 'POST',
+            keepalive: true,
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer ' + session.token,
+                'X-SynqWeb-Portal': detectPortal(),
+            },
+            body: JSON.stringify({
+                kind: kind,
+                message: text,
+                detail: String(detail || '').slice(0, 4000),
+                // Path and screen only: never the query string
+                page: window.location.pathname + window.location.hash,
+            }),
+        }).catch(function () {
+            // Reporting is best effort; never raise a second error
+        });
+    }
+
+    window.addEventListener('error', function (event) {
+        // Failed image or script loads reach here too, without a message
+        if (!event.message) return;
+        const where = event.filename ? event.filename + ':' + event.lineno + ':' + event.colno : '';
+        const stack = event.error && event.error.stack ? String(event.error.stack) : '';
+        reportClientError('SCRIPT', event.message, [where, stack].filter(Boolean).join('\n'));
+    });
+
+    window.addEventListener('unhandledrejection', function (event) {
+        const reason = event.reason;
+        const message = reason && reason.message ? reason.message : String(reason);
+        reportClientError('PROMISE', message, reason && reason.stack ? String(reason.stack) : '');
+    });
+
     function trackModuleView(modName, trigger) {
         const cleanMod = cleanText(modName, 64);
         if (!cleanMod || cleanMod === lastModule) return;
@@ -217,8 +272,12 @@
                 return;
             }
 
-            // Logout buttons are handled by auth.logout directly
-            if (target.id === 'logout-btn' || target.id === 'topbar-logout-btn') {
+            // Logout buttons are handled by auth.logout directly; inspecting audit rows shouldn't self-log
+            if (
+                target.id === 'logout-btn' ||
+                target.id === 'topbar-logout-btn' ||
+                target.classList.contains('audit-row-trigger')
+            ) {
                 return;
             }
 
@@ -274,7 +333,7 @@
             const el = event.target;
             if (!el || el.tagName !== 'INPUT' || isSensitiveInput(el)) return;
             const isSearch = el.type === 'search' || (el.id && el.id.toLowerCase().indexOf('search') !== -1);
-            if (!isSearch) return;
+            if (!isSearch || el.id === 'audit-search-input' || el.id === 'audit-sessions-search') return;
 
             const prev = searchTimers.get(el);
             if (prev) window.clearTimeout(prev);

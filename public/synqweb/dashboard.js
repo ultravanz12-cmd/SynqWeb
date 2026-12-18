@@ -113,12 +113,6 @@
             searchPlaceholder: 'Search ticket ID, subject, or requester...',
             title: 'Tickets | SynqWeb'
         },
-        'triage-queue': {
-            section: 'Triage Queue',
-            page: 'Intake & Assignment',
-            searchPlaceholder: 'Search unassigned tickets or categories...',
-            title: 'Triage Queue | SynqWeb'
-        },
         'dev-team': {
             section: 'Dev Team',
             page: 'Engineers & Capacity',
@@ -162,13 +156,31 @@
         }
     }
 
+    // Staff portal roles: the Super Admin (Lead Tech) and the Admin
+    const STAFF_ROLES = ['leadtech', 'admin'];
+    const ROLE_TITLES = { leadtech: 'Super Admin', admin: 'Admin', dev: 'Developer', enduser: 'End User' };
+    // Same as ROLE_DEFAULT_MODULES on the server; used when the session has none.
+    // The Super Admin has every module: the Admin's screens plus their own.
+    const ROLE_DEFAULT_MODULES = {
+        leadtech: ['dashboard', 'tickets', 'projects', 'dev-team', 'portfolio',
+            'sla-analytics', 'audit-logs', 'settings'],
+        admin: ['dashboard', 'tickets', 'projects', 'dev-team', 'portfolio', 'sla-analytics', 'settings']
+    };
+    const ROLE_HOME = { dev: '../dev/dev-dashboard.html', enduser: '../enduser/portal.html' };
+
     function getAuthHeaders(extra) {
-        const headers = Object.assign({ 'X-SynqWeb-Portal': 'leadtech' }, extra || {});
         const active = getActiveSession();
+        const portal = active && STAFF_ROLES.indexOf(active.role) !== -1 ? active.role : 'leadtech';
+        const headers = Object.assign({ 'X-SynqWeb-Portal': portal }, extra || {});
         if (active && active.token) {
             headers.Authorization = 'Bearer ' + active.token;
         }
         return headers;
+    }
+
+    function initials(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        return parts.slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('') || 'SW';
     }
 
     function initDashboard() {
@@ -177,6 +189,7 @@
         const breadcrumbSection = document.getElementById('breadcrumb-section');
         const breadcrumbPage = document.getElementById('breadcrumb-page');
         const searchInput = document.getElementById('global-search-input');
+        const globalSearchWrap = searchInput ? searchInput.closest('.global-search') : null;
         const sidebar = document.getElementById('app-sidebar');
         const backdrop = document.getElementById('sidebar-backdrop');
         const mobileMenuBtn = document.getElementById('mobile-menu-btn');
@@ -189,46 +202,60 @@
         const notifyDot = document.getElementById('notify-dot');
         const firstQueueTab = document.querySelector('#view-dashboard .pill-tab[data-queue-filter]');
 
-        // Each account type has its own portal; send Developers and End Users there
+        // Only the Super Admin and the Admin use this portal; everyone else goes
+        // to their own portal, or to sign in
         const session = getActiveSession();
-        if (session && session.role === 'dev') {
-            window.location.replace('../dev/dev-dashboard.html');
+        if (!session || !session.token) {
+            window.location.replace('/login');
             return;
         }
-        if (session && session.role === 'enduser') {
-            window.location.replace('../enduser/portal.html');
+        if (STAFF_ROLES.indexOf(session.role) === -1) {
+            window.location.replace(ROLE_HOME[session.role] || '/login');
             return;
         }
+        const isSuperAdmin = session.role === 'leadtech';
 
-        const ALL_LEAD_MODULES = Object.keys(MODULE_META);
+        // The modules the server gave this account, limited to the ones its role can have.
+        // Only Admin accounts can be narrowed; the Super Admin always sees every module
+        // (also when the session was saved before a module was added).
         function resolveAllowedModules() {
-            if (session && Array.isArray(session.allowedModules) && session.allowedModules.length > 0) {
-                return session.allowedModules.filter(function (m) {
-                    return Object.prototype.hasOwnProperty.call(MODULE_META, m);
-                });
-            }
-            if (session) {
-                const isAdmin = Boolean(
-                    session.isMain ||
-                    String(session.roleLabel || '').toLowerCase() === 'admin' ||
-                    String(session.username || '').toLowerCase() === 'admin@gmail.com'
-                );
-                return isAdmin
-                    ? ALL_LEAD_MODULES.slice()
-                    : ALL_LEAD_MODULES.filter(function (m) { return m !== 'settings'; });
-            }
-            return ALL_LEAD_MODULES.slice();
+            const roleModules = ROLE_DEFAULT_MODULES[session.role];
+            if (isSuperAdmin) return roleModules.slice();
+            const saved = Array.isArray(session.allowedModules) ? session.allowedModules : [];
+            const kept = roleModules.filter(function (m) { return saved.indexOf(m) !== -1; });
+            return kept.length ? kept : roleModules.slice();
         }
 
         const allowedModules = resolveAllowedModules();
-        const allowedModulesSet = new Set(allowedModules.length ? allowedModules : ['dashboard']);
+        const allowedModulesSet = new Set(allowedModules);
         const topbarRoleBadge = document.getElementById('topbar-role-badge');
         const topbarProfileBtn = document.getElementById('topbar-profile-btn');
 
+
+
+
+        // The Admin's settings screen only manages Developer and End User accounts
+        if (!isSuperAdmin) {
+            Object.assign(MODULE_META.settings, {
+                section: 'Accounts',
+                page: 'Developers & End Users',
+                title: 'Accounts | SynqWeb'
+            });
+        }
+        const navSettingsLabel = document.getElementById('nav-settings-label');
+        if (navSettingsLabel) navSettingsLabel.textContent = isSuperAdmin ? 'App Settings' : 'Accounts';
+        const roleTitle = ROLE_TITLES[session.role];
+        const sidebarAvatar = document.getElementById('sidebar-user-avatar');
+        const topbarAvatar = document.getElementById('topbar-user-avatar');
+        if (sidebarAvatar) sidebarAvatar.textContent = initials(session.displayName);
+        if (topbarAvatar) topbarAvatar.textContent = initials(session.displayName);
+        if (topbarProfileBtn) {
+            topbarProfileBtn.setAttribute('aria-label', isSuperAdmin ? 'Open application settings' : 'Open accounts');
+        }
+
         if (topbarProfileBtn) {
             topbarProfileBtn.addEventListener('click', function () {
-                const targetModule = allowedModulesSet.has('settings') ? 'settings' : 'dashboard';
-                activateModule(targetModule, true);
+                activateModule(allowedModulesSet.has('settings') ? 'settings' : allowedModules[0], true);
             });
         }
 
@@ -243,8 +270,8 @@
             }
         });
 
-        if (session && session.roleLabel && topbarRoleBadge) {
-            topbarRoleBadge.textContent = session.roleLabel;
+        if (topbarRoleBadge) {
+            topbarRoleBadge.textContent = roleTitle;
         }
 
         if (!navButtons.length || !moduleViews.length) {
@@ -261,12 +288,7 @@
         }
 
         function activateModule(moduleId, updateHash) {
-            const candidate = Object.prototype.hasOwnProperty.call(MODULE_META, moduleId)
-                ? moduleId
-                : 'dashboard';
-            const safeModuleId = allowedModulesSet.has(candidate)
-                ? candidate
-                : (allowedModules[0] || 'dashboard');
+            const safeModuleId = allowedModulesSet.has(moduleId) ? moduleId : allowedModules[0];
             const meta = MODULE_META[safeModuleId];
 
             navButtons.forEach(function (button) {
@@ -291,6 +313,10 @@
             }
             if (searchInput) {
                 searchInput.placeholder = meta.searchPlaceholder;
+            }
+            if (globalSearchWrap) {
+                // These screens have their own search box
+                globalSearchWrap.hidden = safeModuleId === 'audit-logs' || safeModuleId === 'system-monitor';
             }
             document.title = meta.title;
 
@@ -317,8 +343,7 @@
 
         // Support browser hash navigation
         window.addEventListener('hashchange', function () {
-            const hashModule = window.location.hash.replace(/^#/, '');
-            activateModule(hashModule || 'dashboard', false);
+            activateModule(window.location.hash.replace(/^#/, ''), false);
         });
 
         // Mobile sidebar drawer controls
@@ -338,7 +363,21 @@
         document.addEventListener('keydown', function (event) {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault();
-                if (searchInput) {
+                const auditView = document.getElementById('view-audit-logs');
+                if (auditView && !auditView.hidden) {
+                    const sessionsPanel = document.getElementById('audit-panel-sessions');
+                    const targetInput = sessionsPanel && !sessionsPanel.hidden
+                        ? document.getElementById('audit-sessions-search')
+                        : document.getElementById('audit-search-input');
+                    if (targetInput) {
+                        targetInput.focus();
+                        targetInput.select();
+                        return;
+                    }
+                }
+                const monitorView = document.getElementById('view-system-monitor');
+                const monitorSearch = document.getElementById('monitor-search');
+                if (searchInput && (!globalSearchWrap || !globalSearchWrap.hidden)) {
                     searchInput.focus();
                     searchInput.select();
                 }
@@ -452,17 +491,104 @@
 
         const ROLE_BADGES = {
             leadtech: 'badge badge--primary',
+            admin: 'badge badge--tertiary-soft',
             dev: 'badge badge--primary-soft',
-            enduser: 'badge badge--tertiary-soft'
+            enduser: 'badge badge--neutral-soft'
         };
-        const ROLE_TITLES = { leadtech: 'Lead Tech', dev: 'Developer', enduser: 'End User' };
+        const ROLE_HINTS = {
+            leadtech: 'Has every module: manages accounts, projects and tickets, and monitors SynqWeb for errors.',
+            admin: 'Runs the system projects and assigns reported tickets to developers.',
+            dev: 'Fixes the tickets an Admin assigns to them.',
+            enduser: 'Reports bugs and errors in the systems they use.'
+        };
+        const ALL_ROLES = ['leadtech', 'admin', 'dev', 'enduser'];
         const accountSpecialtyField = document.getElementById('account-specialty-field');
+        const accountRoleHint = document.getElementById('account-role-hint');
+        const settingsSubtitle = document.getElementById('settings-subtitle');
+        const settingsHeading = document.getElementById('heading-settings');
+        const specialtyRequestsCard = document.getElementById('specialty-requests-card');
+        const systemConfigCard = document.getElementById('system-config-card');
 
-        // Module checkboxes only apply to the Lead Tech portal; End Users have no specialty
+        // The descriptive option text from the markup, reused when the options are rebuilt
+        const ROLE_OPTION_TEXT = {};
+        if (accountRole) {
+            Array.from(accountRole.options).forEach(function (option) {
+                ROLE_OPTION_TEXT[option.value] = option.textContent;
+            });
+        }
+
+        // Account types this account creates and manages, and the ones it can see.
+        // The server sends the final lists with the accounts (loadUsers).
+        const accountScope = {
+            managed: isSuperAdmin
+                ? (session.isMain ? ['leadtech', 'admin', 'dev', 'enduser'] : ['admin', 'dev', 'enduser'])
+                : ['dev', 'enduser'],
+            visible: isSuperAdmin ? ALL_ROLES.slice() : ['dev', 'enduser']
+        };
+
+        function applySettingsScope() {
+            const canCreate = accountScope.managed.length > 0;
+            if (createAccountBtn) {
+                createAccountBtn.hidden = !canCreate;
+                createAccountBtn.textContent = accountScope.managed.length === 1 && accountScope.managed[0] === 'admin'
+                    ? 'Create Admin Account'
+                    : 'Create Account';
+            }
+            if (settingsSubtitle) {
+                if (settingsHeading) settingsHeading.textContent = isSuperAdmin ? 'Application Settings' : 'Accounts';
+                settingsSubtitle.textContent = isSuperAdmin
+                    ? 'Create and manage Admin, Developer and End User accounts, review developer specialty changes, and configure SynqWeb.'
+                    : 'Create and manage the Developer and End User accounts. Developers fix tickets; End Users report issues.';
+            }
+            if (specialtyRequestsCard) specialtyRequestsCard.hidden = !isSuperAdmin;
+            if (systemConfigCard) systemConfigCard.hidden = !isSuperAdmin;
+
+            if (settingsRoleFilter) {
+                const current = settingsRoleFilter.value;
+                const fragment = document.createDocumentFragment();
+                const all = document.createElement('option');
+                all.value = 'all';
+                all.textContent = 'All Roles';
+                fragment.appendChild(all);
+                accountScope.visible.forEach(function (role) {
+                    const option = document.createElement('option');
+                    option.value = role;
+                    option.textContent = ROLE_TITLES[role];
+                    fragment.appendChild(option);
+                });
+                settingsRoleFilter.textContent = '';
+                settingsRoleFilter.appendChild(fragment);
+                settingsRoleFilter.value = accountScope.visible.indexOf(current) !== -1 ? current : 'all';
+            }
+        }
+
+        // Role options for the account dialog: the roles this account manages,
+        // plus the account's own role when it is shown read-only
+        function fillAccountRoleOptions(currentRole) {
+            if (!accountRole) return;
+            const roles = accountScope.managed.slice();
+            if (currentRole && roles.indexOf(currentRole) === -1) roles.unshift(currentRole);
+            const fragment = document.createDocumentFragment();
+            roles.forEach(function (role) {
+                const option = document.createElement('option');
+                option.value = role;
+                option.textContent = ROLE_OPTION_TEXT[role] || ROLE_TITLES[role];
+                fragment.appendChild(option);
+            });
+            accountRole.textContent = '';
+            accountRole.appendChild(fragment);
+        }
+
+        // Specialty is for Developers only; module checkboxes for Admin accounts only
         function syncAccountRoleFields() {
-            const role = accountRole ? accountRole.value : 'dev';
-            if (accountAllowedContainer) accountAllowedContainer.hidden = role !== 'leadtech';
-            if (accountSpecialtyField) accountSpecialtyField.hidden = role === 'enduser';
+            const role = accountRole ? accountRole.value : '';
+            if (accountAllowedContainer) accountAllowedContainer.hidden = role !== 'admin' || editingSelf;
+            if (accountSpecialtyField) accountSpecialtyField.hidden = role !== 'dev';
+            if (accountRoleHint) {
+                accountRoleHint.textContent = editingSelf
+                    ? 'You cannot change your own role or status.'
+                    : (ROLE_HINTS[role] || '');
+            }
         }
 
         if (accountRole) {
@@ -477,6 +603,7 @@
 
         let cachedUsers = [];
         let editingUserId = null;
+        let editingSelf = false;
         let pendingDeleteUser = null;
         let searchDebounceTimer = null;
 
@@ -518,7 +645,7 @@
                 nameDiv.textContent = user.displayName || user.username;
                 const usernameDiv = document.createElement('div');
                 usernameDiv.className = 'cell-secondary cell-mono';
-                usernameDiv.textContent = '@' + user.username;
+                usernameDiv.textContent = '@' + user.username + (user.isSelf ? ' (you)' : '');
                 userTd.appendChild(nameDiv);
                 userTd.appendChild(usernameDiv);
 
@@ -532,7 +659,7 @@
                 roleTd.appendChild(roleBadge);
 
                 const specTd = document.createElement('td');
-                specTd.textContent = user.role === 'enduser' ? '\u2014' : (user.specialty || 'Fullstack');
+                specTd.textContent = user.role === 'dev' ? (user.specialty || 'Fullstack') : '\u2014';
 
                 const statusTd = document.createElement('td');
                 const statusBadge = document.createElement('span');
@@ -544,16 +671,26 @@
                 const btnGroup = document.createElement('div');
                 btnGroup.className = 'btn-group';
 
-                const editBtn = document.createElement('button');
-                editBtn.type = 'button';
-                editBtn.className = 'btn btn--outline btn--xs';
-                editBtn.textContent = 'Edit';
-                editBtn.addEventListener('click', function () {
-                    openAccountModal(user);
-                });
-                btnGroup.appendChild(editBtn);
+                // The server says which accounts this person may change (canManage);
+                // anyone may edit their own name, email and password
+                if (user.canManage || user.isSelf) {
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'btn btn--outline btn--xs';
+                    editBtn.textContent = 'Edit';
+                    editBtn.setAttribute('aria-label', 'Edit account ' + (user.displayName || user.username));
+                    editBtn.addEventListener('click', function () {
+                        openAccountModal(user);
+                    });
+                    btnGroup.appendChild(editBtn);
+                } else {
+                    const viewOnly = document.createElement('span');
+                    viewOnly.className = 'cell-secondary';
+                    viewOnly.textContent = user.isMain ? 'Main account' : 'View only';
+                    btnGroup.appendChild(viewOnly);
+                }
 
-                if (!user.isMain) {
+                if (user.canManage) {
                     const toggleBtn = document.createElement('button');
                     toggleBtn.type = 'button';
                     toggleBtn.className = 'btn btn--outline btn--xs';
@@ -595,10 +732,20 @@
             if (role && role !== 'all') params.set('role', role);
 
             try {
-                const res = await fetch('/api/settings/users?' + params.toString());
-                const data = await res.json();
+                const res = await fetch('/api/settings/users?' + params.toString(), { headers: getAuthHeaders() });
+                const data = await res.json().catch(function () { return {}; });
+                if (res.status === 401) {
+                    clearActiveSession();
+                    window.location.replace('/login');
+                    return;
+                }
                 if (!res.ok) {
                     throw new Error(data.error || 'Failed to load user accounts.');
+                }
+                if (Array.isArray(data.managedRoles) && Array.isArray(data.visibleRoles)) {
+                    accountScope.managed = data.managedRoles;
+                    accountScope.visible = data.visibleRoles;
+                    applySettingsScope();
                 }
                 cachedUsers = Array.isArray(data.users) ? data.users : [];
                 renderUsersTable(cachedUsers);
@@ -608,9 +755,9 @@
         }
 
         async function loadAppSettings() {
-            if (!appSettingsForm) return;
+            if (!appSettingsForm || !isSuperAdmin) return;
             try {
-                const res = await fetch('/api/settings/app');
+                const res = await fetch('/api/settings/app', { headers: getAuthHeaders() });
                 const data = await res.json();
                 if (!res.ok || !data.settings) return;
                 const s = data.settings;
@@ -626,13 +773,18 @@
 
         function openAccountModal(user) {
             if (!accountModal) return;
+            if (!user && !accountScope.managed.length) return;
             editingUserId = user ? user.id : null;
+            editingSelf = Boolean(user && user.isSelf);
             if (accountFormError) {
                 accountFormError.hidden = true;
                 accountFormError.textContent = '';
             }
             if (accountModalTitle) {
-                accountModalTitle.textContent = user ? 'Edit User Account' : 'Create User Account';
+                const onlyAdmins = accountScope.managed.length === 1 && accountScope.managed[0] === 'admin';
+                accountModalTitle.textContent = editingSelf
+                    ? 'Edit My Account'
+                    : (user ? 'Edit User Account' : (onlyAdmins ? 'Create Admin Account' : 'Create User Account'));
             }
             if (accountSubmitBtn) {
                 accountSubmitBtn.textContent = user ? 'Save Changes' : 'Create Account';
@@ -641,21 +793,26 @@
                 accountPasswordHint.textContent = user ? '(leave blank to keep current)' : '(min 6 chars)';
             }
 
+            const role = user ? user.role : accountScope.managed[accountScope.managed.length - 1];
+            fillAccountRoleOptions(role);
             if (accountDisplayName) accountDisplayName.value = user ? (user.displayName || '') : '';
             if (accountUsername) accountUsername.value = user ? (user.username || '') : '';
             if (accountEmail) accountEmail.value = user ? (user.email || '') : '';
-            if (accountRole) accountRole.value = user ? (user.role || 'dev') : 'dev';
-            if (accountRoleLabel) accountRoleLabel.value = user ? (user.roleLabel || '') : 'Developer';
-            if (accountSpecialty) accountSpecialty.value = user ? (user.specialty || 'Fullstack') : 'Fullstack';
+            if (accountRole) {
+                accountRole.value = role;
+                accountRole.disabled = editingSelf;
+            }
+            if (accountRoleLabel) accountRoleLabel.value = user ? (user.roleLabel || '') : (ROLE_TITLES[role] || '');
+            if (accountSpecialty) accountSpecialty.value = user && user.specialty ? user.specialty : 'Fullstack';
             if (accountStatus) {
                 accountStatus.value = user ? (user.status || 'active') : 'active';
-                accountStatus.disabled = Boolean(user && user.isMain);
+                accountStatus.disabled = editingSelf || Boolean(user && user.isMain);
             }
             if (accountPassword) accountPassword.value = '';
             if (accountAllowedContainer) {
-                const defaultForRole = user && Array.isArray(user.allowedModules)
+                const defaultForRole = user && user.role === 'admin' && Array.isArray(user.allowedModules)
                     ? user.allowedModules
-                    : ALL_LEAD_MODULES.filter(function (m) { return m !== 'settings'; });
+                    : ROLE_DEFAULT_MODULES.admin;
                 const permSet = new Set(defaultForRole);
                 const checkboxes = accountAllowedContainer.querySelectorAll('input[name="allowedModules"]');
                 checkboxes.forEach(function (cb) {
@@ -671,6 +828,24 @@
         function closeAccountModal() {
             if (accountModal) accountModal.hidden = true;
             editingUserId = null;
+            editingSelf = false;
+        }
+
+        // Keep the signed-in name in step after editing your own account
+        function updateOwnSession(payload) {
+            const active = getActiveSession();
+            if (!active) return;
+            active.displayName = payload.displayName;
+            active.username = payload.username;
+            active.email = payload.email;
+            try {
+                window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(active));
+            } catch (_err) {
+                // Storage full or blocked: the new name shows after the next sign-in
+            }
+            if (sidebarUserName) sidebarUserName.textContent = payload.displayName;
+            if (sidebarAvatar) sidebarAvatar.textContent = initials(payload.displayName);
+            if (topbarAvatar) topbarAvatar.textContent = initials(payload.displayName);
         }
 
         function openDeleteUserModal(user) {
@@ -730,24 +905,44 @@
                     displayName: accountDisplayName ? accountDisplayName.value.trim() : '',
                     username: accountUsername ? accountUsername.value.trim() : '',
                     email: accountEmail ? accountEmail.value.trim() : '',
-                    role: accountRole ? accountRole.value : 'dev',
-                    roleLabel: accountRoleLabel ? accountRoleLabel.value.trim() : 'Developer',
-                    specialty: accountSpecialty ? accountSpecialty.value : 'Fullstack',
+                    role: accountRole ? accountRole.value : '',
+                    roleLabel: accountRoleLabel ? accountRoleLabel.value.trim() : '',
                     status: accountStatus ? accountStatus.value : 'active'
                 };
-                if (accountAllowedContainer && payload.role === 'leadtech') {
-                    const selectedModules = [];
-                    accountAllowedContainer.querySelectorAll('input[name="allowedModules"]:checked').forEach(function (cb) {
-                        selectedModules.push(cb.value);
-                    });
-                    if (selectedModules.length > 0) {
-                        payload.allowedModules = selectedModules;
-                    }
+                if (payload.role === 'dev' && accountSpecialty) {
+                    payload.specialty = accountSpecialty.value;
                 }
                 const pwd = accountPassword ? accountPassword.value : '';
                 if (pwd || !editingUserId) {
                     payload.password = pwd;
                 }
+
+                function fail(message, field) {
+                    if (accountFormError) {
+                        accountFormError.textContent = message;
+                        accountFormError.hidden = false;
+                    }
+                    if (field) field.focus();
+                }
+
+                if (!payload.displayName) return fail('Enter the full name.', accountDisplayName);
+                if (!payload.username) return fail('Enter a username.', accountUsername);
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) return fail('Enter a valid email address.', accountEmail);
+                if (!editingUserId && pwd.length < 6) return fail('The password needs at least 6 characters.', accountPassword);
+                if (editingUserId && pwd && pwd.length < 6) return fail('The new password needs at least 6 characters.', accountPassword);
+
+                if (accountAllowedContainer && payload.role === 'admin' && !editingSelf) {
+                    const selectedModules = [];
+                    accountAllowedContainer.querySelectorAll('input[name="allowedModules"]:checked').forEach(function (cb) {
+                        selectedModules.push(cb.value);
+                    });
+                    if (!selectedModules.length) {
+                        return fail('Pick at least one module for this Admin.',
+                            accountAllowedContainer.querySelector('input[name="allowedModules"]'));
+                    }
+                    payload.allowedModules = selectedModules;
+                }
+                const savedSelf = editingSelf;
 
                 try {
                     const url = editingUserId
@@ -759,11 +954,12 @@
                         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         body: JSON.stringify(payload)
                     });
-                    const data = await res.json();
+                    const data = await res.json().catch(function () { return {}; });
                     if (!res.ok) {
                         throw new Error(data.error || 'Failed to save account.');
                     }
                     const wasEditing = Boolean(editingUserId);
+                    if (savedSelf) updateOwnSession(payload);
                     closeAccountModal();
                     showSettingsBanner('success', wasEditing ? 'User account updated.' : 'New user account created.');
                     loadUsers();
@@ -838,8 +1034,11 @@
             });
         }
 
-        loadUsers();
-        loadAppSettings();
+        applySettingsScope();
+        if (allowedModulesSet.has('settings')) {
+            loadUsers();
+            loadAppSettings();
+        }
         // Approving a specialty change request (dev-team.js) updates a user's specialty
         document.addEventListener('synqweb:users-changed', loadUsers);
 
@@ -984,7 +1183,7 @@
             if (category && category !== 'all') params.set('category', category);
 
             try {
-                const res = await fetch('/api/workspace/portfolio?' + params.toString());
+                const res = await fetch('/api/workspace/portfolio?' + params.toString(), { headers: getAuthHeaders() });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Failed to load portfolio.');
                 renderPortfolio(Array.isArray(data.portfolio) ? data.portfolio : []);
@@ -1238,7 +1437,7 @@
             params.set('limit', String(PROJECTS_PAGE_SIZE));
 
             try {
-                const res = await fetch('/api/workspace/projects?' + params.toString());
+                const res = await fetch('/api/workspace/projects?' + params.toString(), { headers: getAuthHeaders() });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Failed to load projects.');
                 const pagination = data.pagination || {};
@@ -1624,15 +1823,16 @@
             });
         }
 
-        loadPortfolio();
-        const initialProjectQuery = new URLSearchParams(window.location.search).get('project');
-        if (initialProjectQuery && projectsSearch) {
-            projectsSearch.value = initialProjectQuery;
+        if (allowedModulesSet.has('portfolio')) loadPortfolio();
+        if (allowedModulesSet.has('projects')) {
+            const initialProjectQuery = new URLSearchParams(window.location.search).get('project');
+            if (initialProjectQuery && projectsSearch) {
+                projectsSearch.value = initialProjectQuery;
+            }
+            loadProjects();
         }
-        loadProjects();
 
-        const initialModule = window.location.hash.replace(/^#/, '') || 'dashboard';
-        activateModule(initialModule, false);
+        activateModule(window.location.hash.replace(/^#/, ''), false);
     }
 
     if (document.readyState === 'loading') {

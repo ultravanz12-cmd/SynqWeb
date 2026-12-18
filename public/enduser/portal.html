@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="SynqWeb Support Portal: report bugs and follow them until they are fixed.">
     <title>Report an Issue | SynqWeb Support</title>
+    <link rel="icon" href="data:,">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap">
@@ -55,6 +56,33 @@
                             <span id="reports-attention" class="nav-badge" hidden></span>
                         </button>
                     </li>
+                    <li>
+                        <button type="button" class="nav-item" data-module="updates">
+                            <!-- Heroicon: bell -->
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                            </svg>
+                            <span>Updates</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="nav-item" data-module="help-faq">
+                            <!-- Heroicon: question-mark-circle -->
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
+                            </svg>
+                            <span>Help / FAQ</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="nav-item" data-module="profile-settings">
+                            <!-- Heroicon: user-circle -->
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                            </svg>
+                            <span>Profile Settings</span>
+                        </button>
+                    </li>
                 </ul>
             </nav>
 
@@ -98,14 +126,9 @@
 
                 <div class="topbar__right">
                     <div class="topbar-profile">
+                        <span id="topbar-user-avatar" class="avatar avatar--teal" aria-hidden="true">EU</span>
                         <span id="topbar-user-name" class="topbar-user-name">End User</span>
                     </div>
-                    <button type="button" id="topbar-logout-btn" class="btn btn--outline btn--sm topbar-logout-btn" aria-label="Log out">
-                        <svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
-                        </svg>
-                        <span>Log out</span>
-                    </button>
                 </div>
             </header>
 
@@ -117,7 +140,7 @@
                     <div class="page-header">
                         <div>
                             <h1 id="heading-report" class="page-title">Report an Issue</h1>
-                            <p class="page-subtitle">Tell us what went wrong. A Lead Tech assigns it to a developer, and you can follow every step in My Reports.</p>
+                            <p class="page-subtitle">Tell us what went wrong and add a screenshot if you can. An Admin assigns it to a developer, and you can follow every step in My Reports.</p>
                         </div>
                     </div>
 
@@ -199,6 +222,16 @@
                                 <p id="report-steps-error" class="field-error-msg" aria-live="polite"></p>
                             </div>
 
+                            <div class="form-field">
+                                <label for="report-screenshots" class="form-label">Screenshots <span class="cell-secondary">(optional)</span></label>
+                                <input type="file" id="report-screenshots" name="screenshots" class="form-file"
+                                    accept="image/png,image/jpeg,image/webp" multiple
+                                    aria-describedby="report-screenshots-hint report-screenshots-error">
+                                <p id="report-screenshots-hint" class="field-help">Up to 5 PNG, JPEG or WebP images, 3 MB each. A picture of the error helps the developer find it faster.</p>
+                                <p id="report-screenshots-error" class="field-error-msg" aria-live="polite"></p>
+                                <ul id="report-screenshot-list" class="file-pick-list" aria-label="Chosen screenshots" hidden></ul>
+                            </div>
+
                             <p id="report-form-error" class="form-error" role="alert" hidden></p>
                             <div class="form-actions-row">
                                 <button type="reset" id="report-reset" class="btn btn--outline btn--sm">Clear Form</button>
@@ -209,7 +242,8 @@
                         <div id="report-success" class="report-success" role="status" tabindex="-1" hidden>
                             <h2 class="report-success__title">Thanks, your report was sent.</h2>
                             <p class="report-success__text">Your ticket number is <strong id="report-success-code" class="cell-mono">TCK-0000</strong>.
-                                A Lead Tech will assign it to a developer. You can follow its progress in My Reports.</p>
+                                An Admin will assign it to a developer. You can follow its progress in My Reports.</p>
+                            <p id="report-success-warning" class="form-error" role="alert" hidden></p>
                             <div class="form-actions-row">
                                 <button type="button" id="report-another" class="btn btn--outline btn--sm">Report Another Issue</button>
                                 <button type="button" id="report-view" class="btn btn--primary btn--sm">View My Reports</button>
@@ -233,16 +267,75 @@
                         </div>
                     </div>
 
+                    <!-- 4 My Reports KPI Cards -->
+                    <div class="kpi-grid">
+                        <button type="button" class="card kpi-card kpi-card--interactive is-active"
+                            data-report-kpi="all" aria-pressed="true">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">Total</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-all" class="kpi-card__value">0</span>
+                            <span id="reports-kpi-all-sub" class="kpi-card__sub">0 closed</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-report-kpi="resolved" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--success-solid">Check the Fix</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-resolved" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Waiting for confirmation</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-report-kpi="open" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--warning-solid">Waiting</span>
+                                <svg class="icon kpi-icon kpi-icon--warning" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-open" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Waiting for assignment</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-report-kpi="active" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">Being Fixed</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="reports-kpi-active" class="kpi-card__value">0</span>
+                            <span id="reports-kpi-active-sub" class="kpi-card__sub">0 assigned • 0 working</span>
+                        </button>
+                    </div>
+
                     <article class="card panel-card">
-                        <div id="reports-tabs" class="segmented-tabs" role="tablist" aria-label="Report status">
-                            <button type="button" id="reports-tab-all" class="seg-tab is-active" role="tab" aria-selected="true" aria-controls="reports-panel" data-report-status="all">All <span data-report-count="all">(0)</span></button>
-                            <button type="button" id="reports-tab-resolved" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="resolved">Check the Fix <span data-report-count="resolved">(0)</span></button>
-                            <button type="button" id="reports-tab-open" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="open">Waiting <span data-report-count="open">(0)</span></button>
-                            <button type="button" id="reports-tab-active" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="active">Being Fixed <span data-report-count="active">(0)</span></button>
-                            <button type="button" id="reports-tab-closed" class="seg-tab" role="tab" aria-selected="false" aria-controls="reports-panel" tabindex="-1" data-report-status="closed">Closed <span data-report-count="closed">(0)</span></button>
+                        <div class="card__header card__header--between">
+                            <h2 class="card__title">Reported Issues</h2>
+                            <button type="button" id="reports-closed-btn" class="btn btn--outline btn--xs"
+                                data-report-filter="closed" aria-pressed="false">
+                                Closed <span data-report-count="closed">(0)</span>
+                            </button>
                         </div>
 
-                        <div id="reports-panel" role="tabpanel" aria-labelledby="reports-tab-all">
+                        <div id="reports-panel">
                             <div class="table-wrap">
                                 <table class="data-table">
                                     <caption class="visually-hidden">My reported issues</caption>
@@ -265,6 +358,191 @@
                             </div>
                         </div>
                     </article>
+                </section>
+
+                <!-- =========================================================
+                     PROFILE SETTINGS
+                     ========================================================= -->
+                <section id="view-profile-settings" class="module-view" aria-labelledby="heading-profile-settings" hidden>
+                    <div class="page-header">
+                        <div>
+                            <h1 id="heading-profile-settings" class="page-title">Profile Settings</h1>
+                            <p class="page-subtitle">Manage your display name and account password.</p>
+                        </div>
+                    </div>
+
+                    <article class="card panel-card report-card">
+                        <form id="profile-form" class="report-form" novalidate>
+                            <div class="profile-avatar-row">
+                                <span id="profile-avatar-preview" class="avatar avatar--xl avatar--teal" aria-hidden="true">EU</span>
+                                <div class="profile-avatar-meta">
+                                    <p class="form-label">Profile Picture</p>
+                                    <div class="profile-avatar-actions">
+                                        <input id="profile-avatar-input" name="avatar" type="file"
+                                            accept="image/png,image/jpeg,image/webp" class="visually-hidden"
+                                            aria-describedby="profile-avatar-error">
+                                        <label for="profile-avatar-input" class="btn btn--outline btn--sm">Change Photo</label>
+                                        <button type="button" id="profile-avatar-remove" class="btn btn--outline btn--sm" hidden>Remove</button>
+                                    </div>
+                                    <p id="profile-avatar-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+                            </div>
+
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="profile-username" class="form-label">Username</label>
+                                    <input id="profile-username" name="username" type="text" class="form-input" readonly>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="profile-email" class="form-label">Email</label>
+                                    <input id="profile-email" name="email" type="email" class="form-input" readonly>
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="profile-display-name" class="form-label">Display Name</label>
+                                <input id="profile-display-name" name="displayName" type="text" class="form-input"
+                                    maxlength="80" autocomplete="name" required
+                                    aria-describedby="profile-display-name-error" aria-invalid="false">
+                                <p id="profile-display-name-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="profile-current-password" class="form-label">Current Password <span class="cell-secondary">(optional)</span></label>
+                                    <input id="profile-current-password" name="currentPassword" type="password"
+                                        class="form-input" autocomplete="current-password"
+                                        aria-describedby="profile-current-password-error" aria-invalid="false">
+                                    <p id="profile-current-password-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="profile-new-password" class="form-label">New Password <span class="cell-secondary">(min. 6 chars)</span></label>
+                                    <input id="profile-new-password" name="newPassword" type="password"
+                                        class="form-input" minlength="6" autocomplete="new-password"
+                                        aria-describedby="profile-new-password-error" aria-invalid="false">
+                                    <p id="profile-new-password-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="profile-confirm-password" class="form-label">Confirm New Password</label>
+                                <input id="profile-confirm-password" name="confirmPassword" type="password"
+                                    class="form-input" minlength="6" autocomplete="new-password"
+                                    aria-describedby="profile-confirm-password-error" aria-invalid="false">
+                                <p id="profile-confirm-password-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+
+                            <p id="profile-form-error" class="form-error" role="alert" hidden></p>
+
+                            <div class="form-actions-row">
+                                <button type="submit" id="profile-submit" class="btn btn--primary btn--sm">Save Changes</button>
+                            </div>
+                        </form>
+                    </article>
+                </section>
+
+                <!-- =========================================================
+                     UPDATES
+                     ========================================================= -->
+                <section id="view-updates" class="module-view" aria-labelledby="heading-updates" hidden>
+                    <div class="page-header">
+                        <div>
+                            <h1 id="heading-updates" class="page-title">Updates</h1>
+                            <p class="page-subtitle">Latest status changes and developer progress on your reported issues.</p>
+                        </div>
+                        <div class="page-actions">
+                            <button type="button" id="updates-refresh" class="btn btn--outline btn--sm">Refresh</button>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid">
+                        <button type="button" class="card kpi-card kpi-card--interactive is-active"
+                            data-update-kpi="all" aria-pressed="true">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">All Updates</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                                </svg>
+                            </span>
+                            <span id="updates-kpi-all" class="kpi-card__value">0</span>
+                            <span id="updates-kpi-all-sub" class="kpi-card__sub">0 waiting</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-update-kpi="resolved" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--success-solid">Needs Confirmation</span>
+                                <svg class="icon kpi-icon kpi-icon--success" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="updates-kpi-resolved" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Fixes ready to check</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-update-kpi="active" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--primary">In Progress</span>
+                                <svg class="icon kpi-icon kpi-icon--primary" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                </svg>
+                            </span>
+                            <span id="updates-kpi-active" class="kpi-card__value">0</span>
+                            <span id="updates-kpi-active-sub" class="kpi-card__sub">0 assigned • 0 working</span>
+                        </button>
+
+                        <button type="button" class="card kpi-card kpi-card--interactive"
+                            data-update-kpi="closed" aria-pressed="false">
+                            <span class="kpi-card__top">
+                                <span class="badge badge--neutral-soft">Closed</span>
+                                <svg class="icon kpi-icon kpi-icon--neutral" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="m4.5 12.75 6 6 9-13.5" />
+                                </svg>
+                            </span>
+                            <span id="updates-kpi-closed" class="kpi-card__value">0</span>
+                            <span class="kpi-card__sub">Confirmed &amp; closed</span>
+                        </button>
+                    </div>
+
+                    <article class="card panel-card">
+                        <div id="updates-tabs" class="segmented-tabs" role="tablist" aria-label="Update filters">
+                            <button type="button" id="updates-tab-all" class="seg-tab is-active" role="tab" aria-selected="true" aria-controls="updates-panel" data-update-filter="all">All Updates</button>
+                            <button type="button" id="updates-tab-resolved" class="seg-tab" role="tab" aria-selected="false" aria-controls="updates-panel" tabindex="-1" data-update-filter="resolved">Needs Confirmation</button>
+                            <button type="button" id="updates-tab-active" class="seg-tab" role="tab" aria-selected="false" aria-controls="updates-panel" tabindex="-1" data-update-filter="active">In Progress</button>
+                            <button type="button" id="updates-tab-closed" class="seg-tab" role="tab" aria-selected="false" aria-controls="updates-panel" tabindex="-1" data-update-filter="closed">Closed</button>
+                        </div>
+
+                        <div id="updates-panel" role="tabpanel" aria-labelledby="updates-tab-all">
+                            <ul id="updates-feed" class="updates-feed" aria-live="polite">
+                                <li class="updates-feed__empty">Loading updates...</li>
+                            </ul>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- =========================================================
+                     HELP / FAQ
+                     ========================================================= -->
+                <section id="view-help-faq" class="module-view" aria-labelledby="heading-help-faq" hidden>
+                    <div class="page-header">
+                        <div>
+                            <h1 id="heading-help-faq" class="page-title">Help / FAQ</h1>
+                            <p class="page-subtitle">Frequently asked questions and troubleshooting guides.</p>
+                        </div>
+                    </div>
+
+                    <article id="help-faq-container" class="card panel-card"></article>
                 </section>
             </main>
         </div>
@@ -300,6 +578,11 @@
                 <section class="ticket-section" aria-labelledby="ticket-detail-steps-label">
                     <h3 id="ticket-detail-steps-label" class="ticket-section__title">Steps to reproduce</h3>
                     <p id="ticket-detail-steps" class="ticket-section__text"></p>
+                </section>
+                <section id="ticket-detail-attachments-wrap" class="ticket-section"
+                    aria-labelledby="ticket-detail-attachments-label" hidden>
+                    <h3 id="ticket-detail-attachments-label" class="ticket-section__title">Screenshots</h3>
+                    <ul id="ticket-detail-attachments" class="attachment-list"></ul>
                 </section>
                 <section class="ticket-section" aria-labelledby="ticket-detail-history-label">
                     <h3 id="ticket-detail-history-label" class="ticket-section__title">Progress</h3>

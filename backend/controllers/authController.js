@@ -2,12 +2,13 @@
 
 const crypto = require("crypto");
 const { asyncHandler, formatTimestamp, getClientIp, getUserAgent } = require("../global");
-const { ROLE_HOME, readStore, sanitizeUser, verifyPassword } = require("../database/userStore");
+const { ROLE_HOME, readStore, writeStore, sanitizeUser, verifyPassword, hashPassword } = require("../database/userStore");
 const { createSession, endSession, logAuditFromReq } = require("../database/auditStore");
 const { issueToken } = require("../middleware/auth");
 
 const MAX_ATTEMPTS = 3;
 const LOCKOUT_MS = 15 * 60 * 1000;
+const IS_DEV = process.env.NODE_ENV !== "production";
 const loginAttempts = new Map(); // Map<username, { attempts, lockoutUntil }>
 
 function getAuthStatus(_req, res) {
@@ -41,12 +42,13 @@ const loginUser = asyncHandler(async (req, res) => {
   const key = user ? user.username.toLowerCase() : identifier;
   const now = Date.now();
 
-  let record = loginAttempts.get(key);
+  // In development, skip attempt tracking and lockout entirely
+  let record = IS_DEV ? { attempts: 0, lockoutUntil: 0 } : loginAttempts.get(key);
   if (!record || (record.lockoutUntil && record.lockoutUntil <= now)) {
     record = { attempts: 0, lockoutUntil: 0 };
   }
 
-  if (record.lockoutUntil > now) {
+  if (!IS_DEV && record.lockoutUntil > now) {
     await logAuditFromReq(req, {
       actor: user || null,
       actorName: user ? user.displayName : identifier,
@@ -66,11 +68,13 @@ const loginUser = asyncHandler(async (req, res) => {
   }
 
   // Count the attempt BEFORE the slow password check
-  record.attempts += 1;
-  if (record.attempts >= MAX_ATTEMPTS) {
-    record.lockoutUntil = now + LOCKOUT_MS;
+  if (!IS_DEV) {
+    record.attempts += 1;
+    if (record.attempts >= MAX_ATTEMPTS) {
+      record.lockoutUntil = now + LOCKOUT_MS;
+    }
+    loginAttempts.set(key, record);
   }
-  loginAttempts.set(key, record);
 
   if (user && user.status === "disabled") {
     await logAuditFromReq(req, {
@@ -85,7 +89,7 @@ const loginUser = asyncHandler(async (req, res) => {
       portal: "login",
       touchSession: false,
     });
-    return res.status(403).json({ error: "This account has been disabled. Contact your Lead Tech admin." });
+    return res.status(403).json({ error: "This account has been disabled. Contact your administrator." });
   }
 
   const valid = user && (await verifyPassword(password, user.passwordHash));
@@ -211,4 +215,71 @@ const logoutUser = asyncHandler(async (req, res) => {
   res.status(200).json({ status: "signed_out", sessionId: sessionId || null });
 });
 
-module.exports = { getAuthStatus, loginUser, logoutUser };
+// PATCH /api/auth/profile  (any signed-in user updates their own display name / avatar / password)
+const AVATAR_DATA_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const MAX_AVATAR_CHARS = 350000;
+
+const updateProfile = asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  const displayName = String(body.displayName || "").trim();
+  const currentPassword = String(body.currentPassword || "");
+  const newPassword = String(body.newPassword || "");
+  const hasAvatar = Object.prototype.hasOwnProperty.call(body, "avatarUrl");
+  const avatarUrl = hasAvatar ? String(body.avatarUrl || "").trim() : null;
+
+  const fieldErrors = {};
+  if (!displayName) fieldErrors.displayName = "Display name is required.";
+  else if (displayName.length > 80) fieldErrors.displayName = "Keep display name to 80 characters or fewer.";
+
+  if (hasAvatar && avatarUrl) {
+    if (!AVATAR_DATA_RE.test(avatarUrl) || avatarUrl.length > MAX_AVATAR_CHARS) {
+      fieldErrors.avatarUrl = "Choose a PNG, JPG, or WebP image under 250 KB.";
+    }
+  }
+
+  if (newPassword) {
+    if (!currentPassword) fieldErrors.currentPassword = "Enter your current password to change it.";
+    if (newPassword.length < 6) fieldErrors.newPassword = "New password must be at least 6 characters.";
+  }
+
+  if (Object.keys(fieldErrors).length) {
+    return res.status(400).json({ error: "Please fix the highlighted fields.", fieldErrors });
+  }
+
+  const store = await readStore();
+  const user = store.users.find((u) => u.id === req.user.id);
+  if (!user) {
+    return res.status(404).json({ error: "Account not found." });
+  }
+
+  if (newPassword) {
+    const valid = await verifyPassword(currentPassword, user.passwordHash);
+    if (!valid) {
+      return res.status(400).json({
+        error: "Current password is incorrect.",
+        fieldErrors: { currentPassword: "Current password is incorrect." },
+      });
+    }
+    user.passwordHash = await hashPassword(newPassword);
+  }
+
+  user.displayName = displayName;
+  if (hasAvatar) user.avatarUrl = avatarUrl;
+  user.updatedAt = formatTimestamp();
+  await writeStore(store);
+
+  await logAuditFromReq(req, {
+    actor: user,
+    category: "auth",
+    action: "auth.profile_updated",
+    severity: "info",
+    targetType: "account",
+    targetId: user.id,
+    targetLabel: `${user.username} (${user.role})`,
+    details: `${user.displayName} updated their profile${newPassword ? " and password" : ""}.`,
+  });
+
+  res.status(200).json({ user: sanitizeUser(user) });
+});
+
+module.exports = { getAuthStatus, loginUser, logoutUser, updateProfile };

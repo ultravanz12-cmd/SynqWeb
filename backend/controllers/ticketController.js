@@ -1,18 +1,21 @@
 "use strict";
 
 /**
- * Issue tickets: the flow between the three account types.
+ * Issue tickets: the flow between the account types.
  *
- *   End User   reports an issue                       -> status "open"
- *   Lead Tech  assigns it to a developer on the team  -> "assigned"
- *   Developer  starts work, then resolves with a note -> "in_progress" -> "resolved"
- *   End User   confirms the fix                       -> "closed"
- *              or says it is still broken             -> back to "assigned"
- *   Lead Tech  can also close a resolved ticket.
+ *   End User     reports a bug in a system, with a description
+ *                and screenshots                             -> status "open"
+ *   Admin        assigns it to a developer on the team       -> "assigned"
+ *   Developer    starts work, then resolves with a note      -> "in_progress" -> "resolved"
+ *   End User     confirms the fix                            -> "closed"
+ *                or says it is still broken                  -> back to "assigned"
+ *   Admin        can also close a resolved ticket.
+ *   Super Admin  reads every ticket (monitoring) but does not change them.
  *
  * Every route runs behind requireAuth, so req.user is the signed-in account.
  * What each role can see is decided here: End Users see what they reported,
- * Developers see what is assigned to them, Lead Techs see everything.
+ * Developers see what is assigned to them, the Admin and Super Admin see
+ * everything.
  *
  * Users and tickets are read once per request and joined through Maps.
  */
@@ -24,6 +27,22 @@ const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspa
 const { logAuditFromReq } = require("../database/auditStore");
 const { sequelize } = require("../config/database");
 const { QueryTypes } = require("sequelize");
+const {
+  findTicketRef,
+  insertAttachment,
+  listAttachments,
+  readAttachment,
+  deleteAttachmentsForTickets,
+} = require("../database/attachmentStore");
+
+// Staff see every ticket; the Admin works them, the Super Admin monitors them
+const STAFF = new Set(["leadtech", "admin"]);
+
+// Screenshots: one image per upload request, checked by its first bytes
+const ATTACHMENT_TYPES = Object.freeze(["image/png", "image/jpeg", "image/webp"]);
+const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024;
+const MAX_ATTACHMENTS_PER_TICKET = 5;
+const ATTACHMENT_EXTENSIONS = Object.freeze({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" });
 
 const PRIORITIES = Object.freeze(["critical", "high", "medium", "low"]);
 const PRIORITY_SET = new Set(PRIORITIES);
@@ -53,6 +72,7 @@ const STATUS_FILTERS = Object.freeze({
   resolved: new Set(["resolved"]),
   closed: new Set(["closed"]),
   done: new Set(["resolved", "closed"]),
+  archived: null,
 });
 
 const LIMITS = Object.freeze({ title: 120, description: 2000, steps: 2000, note: 500 });
@@ -109,6 +129,8 @@ function toSummary(ticket, ctx, now) {
     assignee: ticket.assigneeId ? personRef(ctx.userById.get(ticket.assigneeId)) : null,
     reopenCount: ticket.reopenCount || 0,
     resolutionNote: ticket.resolutionNote || "",
+    archived: Boolean(ticket.archived),
+    archivedAt: ticket.archivedAt || null,
     dueAt: ticket.dueAt,
     slaState: slaState(ticket, now),
     createdAt: ticket.createdAt,
@@ -125,6 +147,7 @@ function toDetail(ticket, ctx, now) {
     assignedAt: ticket.assignedAt || null,
     startedAt: ticket.startedAt || null,
     closedAt: ticket.closedAt || null,
+    attachments: (ticket.attachments || []).map((a) => toAttachmentRef(a, ctx)),
     history: (ticket.history || []).map((event) => {
       const actor = ctx.userById.get(event.actorId);
       const target = event.assigneeId ? ctx.userById.get(event.assigneeId) : null;
@@ -141,6 +164,56 @@ function toDetail(ticket, ctx, now) {
   };
 }
 
+function toAttachmentRef(row, ctx) {
+  const uploader = row.uploaded_by ? ctx.userById.get(row.uploaded_by) : null;
+  return {
+    id: row.id,
+    fileName: row.file_name,
+    mimeType: row.mime_type,
+    sizeBytes: row.size_bytes,
+    uploadedByName: uploader ? uploader.displayName : "",
+    createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
+  };
+}
+
+function normalizeDbTicket(row, events) {
+  return {
+    id: row.id,
+    code: row.ticket_code,
+    title: row.title,
+    description: row.description || "",
+    steps: row.steps || "",
+    category: row.category,
+    priority: row.priority,
+    status: row.status,
+    projectId: row.project_id || "",
+    reporterId: row.reporter_id || "",
+    assigneeId: row.assignee_id || "",
+    assignedBy: row.assigned_by || "",
+    resolutionNote: row.resolution_note || "",
+    reopenCount: Number(row.reopen_count || 0),
+    archived: Boolean(row.archived),
+    archivedAt: row.archived_at || null,
+    dueAt: row.due_at,
+    assignedAt: row.assigned_at || null,
+    startedAt: row.started_at || null,
+    resolvedAt: row.resolved_at || null,
+    closedAt: row.closed_at || null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    history: Array.isArray(events)
+      ? events.map((ev) => ({
+          type: ev.event_type,
+          at: ev.created_at,
+          note: ev.note || "",
+          actorId: ev.actor_id,
+          assigneeId: ev.assignee_id || "",
+          priority: ev.priority || "",
+        }))
+      : [],
+  };
+}
+
 async function loadContext() {
   const [userStore, workspace] = await Promise.all([readStore(), readWorkspaceStore()]);
   return {
@@ -152,7 +225,7 @@ async function loadContext() {
 
 // What this account may see at all, before any filter
 function canSee(user, ticket) {
-  if (user.role === "leadtech") return true;
+  if (STAFF.has(user.role)) return true;
   if (user.role === "dev") return ticket.assigneeId === user.id;
   return ticket.reporterId === user.id;
 }
@@ -241,6 +314,11 @@ const getTicketMeta = asyncHandler(async (_req, res) => {
     priorities: PRIORITIES,
     slaHours: SLA_HOURS,
     limits: LIMITS,
+    attachments: {
+      types: ATTACHMENT_TYPES,
+      maxBytes: MAX_ATTACHMENT_BYTES,
+      maxFiles: MAX_ATTACHMENTS_PER_TICKET,
+    },
     projects: workspace.projects
       .filter((p) => p.status !== "completed")
       .map((p) => ({ id: p.id, name: p.name, projectCode: p.projectCode })),
@@ -311,9 +389,9 @@ const listTickets = asyncHandler(async (req, res) => {
 
     const search = text(req.query.q).slice(0, 100);
 
-    // Only Lead Tech can filter by assignee
+    // Only staff (Admin, Super Admin) can filter by assignee
     const assigneeId =
-        user.role === "leadtech"
+        STAFF.has(user.role)
             ? text(req.query.assigneeId)
             : "";
 
@@ -339,13 +417,13 @@ const listTickets = asyncHandler(async (req, res) => {
 
     /*
      * VISIBILITY RULE:
-     * Lead Tech can see all tickets.
+     * Staff (Admin, Super Admin) can see all tickets.
      * Other users can see tickets they reported or are assigned to.
      *
      * Replace this condition if your existing canSee() uses
      * a different permission policy.
      */
-    if (user.role !== "leadtech") {
+    if (!STAFF.has(user.role)) {
         conditions.push(`
             (
                 reporter_id = :userId
@@ -363,12 +441,30 @@ const listTickets = asyncHandler(async (req, res) => {
         replacements.assigneeId = assigneeId;
     }
 
-    // Status filter
-    const statusSet = STATUS_FILTERS[statusKey];
+    // Status / Archive filter
+    if (statusKey === "archived") {
+        conditions.push("COALESCE(archived, FALSE) = TRUE");
+    } else {
+        conditions.push("COALESCE(archived, FALSE) = FALSE");
+        const statusSet = STATUS_FILTERS[statusKey];
+        if (statusSet) {
+            conditions.push("status IN (:statuses)");
+            replacements.statuses = [...statusSet];
+        }
+    }
 
-    if (statusSet) {
-        conditions.push("status IN (:statuses)");
-        replacements.statuses = [...statusSet];
+    // Project filter
+    const projectId = text(req.query.projectId);
+    if (projectId) {
+        conditions.push("project_id = :projectId");
+        replacements.projectId = projectId;
+    }
+
+    // Category filter
+    const category = text(req.query.category);
+    if (category) {
+        conditions.push("category = :category");
+        replacements.category = category;
     }
 
     // Priority filter
@@ -433,6 +529,8 @@ const listTickets = asyncHandler(async (req, res) => {
             assigned_by,
             resolution_note,
             reopen_count,
+            archived,
+            archived_at,
             due_at,
             assigned_at,
             started_at,
@@ -472,7 +570,7 @@ const listTickets = asyncHandler(async (req, res) => {
     // Get counts for all visible tickets, independent of filters
     const visibleConditions = [];
 
-    if (user.role !== "leadtech") {
+    if (!STAFF.has(user.role)) {
         visibleConditions.push(`
             (
                 reporter_id = :userId
@@ -492,37 +590,55 @@ const listTickets = asyncHandler(async (req, res) => {
     const countsResult = await sequelize.query(
         `
         SELECT
-            COUNT(*)::INTEGER AS total,
-            COUNT(*) FILTER (WHERE status = 'open')::INTEGER AS open,
-            COUNT(*) FILTER (WHERE status = 'assigned')::INTEGER AS assigned,
-            COUNT(*) FILTER (WHERE status = 'in_progress')::INTEGER AS in_progress,
-            COUNT(*) FILTER (WHERE status = 'resolved')::INTEGER AS resolved,
-            COUNT(*) FILTER (WHERE status = 'closed')::INTEGER AS closed,
+            COUNT(*) FILTER (WHERE COALESCE(archived, FALSE) = FALSE)::INTEGER AS all,
+            COUNT(*) FILTER (WHERE COALESCE(archived, FALSE) = FALSE)::INTEGER AS total,
+            COUNT(*) FILTER (WHERE COALESCE(archived, FALSE) = FALSE AND status = 'open')::INTEGER AS open,
+            COUNT(*) FILTER (WHERE COALESCE(archived, FALSE) = FALSE AND status = 'assigned')::INTEGER AS assigned,
+            COUNT(*) FILTER (WHERE COALESCE(archived, FALSE) = FALSE AND status = 'in_progress')::INTEGER AS in_progress,
+            COUNT(*) FILTER (WHERE COALESCE(archived, FALSE) = FALSE AND status IN ('assigned', 'in_progress'))::INTEGER AS active,
+            COUNT(*) FILTER (WHERE COALESCE(archived, FALSE) = FALSE AND status = 'resolved')::INTEGER AS resolved,
+            COUNT(*) FILTER (WHERE COALESCE(archived, FALSE) = FALSE AND status = 'closed')::INTEGER AS closed,
+            COUNT(*) FILTER (WHERE COALESCE(archived, FALSE) = FALSE AND status IN ('resolved', 'closed'))::INTEGER AS done,
+            COUNT(*) FILTER (WHERE COALESCE(archived, FALSE) = TRUE)::INTEGER AS archived,
             COUNT(*) FILTER (
-                WHERE due_at < CURRENT_TIMESTAMP
+                WHERE COALESCE(archived, FALSE) = FALSE
+                AND due_at < CURRENT_TIMESTAMP
                 AND status NOT IN ('resolved', 'closed')
-            )::INTEGER AS overdue
+            )::INTEGER AS overdue,
+            COUNT(*) FILTER (
+                WHERE COALESCE(archived, FALSE) = FALSE
+                AND priority = 'critical'
+                AND status IN ('open', 'assigned', 'in_progress')
+            )::INTEGER AS "criticalActive",
+            COUNT(*) FILTER (
+                WHERE COALESCE(archived, FALSE) = FALSE
+                AND status IN ('resolved', 'closed')
+                AND DATE(resolved_at) = CURRENT_DATE
+            )::INTEGER AS "resolvedToday"
         FROM public.tickets
         ${visibleWhere}
         `,
         {
             replacements: assigneeId
-                ? { assigneeId, ...(user.role !== "leadtech" ? { userId: user.id } : {}) }
-                : (user.role !== "leadtech" ? { userId: user.id } : {}),
+                ? { assigneeId, ...(!STAFF.has(user.role) ? { userId: user.id } : {}) }
+                : (!STAFF.has(user.role) ? { userId: user.id } : {}),
             type: QueryTypes.SELECT
         }
     );
 
+    const ctx = await loadContext();
+    const now = Date.now();
+    const mappedTickets = tickets.map((row) => toSummary(normalizeDbTicket(row), ctx, now));
     const total = totalResult.total;
 
     return res.status(200).json({
-        tickets,
+        tickets: mappedTickets,
         counts: countsResult[0],
         pagination: {
             page,
             limit,
             total,
-            totalPages: Math.ceil(total / limit)
+            totalPages: Math.max(1, Math.ceil(total / limit))
         }
     });
 });
@@ -536,7 +652,7 @@ const getTicket = asyncHandler(async (req, res) => {
   const conditions = [];
   const replacements = {};
 
-  if (user.role !== "leadtech") {
+  if (!STAFF.has(user.role)) {
     conditions.push(
       `(reporter_id = :userId OR assignee_id = :userId)`
     );
@@ -564,6 +680,8 @@ const getTicket = asyncHandler(async (req, res) => {
        assigned_by,
        resolution_note,
        reopen_count,
+       archived,
+       archived_at,
        due_at,
        assigned_at,
        started_at,
@@ -572,8 +690,7 @@ const getTicket = asyncHandler(async (req, res) => {
        created_at,
        updated_at
      FROM public.tickets
-     ${whereClause}
-     AND (ticket_code = :ticketId OR id = :ticketId)
+     ${whereClause ? `${whereClause} AND` : "WHERE"} (ticket_code = :ticketId OR id = :ticketId)
      LIMIT 1`,
     {
       replacements: {
@@ -586,9 +703,9 @@ const getTicket = asyncHandler(async (req, res) => {
 
   if (!ticket || ticket.length === 0) return notFound(res);
 
-  // Additional visibility check for non-leadtech users
+  // Additional visibility check for non-staff users
   // (the query already filters, but double-check for safety)
-  if (user.role !== "leadtech") {
+  if (!STAFF.has(user.role)) {
     const ticketObj = ticket[0];
     if (
       ticketObj.reporter_id !== user.id &&
@@ -598,8 +715,19 @@ const getTicket = asyncHandler(async (req, res) => {
     }
   }
 
-  const ctx = await loadContext();
-  const detail = toDetail(ticket[0], ctx, Date.now());
+  const [events, attachments, ctx] = await Promise.all([
+    sequelize.query(
+      `SELECT event_type, actor_id, assignee_id, priority, note, created_at
+       FROM public.ticket_events
+       WHERE ticket_id = :id
+       ORDER BY created_at ASC`,
+      { replacements: { id: ticket[0].id }, type: QueryTypes.SELECT }
+    ),
+    listAttachments(ticket[0].id),
+    loadContext(),
+  ]);
+
+  const detail = toDetail({ ...normalizeDbTicket(ticket[0], events), attachments }, ctx, Date.now());
   await logAuditFromReq(req, {
     category: "ticket",
     action: "ticket.viewed",
@@ -638,7 +766,7 @@ function validateReport(body, ctx) {
   return { report, fieldErrors };
 }
 
-// POST /api/tickets  (End User reports an issue)
+// POST /api/tickets  (End User reports an issue, or staff log one for them)
 const createTicket = asyncHandler(async (req, res) => {
   const ctx = await loadContext();
   const { report, fieldErrors } = validateReport(req.body || {}, ctx);
@@ -646,12 +774,59 @@ const createTicket = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Please fix the highlighted fields.", fieldErrors });
   }
 
-  const workspace = ctx.workspace;
-  workspace.ticketSeq += 1;
+  // ISO strings in UTC. The SQL casts them to TIMESTAMPTZ: a TIMESTAMP column
+  // ignores the "Z" of a plain string and would store the UTC clock time.
   const now = formatTimestamp();
+  const id = `tck-${crypto.randomUUID().slice(0, 8)}`;
+  const dueAt = dueAtFor(now, report.priority);
+
+  const [seqRow] = await sequelize.query(
+    `SELECT COALESCE(MAX(CAST(NULLIF(REGEXP_REPLACE(ticket_code, '[^0-9]', '', 'g'), '') AS INTEGER)), 1000) + 1 AS next_seq
+     FROM public.tickets`,
+    { type: QueryTypes.SELECT }
+  );
+  const code = `TCK-${seqRow ? seqRow.next_seq : 1001}`;
+
+  await sequelize.query(
+    `INSERT INTO public.tickets (
+       id, ticket_code, title, description, steps, category, priority, status,
+       project_id, reporter_id, assignee_id, assigned_by, resolution_note,
+       reopen_count, archived, due_at, created_at, updated_at
+     ) VALUES (
+       :id, :code, :title, :description, :steps, :category, :priority, 'open',
+       :projectId, :reporterId, NULL, NULL, '',
+       0, FALSE, CAST(:dueAt AS TIMESTAMPTZ), CAST(:now AS TIMESTAMPTZ), CAST(:now AS TIMESTAMPTZ)
+     )`,
+    {
+      replacements: {
+        id,
+        code,
+        title: report.title,
+        description: report.description,
+        steps: report.steps,
+        category: report.category,
+        priority: report.priority,
+        projectId: report.projectId || null,
+        reporterId: req.user.id,
+        dueAt,
+        now,
+      },
+      type: QueryTypes.INSERT,
+    }
+  );
+
+  await sequelize.query(
+    `INSERT INTO public.ticket_events (ticket_id, event_type, actor_id, priority, note, created_at)
+     VALUES (:id, 'reported', :actorId, :priority, '', CAST(:now AS TIMESTAMPTZ))`,
+    {
+      replacements: { id, actorId: req.user.id, priority: report.priority, now },
+      type: QueryTypes.INSERT,
+    }
+  );
+
   const ticket = {
-    id: `tck-${crypto.randomUUID().slice(0, 8)}`,
-    code: `TCK-${workspace.ticketSeq}`,
+    id,
+    code,
     ...report,
     status: "open",
     reporterId: req.user.id,
@@ -663,13 +838,14 @@ const createTicket = asyncHandler(async (req, res) => {
     closedAt: null,
     resolutionNote: "",
     reopenCount: 0,
-    dueAt: dueAtFor(now, report.priority),
+    archived: false,
+    archivedAt: null,
+    dueAt,
     createdAt: now,
     updatedAt: now,
+    attachments: [],
     history: [{ type: "reported", actorId: req.user.id, at: now, priority: report.priority }],
   };
-  workspace.tickets.unshift(ticket);
-  await writeWorkspaceStore(workspace);
 
   await logAuditFromReq(req, {
     category: "ticket",
@@ -693,7 +869,7 @@ function assigneeProblem(user, profile) {
   return "";
 }
 
-// PATCH /api/tickets/:id/assign  { assigneeId, priority?, note? }  (Lead Tech)
+// PATCH /api/tickets/:id/assign  { assigneeId, priority?, note? }  (Admin, Super Admin)
 const assignTicket = asyncHandler(async (req, res) => {
   const body = req.body || {};
   const ctx = await loadContext();
@@ -761,11 +937,11 @@ const assignTicket = asyncHandler(async (req, res) => {
  * tickets they reported (canSee already guarantees both).
  */
 const STATUS_ACTIONS = Object.freeze({
-  start: { role: "dev", from: ["assigned"], noteRequired: false },
-  resolve: { role: "dev", from: ["assigned", "in_progress"], noteRequired: true },
-  confirm: { role: "enduser", from: ["resolved"], noteRequired: false },
-  reopen: { role: "enduser", from: ["resolved"], noteRequired: true },
-  close: { role: "leadtech", from: ["resolved"], noteRequired: false },
+  start: { roles: ["dev"], from: ["assigned"], noteRequired: false },
+  resolve: { roles: ["dev"], from: ["assigned", "in_progress"], noteRequired: true },
+  confirm: { roles: ["enduser"], from: ["resolved"], noteRequired: false },
+  reopen: { roles: ["enduser"], from: ["resolved"], noteRequired: true },
+  close: { roles: ["admin", "leadtech"], from: ["resolved"], noteRequired: false },
 });
 
 const NOTE_PROMPTS = {
@@ -806,7 +982,7 @@ const updateTicketStatus = asyncHandler(async (req, res) => {
   if (!rule) {
     return res.status(400).json({ error: `Action must be one of: ${Object.keys(STATUS_ACTIONS).join(", ")}.` });
   }
-  if (req.user.role !== rule.role) {
+  if (!rule.roles.includes(req.user.role)) {
     return res.status(403).json({ error: "Your account type cannot do this." });
   }
 
@@ -878,12 +1054,245 @@ function workloadByAssignee(tickets) {
   return stats;
 }
 
+// PATCH /api/tickets/:id/archive  { archived: true | false }  (Admin, Super Admin)
+const archiveTicket = asyncHandler(async (req, res) => {
+  const ticketId = text(req.params.id);
+  const archived = req.body && req.body.archived !== undefined ? Boolean(req.body.archived) : true;
+  const now = formatTimestamp();
+
+  const updated = await sequelize.query(
+    `UPDATE public.tickets
+     SET archived = :archived,
+         archived_at = CAST(:archivedAt AS TIMESTAMPTZ),
+         updated_at = CAST(:now AS TIMESTAMPTZ)
+     WHERE id = :ticketId OR ticket_code = :ticketId
+     RETURNING id, ticket_code, archived, archived_at`,
+    {
+      replacements: {
+        ticketId,
+        archived,
+        archivedAt: archived ? now : null,
+        now,
+      },
+      type: QueryTypes.SELECT,
+    }
+  );
+
+  if (!updated || !updated.length) return notFound(res);
+
+  await sequelize.query(
+    `INSERT INTO public.ticket_events (ticket_id, event_type, actor_id, note, created_at)
+     VALUES (:id, :eventType, :actorId, '', CAST(:now AS TIMESTAMPTZ))`,
+    {
+      replacements: {
+        id: updated[0].id,
+        eventType: archived ? "archived" : "unarchived",
+        actorId: req.user.id,
+        now,
+      },
+      type: QueryTypes.INSERT,
+    }
+  );
+
+  res.status(200).json({
+    id: updated[0].id,
+    code: updated[0].ticket_code,
+    archived: Boolean(updated[0].archived),
+    archivedAt: updated[0].archived_at,
+  });
+});
+
+// DELETE /api/tickets/:id  (Admin, Super Admin)
+const deleteTicket = asyncHandler(async (req, res) => {
+  const ticketId = text(req.params.id);
+  const deleted = await sequelize.query(
+    `DELETE FROM public.tickets
+     WHERE id = :ticketId OR ticket_code = :ticketId
+     RETURNING id, ticket_code`,
+    {
+      replacements: { ticketId },
+      type: QueryTypes.SELECT,
+    }
+  );
+
+  if (!deleted || !deleted.length) return notFound(res);
+  await deleteAttachmentsForTickets([deleted[0].id]);
+  res.status(200).json({ deleted: true, id: deleted[0].id, code: deleted[0].ticket_code });
+});
+
+// POST /api/tickets/bulk  { ids: string[], action: 'archive' | 'unarchive' | 'delete' }  (Admin, Super Admin)
+const bulkTickets = asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  const action = text(body.action).toLowerCase();
+  const rawIds = Array.isArray(body.ids) ? body.ids : [];
+  const ids = [...new Set(rawIds.map((v) => text(v)).filter(Boolean))].slice(0, MAX_PAGE_SIZE);
+
+  if (!ids.length) {
+    return res.status(400).json({ error: "Select at least one ticket." });
+  }
+  if (!["archive", "unarchive", "delete"].includes(action)) {
+    return res.status(400).json({ error: "Bulk action must be archive, unarchive, or delete." });
+  }
+
+  if (action === "delete") {
+    const deleted = await sequelize.query(
+      `DELETE FROM public.tickets WHERE id IN (:ids) RETURNING id`,
+      { replacements: { ids }, type: QueryTypes.SELECT }
+    );
+    await deleteAttachmentsForTickets(deleted.map((r) => r.id));
+    return res.status(200).json({ action, count: deleted.length, ids: deleted.map((r) => r.id) });
+  }
+
+  const archived = action === "archive";
+  const now = formatTimestamp();
+  const updated = await sequelize.query(
+    `UPDATE public.tickets
+     SET archived = :archived,
+         archived_at = CAST(:archivedAt AS TIMESTAMPTZ),
+         updated_at = CAST(:now AS TIMESTAMPTZ)
+     WHERE id IN (:ids)
+     RETURNING id`,
+    {
+      replacements: { ids, archived, archivedAt: archived ? now : null, now },
+      type: QueryTypes.SELECT,
+    }
+  );
+
+  if (updated.length) {
+    const eventType = archived ? "archived" : "unarchived";
+    await sequelize.query(
+      `INSERT INTO public.ticket_events (ticket_id, event_type, actor_id, note, created_at)
+       SELECT id, :eventType, :actorId, '', CAST(:now AS TIMESTAMPTZ)
+       FROM public.tickets
+       WHERE id IN (:updatedIds)`,
+      {
+        replacements: {
+          eventType,
+          actorId: req.user.id,
+          now,
+          updatedIds: updated.map((r) => r.id),
+        },
+        type: QueryTypes.INSERT,
+      }
+    );
+  }
+
+  return res.status(200).json({ action, count: updated.length, ids: updated.map((r) => r.id) });
+});
+
+/** PNG, JPEG or WebP by the file's first bytes; null for anything else. */
+function sniffImageType(buffer) {
+  if (buffer.length >= 8 && buffer.readUInt32BE(0) === 0x89504e47 && buffer.readUInt32BE(4) === 0x0d0a1a0a) {
+    return "image/png";
+  }
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (buffer.length >= 12 && buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP") {
+    return "image/webp";
+  }
+  return null;
+}
+
+// The name the browser sent (X-File-Name, URI-encoded), without paths or control characters
+function cleanFileName(header, mimeType, index) {
+  let name = "";
+  try {
+    name = decodeURIComponent(String(header || ""));
+  } catch {
+    name = "";
+  }
+  name = name.split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f"]/g, "").trim().slice(0, 120);
+  return name || `screenshot-${index}.${ATTACHMENT_EXTENSIONS[mimeType]}`;
+}
+
+// Content-Disposition for a stored name (ASCII fallback plus the UTF-8 original)
+function dispositionFor(fileName) {
+  const ascii = fileName.replace(/[^A-Za-z0-9._-]/g, "_") || "screenshot";
+  return `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
+}
+
+// POST /api/tickets/:id/attachments  (raw PNG/JPEG/WebP body; End User who reported it, or staff)
+const uploadAttachment = asyncHandler(async (req, res) => {
+  const content = Buffer.isBuffer(req.body) ? req.body : null;
+  if (!content || !content.length) {
+    return res.status(400).json({ error: "Attach a PNG, JPEG or WebP screenshot." });
+  }
+  const mimeType = sniffImageType(content);
+  if (!mimeType) {
+    return res.status(400).json({ error: "Only PNG, JPEG or WebP screenshots can be attached." });
+  }
+
+  const ticket = await findTicketRef(text(req.params.id));
+  const mayAttach = ticket && (STAFF.has(req.user.role) || ticket.reporter_id === req.user.id);
+  if (!mayAttach) return notFound(res);
+  if (ticket.status === "closed") {
+    return res.status(409).json({ error: `${ticket.ticket_code} is closed, so it cannot take new screenshots.` });
+  }
+
+  const row = await insertAttachment({
+    id: `att-${crypto.randomUUID().slice(0, 12)}`,
+    ticketId: ticket.id,
+    fileName: cleanFileName(req.get("x-file-name"), mimeType, 1),
+    mimeType,
+    content,
+    uploadedBy: req.user.id,
+    maxPerTicket: MAX_ATTACHMENTS_PER_TICKET,
+  });
+  if (!row) {
+    return res.status(409).json({
+      error: `${ticket.ticket_code} already has ${MAX_ATTACHMENTS_PER_TICKET} screenshots, the most a ticket can have.`,
+    });
+  }
+
+  await logAuditFromReq(req, {
+    category: "ticket",
+    action: "ticket.attachment_added",
+    severity: "info",
+    targetType: "ticket",
+    targetId: ticket.ticket_code,
+    targetLabel: `${ticket.ticket_code}: ${ticket.title}`,
+    details: `Attached screenshot "${row.file_name}" (${Math.ceil(row.size_bytes / 1024)} KB) to ${ticket.ticket_code}.`,
+    metadata: { ticketId: ticket.id, attachmentId: row.id, mimeType, sizeBytes: row.size_bytes },
+  });
+
+  const ctx = { userById: new Map([[req.user.id, req.user]]) };
+  res.status(201).json({ attachment: toAttachmentRef(row, ctx) });
+});
+
+// GET /api/tickets/:id/attachments/:attachmentId  (anyone who can see the ticket)
+const getAttachment = asyncHandler(async (req, res) => {
+  const ticket = await findTicketRef(text(req.params.id));
+  const visible = ticket && canSee(req.user, { reporterId: ticket.reporter_id, assigneeId: ticket.assignee_id });
+  if (!visible) return notFound(res);
+
+  const file = await readAttachment(ticket.id, text(req.params.attachmentId));
+  if (!file) {
+    return res.status(404).json({ error: "Screenshot not found." });
+  }
+
+  res.set({
+    "Content-Type": file.mime_type,
+    "Content-Length": String(file.content.length),
+    "Content-Disposition": dispositionFor(file.file_name),
+    "Cache-Control": "private, max-age=3600",
+  });
+  res.status(200).send(file.content);
+});
+
 module.exports = {
+  ATTACHMENT_TYPES,
+  MAX_ATTACHMENT_BYTES,
+  uploadAttachment,
+  getAttachment,
   getTicketMeta,
   listTickets,
   getTicket,
   createTicket,
   assignTicket,
   updateTicketStatus,
+  archiveTicket,
+  deleteTicket,
+  bulkTickets,
   workloadByAssignee,
 };

@@ -1,16 +1,16 @@
 /**
- * Dev Team module for the Lead Tech dashboard (#dev-team), the Dashboard's
- * "Dev Team Capacity" card, and the Admin review card for specialty change
- * requests in App Settings (#settings).
+ * Dev Team module for the Admin and the Super Admin (#dev-team), the
+ * Dashboard's "Dev Team Capacity" card, and the Super Admin review card for
+ * specialty change requests in App Settings (#settings).
  *
  * Data comes from GET /api/workspace/team: developers on the team (account
  * joined with team profile and their ticket workload) and the active
  * developer accounts that can still be added. Tabs and the top-bar search
  * filter that cached data in the browser, so typing never triggers a request.
  *
- * A Lead Tech creates developer accounts here ("Add Developer"). A developer's
- * specialty is locked afterwards: a Lead Tech files a change request and an
- * Admin approves or rejects it in App Settings.
+ * An Admin or the Super Admin creates developer accounts here ("Add
+ * Developer"). A developer's specialty is locked afterwards: a change request
+ * is filed here and a Super Admin approves or rejects it in App Settings.
  *
  * Requests go through window.SynqTickets.api, which sends the login token.
  */
@@ -71,10 +71,6 @@
         return Math.round(hours / 24) + 'd ago';
     }
 
-    function plural(n, word) {
-        return n + ' ' + word + (n === 1 ? '' : 's');
-    }
-
     // Authenticated JSON request (shared helper adds the login token)
     function requestJson(url, options) {
         if (!window.SynqTickets) {
@@ -112,7 +108,7 @@
     })();
 
     // =====================================================================
-    // Dev Team (Lead Tech)
+    // Dev Team (Admin)
     // =====================================================================
     function initDevTeam() {
         const view = byId('view-dev-team');
@@ -122,7 +118,6 @@
         }
 
         const dom = {
-            addBtn: byId('team-add-dev-btn'),
             tabs: Array.from(document.querySelectorAll('#team-filter-tabs [data-team-filter]')),
             panel: byId('team-roster-panel'),
             rosterTitle: byId('team-roster-title'),
@@ -131,13 +126,6 @@
             dashboardView: byId('view-dashboard'),
             capacityList: byId('dev-capacity-list'),
             dashboardAddBtn: byId('add-dev-btn'),
-            health: {
-                load: byId('team-health-load'),
-                loadSub: byId('team-health-load-sub'),
-                backlog: byId('team-health-backlog'),
-                duty: byId('team-health-duty'),
-                expertise: byId('team-health-expertise')
-            },
             add: {
                 modal: byId('team-add-modal'),
                 form: byId('team-add-form'),
@@ -226,8 +214,6 @@
             members: [],
             candidates: [],
             summary: null,
-            openTickets: [],
-            openCount: 0,
             addMode: 'new',
             loaded: false,
             loading: false,
@@ -325,7 +311,7 @@
             spec.appendChild(el('span', 'tag-neutral', m.specialty));
             if (m.pendingSpecialtyRequest) {
                 spec.appendChild(el('div', 'status-note',
-                    'Requested: ' + m.pendingSpecialtyRequest.requestedSpecialty + ' (awaiting Admin)'));
+                    'Requested: ' + m.pendingSpecialtyRequest.requestedSpecialty + ' (awaiting Super Admin)'));
             }
 
             const critical = el('td');
@@ -400,8 +386,8 @@
                 case 'available': return 'No developers are available right now.';
                 case 'at-capacity': return 'Nobody is at capacity.';
                 case 'out-of-office': return 'Nobody is out of office.';
-                case 'pending-requests': return 'No specialty change requests are waiting for an Admin.';
-                default: return 'No developers on the team yet. Use "Add Developer" to create their account.';
+                case 'pending-requests': return 'No specialty change requests are waiting for a Super Admin.';
+                default: return 'No developers are on the team yet.';
             }
         }
 
@@ -433,43 +419,6 @@
                 const badge = tab.querySelector('[data-team-count]');
                 if (badge) badge.textContent = '(' + (counts[tab.dataset.teamFilter] || 0) + ')';
             });
-        }
-
-        function renderHealth() {
-            const h = dom.health;
-            const s = state.summary;
-            if (!s) return;
-
-            if (h.load) {
-                h.load.textContent = s.onDutyCapacity > 0
-                    ? s.onDutyActiveTickets + ' / ' + s.onDutyCapacity + ' max capacity'
-                    : 'No on-duty capacity';
-            }
-            if (h.loadSub) {
-                h.loadSub.textContent = s.onDutyCapacity > 0
-                    ? Math.round((s.onDutyActiveTickets / s.onDutyCapacity) * 100) + '% total load'
-                    : 'Add developers or mark them available';
-            }
-
-            if (h.backlog) {
-                h.backlog.textContent = plural(state.openCount, 'ticket') + ' waiting';
-            }
-            if (h.duty) {
-                const onDuty = (s.available || 0) + (s.atCapacity || 0);
-                h.duty.textContent = plural(onDuty, 'dev') + ' active, ' + (s.outOfOffice || 0) + ' out of office' +
-                    (s.disabled ? ', ' + s.disabled + ' disabled' : '');
-            }
-            if (h.expertise) {
-                const tally = new Map();
-                state.openTickets.forEach(function (t) {
-                    if (t.category) tally.set(t.category, (tally.get(t.category) || 0) + 1);
-                });
-                const top = Array.from(tally.entries())
-                    .sort(function (a, b) { return b[1] - a[1]; })
-                    .slice(0, 2)
-                    .map(function (entry) { return entry[0]; });
-                h.expertise.textContent = top.length ? top.join(', ') : 'No unassigned tickets';
-            }
         }
 
         // Dashboard "Dev Team Capacity" card: the busiest on-duty developers
@@ -648,7 +597,7 @@
         async function openAddModal(event) {
             const a = dom.add;
             if (!a.modal || !a.form) return;
-            addOpener = event && event.currentTarget ? event.currentTarget : dom.addBtn;
+            addOpener = event && event.currentTarget ? event.currentTarget : dom.dashboardAddBtn;
             resetAddForm();
             applyAddMode('new', false);
             renderCandidates();
@@ -657,7 +606,6 @@
             loadTeam();
         }
 
-        if (dom.addBtn) dom.addBtn.addEventListener('click', openAddModal);
         if (dom.dashboardAddBtn) {
             dom.dashboardAddBtn.setAttribute('aria-haspopup', 'dialog');
             dom.dashboardAddBtn.setAttribute('aria-controls', 'team-add-modal');
@@ -796,7 +744,6 @@
         function renderAll() {
             renderCounts();
             renderRoster();
-            renderHealth();
             renderCandidates();
             renderCapacityCard();
         }
@@ -806,19 +753,10 @@
             state.loading = true;
             if (!state.loaded && dom.rosterMeta) dom.rosterMeta.textContent = 'Loading team...';
             try {
-                // Team and the unassigned backlog in parallel (one request each)
-                const results = await Promise.all([
-                    requestJson(API_BASE),
-                    requestJson('/api/tickets?status=open&limit=100').catch(function () { return null; })
-                ]);
-                const data = results[0];
+                const data = await requestJson(API_BASE);
                 state.members = Array.isArray(data.members) ? data.members : [];
                 state.candidates = Array.isArray(data.candidates) ? data.candidates : [];
                 state.summary = data.summary || null;
-                if (results[1]) {
-                    state.openTickets = results[1].tickets || [];
-                    state.openCount = results[1].counts ? results[1].counts.open : state.openTickets.length;
-                }
                 state.loaded = true;
                 renderAll();
             } catch (err) {
@@ -1129,7 +1067,7 @@
             const fragment = document.createDocumentFragment();
             if (!tickets.length) {
                 fragment.appendChild(el('li', 'ticket-mini-empty',
-                    'Nothing assigned right now. Assign tickets from the Triage Queue.'));
+                    'Nothing assigned right now.'));
             }
             tickets.forEach(function (ticket) {
                 const li = el('li', 'ticket-mini-item');
@@ -1193,7 +1131,7 @@
                         openConfirm({
                             title: 'Cancel Specialty Request',
                             message: 'Cancel the request to change ' + member.displayName + ' from ' + member.specialty +
-                                ' to ' + pending.requestedSpecialty + '? The Admin will no longer see it.',
+                                ' to ' + pending.requestedSpecialty + '? The Super Admin will no longer see it.',
                             confirmLabel: 'Cancel Request',
                             run: async function () {
                                 await requestJson(API_BASE + '/specialty-requests/' + encodeURIComponent(pending.id), { method: 'DELETE' });
@@ -1360,7 +1298,7 @@
                     });
                     await loadTeam();
                     closeDialog();
-                    toast('success', 'Request sent. An Admin will review the change to ' + f.requested.value + '.');
+                    toast('success', 'Request sent. A Super Admin will review the change to ' + f.requested.value + '.');
                 } catch (err) {
                     const fieldErrors = err.fieldErrors || {};
                     if (fieldErrors.requestedSpecialty) setFieldError(f.requested, f.requestedError, fieldErrors.requestedSpecialty);
@@ -1480,7 +1418,7 @@
     }
 
     // =====================================================================
-    // Specialty change review (Admin, App Settings)
+    // Specialty change review (Super Admin, App Settings)
     // =====================================================================
     function initSpecialtyReview() {
         const view = byId('view-settings');
@@ -1522,7 +1460,7 @@
             const reason = el('td', 'cell-reason', r.reason);
 
             const when = el('td');
-            when.appendChild(el('div', 'cell-primary', r.requestedBy || 'Lead Tech'));
+            when.appendChild(el('div', 'cell-primary', r.requestedBy || 'Admin'));
             when.appendChild(el('div', 'cell-secondary', timeAgo(r.createdAt)));
 
             const actions = el('td');
@@ -1613,9 +1551,13 @@
         if (!view.hidden) loadRequests();
     }
 
+    // Each part runs only for the roles whose API it calls: the Dev Team for the
+    // Admin and the Super Admin, the specialty review for the Super Admin
     function init() {
-        initDevTeam();
-        initSpecialtyReview();
+        const session = window.SynqTickets ? window.SynqTickets.getSession() : null;
+        const role = session ? session.role : '';
+        if (role === 'admin' || role === 'leadtech') initDevTeam();
+        if (role === 'leadtech') initSpecialtyReview();
     }
 
     if (document.readyState === 'loading') {
