@@ -43,7 +43,6 @@ const ALL_MODULES = Object.freeze([
   "tickets",
   "dev-team",
   "sla-analytics",
-  "system-monitor",
   "audit-logs",
   "settings",
 ]);
@@ -52,7 +51,6 @@ const ALL_MODULES = Object.freeze([
 // portal module, so they see all of the Admin's screens as well as their own.
 const ROLE_DEFAULT_MODULES = Object.freeze({
   leadtech: [
-    "system-monitor",
     "dashboard",
     "tickets",
     "projects",

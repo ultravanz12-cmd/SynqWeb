@@ -2050,70 +2050,7 @@
     </div>
   </div>
 
-  <!-- System error details (Super Admin) -->
-  <div id="monitor-error-modal" class="modal-backdrop" hidden>
-    <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="monitor-error-title"
-      aria-describedby="monitor-error-message">
-      <div class="modal-card__header">
-        <h2 id="monitor-error-title" class="modal-card__title">System Error</h2>
-        <button type="button" id="monitor-error-close" class="icon-btn" aria-label="Close error details">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <div class="modal-card__body">
-        <p id="monitor-error-message" class="monitor-detail__message"></p>
-        <dl class="monitor-detail">
-          <div>
-            <dt>Status</dt>
-            <dd id="monitor-error-status"></dd>
-          </div>
-          <div>
-            <dt>Source</dt>
-            <dd id="monitor-error-source"></dd>
-          </div>
-          <div>
-            <dt>Request</dt>
-            <dd id="monitor-error-request" class="cell-mono"></dd>
-          </div>
-          <div>
-            <dt>Times seen</dt>
-            <dd id="monitor-error-count"></dd>
-          </div>
-          <div>
-            <dt>First seen</dt>
-            <dd id="monitor-error-first"></dd>
-          </div>
-          <div>
-            <dt>Last seen</dt>
-            <dd id="monitor-error-last"></dd>
-          </div>
-          <div>
-            <dt>Last account</dt>
-            <dd id="monitor-error-user"></dd>
-          </div>
-          <div>
-            <dt>IP address</dt>
-            <dd id="monitor-error-ip" class="cell-mono"></dd>
-          </div>
-          <div class="monitor-detail__wide">
-            <dt>Browser</dt>
-            <dd id="monitor-error-agent"></dd>
-          </div>
-        </dl>
-        <section class="ticket-section" aria-labelledby="monitor-error-detail-title">
-          <h3 id="monitor-error-detail-title" class="ticket-section__title">Technical detail</h3>
-          <pre id="monitor-error-detail" class="monitor-detail__trace" tabindex="0"></pre>
-        </section>
-        <p id="monitor-error-form-error" class="form-error" role="alert" hidden></p>
-      </div>
-      <div class="modal-card__footer">
-        <button type="button" id="monitor-error-cancel" class="btn btn--outline btn--sm">Close</button>
-        <button type="button" id="monitor-error-toggle" class="btn btn--primary btn--sm">Mark Resolved</button>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Confirm Remove User Modal -->
   <div id="delete-user-modal" class="modal-backdrop" hidden>
