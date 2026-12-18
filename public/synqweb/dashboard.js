@@ -40,12 +40,6 @@
             searchPlaceholder: 'Search analytics, metrics, or SLAs...',
             title: 'SLA & Analytics | SynqWeb'
         },
-        'system-monitor': {
-            section: 'System Monitor',
-            page: 'Errors & Health',
-            searchPlaceholder: 'Search errors...',
-            title: 'System Monitor | SynqWeb'
-        },
         'audit-logs': {
             section: 'Audit Logs',
             page: 'System Activity & Security',
@@ -151,6 +145,9 @@
         const allowedModulesSet = new Set(allowedModules);
         const topbarRoleBadge = document.getElementById('topbar-role-badge');
         const topbarProfileBtn = document.getElementById('topbar-profile-btn');
+
+
+
 
         // The Admin's settings screen only manages Developer and End User accounts
         if (!isSuperAdmin) {
