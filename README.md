@@ -108,7 +108,7 @@ Each role is sent to its own portal at sign-in, and opening another role's porta
 
 ### Demo Accounts
 
-Sign in at `http://localhost:3000` with either the email or the username. Change these passwords before any real deployment.
+Sign in at `http://localhost:3001` with either the email or the username. Change these passwords before any real deployment.
 
 | Role | Email | Username | Password | Notes |
 | --- | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ Sign in at `http://localhost:3000` with either the email or the username. Change
 
 Sign-in currently reads accounts from `backend/database/data/users-store.json`, not from PostgreSQL. The default accounts are written to that file only when it does not exist yet, so an account added to the defaults later must be added to an existing file by hand or created in **App Settings**.
 
-Open the sign-in page from the backend (`http://localhost:3000`), not from Live Server or by opening the file: the page sends the password to `/api/auth/login` on the same address, and any other server answers with "Invalid username or password".
+Open the sign-in page from the backend (`http://localhost:3001`), not from Live Server or by opening the file: the page sends the password to `/api/auth/login` on the same address, and any other server answers with "Invalid username or password".
 
 ## Ticket Flow
 

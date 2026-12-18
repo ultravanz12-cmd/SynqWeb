@@ -89,11 +89,18 @@ const createProject = asyncHandler(async (req, res) => {
     : "medium";
   const progressPct = Math.min(100, Math.max(0, Number.parseInt(body.progressPct || "0", 10) || 0));
   const dueDate = String(body.dueDate || "").trim();
+  const projectUrl = normalizeProjectUrl(body.projectUrl);
   const logoUrl = normalizeProjectLogo(body.logoUrl);
   const description = String(body.description || "").trim();
 
   if (!name || !clientName || !leadName) {
     return res.status(400).json({ error: "Project name, client, and lead are required." });
+  }
+  if (projectUrl === null) {
+    return res.status(400).json({ error: "Project URL must use http:// or https://." });
+  }
+  if (!projectUrl) {
+    return res.status(400).json({ error: "A project URL is required." });
   }
   if (logoUrl === null) {
     return res.status(400).json({ error: "Project logo must be a PNG, JPEG, or WebP image (max 500 KB)." });
@@ -102,7 +109,6 @@ const createProject = asyncHandler(async (req, res) => {
   const store = await readWorkspaceStore();
   const nextNumber = store.projects.length + 101;
   const projectCode = String(body.projectCode || `PRJ-${nextNumber}`).trim().toUpperCase();
-  const projectUrl = `/synqweb/dashboard.html?project=${encodeURIComponent(projectCode)}#projects`;
 
   if (store.projects.some((p) => p.projectCode.toUpperCase() === projectCode)) {
     return res.status(409).json({ error: "A project with that code already exists." });
@@ -165,6 +171,9 @@ const updateProject = asyncHandler(async (req, res) => {
     const parsedUrl = normalizeProjectUrl(body.projectUrl);
     if (parsedUrl === null) {
       return res.status(400).json({ error: "Project URL must start with http:// or https://." });
+    }
+    if (!parsedUrl) {
+      return res.status(400).json({ error: "A project URL is required." });
     }
     nextUrl = parsedUrl;
   }
