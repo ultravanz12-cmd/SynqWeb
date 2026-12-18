@@ -21,11 +21,11 @@ app.use(session({
 }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  message: { message: 'Too many attempts. Try again in 15 minutes.' }
-});
+// const limiter = rateLimit({
+//   windowMs: 15 * 60 * 1000,
+//   limit: 10,
+//   message: { message: 'Too many attempts. Try again in 15 minutes.' }
+// });
 
 // used when the username does not exist, so response time stays similar
 const DUMMY_HASH = bcrypt.hashSync('dummy-password', 12);
