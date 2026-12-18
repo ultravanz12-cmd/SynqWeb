@@ -10,7 +10,7 @@ const loginIpLimiter = rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  message: { error: message, message }
+  message: { error: message, message },
 });
 
-module.exports = { rateLimit };
+module.exports = { loginIpLimiter };
