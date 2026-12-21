@@ -10,7 +10,8 @@
  *   End User     confirms the fix                            -> "closed"
  *                or says it is still broken                  -> back to "assigned"
  *   Admin        can also close a resolved ticket.
- *   Super Admin  reads every ticket (monitoring) but does not change them.
+ *   Super Admin  has every Admin ticket action (create, assign, archive,
+ *                delete) on top of monitoring every ticket.
  *
  * Every route runs behind requireAuth, so req.user is the signed-in account.
  * What each role can see is decided here: End Users see what they reported,
