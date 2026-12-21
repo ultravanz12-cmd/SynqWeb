@@ -137,9 +137,13 @@ const createProject = asyncHandler(async (req, res) => {
   }
 
   const store = await readWorkspaceStore();
-  const nextNumber = store.projects.length + 101;
-  const projectCode = String(body.projectCode || `PRJ-${nextNumber}`).trim().toUpperCase();
+  const maxNumber = store.projects.reduce((max, p) => {
+    const m = /(\d+)$/.exec(String(p.project_code || p.projectCode || ''));
+    return m ? Math.max(max, Number(m[1])) : max;
+  }, 100);
 
+  const nextNumber = maxNumber + 1;
+  const projectCode = String(body.projectCode || `PRJ-${nextNumber}`).trim().toUpperCase();
   if (store.projects.some((p) => p.projectCode.toUpperCase() === projectCode)) {
     return res.status(409).json({ error: "A project with that code already exists." });
   }
