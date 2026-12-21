@@ -7,8 +7,7 @@
 --
 -- How to run it (create an empty database first, e.g. "synqweb"):
 --
---   psql:     psql -U postgres -d synqweb -f backend/database/synqweb.sql
---             (Windows: "C:\Program Files\PostgreSQL\16\bin\psql.exe" ...)
+--   psql:      
 --   pgAdmin:  right-click the synqweb database > Query Tool > open this file > Execute
 --
 -- Safe to run again: tables use IF NOT EXISTS and seed rows use ON CONFLICT DO

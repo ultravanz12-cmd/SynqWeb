@@ -23,7 +23,7 @@
         'report-issue': { page: 'Report an Issue', title: 'Report an Issue | SynqWeb Support' },
         'my-reports': { page: 'My Reports', title: 'My Reports | SynqWeb Support' },
         updates: { page: 'Updates', title: 'Updates | SynqWeb Support' },
-        'help-faq': { page: 'Help / FAQ', title: 'Help / FAQ | SynqWeb Support' },
+        project: { page: 'Project', title: 'Project | SynqWeb Support' },
         'profile-settings': { page: 'Profile Settings', title: 'Profile Settings | SynqWeb Support' }
     };
     const REPORT_FIELDS = ['title', 'category', 'projectId', 'priority', 'description', 'steps'];
@@ -259,7 +259,7 @@
     // ---------------------------------------------------------------------
     function initReportForm(shell, onReported) {
         const form = byId('report-form');
-        if (!form) return { loadMeta: function () {} };
+        if (!form) return { loadMeta: function () { } };
         const success = byId('report-success');
         const successCode = byId('report-success-code');
         const submit = byId('report-submit');
@@ -405,8 +405,8 @@
                 if (successCode) successCode.textContent = created.code;
                 T.setFormError(successWarning, failed.length
                     ? 'The report was sent, but ' + failed.length + ' of ' + files.length +
-                      ' screenshots did not upload: ' + failed.join(' ') +
-                      ' Describe what they showed in a note on the ticket instead.'
+                    ' screenshots did not upload: ' + failed.join(' ') +
+                    ' Describe what they showed in a note on the ticket instead.'
                     : '');
                 screenshots.clear();
                 form.hidden = true;
