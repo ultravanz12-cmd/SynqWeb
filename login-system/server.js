@@ -5,6 +5,7 @@ const session = require('express-session');
 const { rateLimit } = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const db = require('./db');
+const { loginIpLimiter, loginAccountLimiter } = require('./rateLimiters');
 
 if (!process.env.SESSION_SECRET) throw new Error('Set SESSION_SECRET in .env');
 
@@ -20,16 +21,16 @@ app.use(session({
 }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  message: { message: 'Too many attempts. Try again in 15 minutes.' }
-});
+// const limiter = rateLimit({
+//   windowMs: 15 * 60 * 1000,
+//   limit: 10,
+//   message: { message: 'Too many attempts. Try again in 15 minutes.' }
+// });
 
 // used when the username does not exist, so response time stays similar
 const DUMMY_HASH = bcrypt.hashSync('dummy-password', 12);
 
-app.post('/api/login', limiter, async (req, res) => {
+app.post('/api/login', loginIpLimiter, loginAccountLimiter, async (req, res) => {
   const { username, password } = req.body || {};
   if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
     return res.status(400).json({ message: 'Enter your username and password.' });

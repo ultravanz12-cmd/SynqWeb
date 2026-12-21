@@ -33,6 +33,7 @@
 
         const dom = {
             search: byId('global-search-input'),
+            searchStatus: byId('global-search-status'),
             kpi: {
                 active: byId('dev-kpi-active'),
                 critical: byId('dev-kpi-critical'),
@@ -96,6 +97,7 @@
             portfolio: [],
             portfolioRequest: null,
             query: '',
+            matches: { recent: 0, queue: 0, all: 0, resolved: 0 },
             current: null,
             busy: false
         };
@@ -104,11 +106,35 @@
             return Boolean(view && !view.hidden);
         }
 
+        // Everything a row shows (or that the placeholder promises) can be searched,
+        // including the raw id the Dashboard and My Queue tables display.
+        function searchText(ticket) {
+            const status = T.STATUS[ticket.status];
+            const priority = T.PRIORITY[ticket.priority];
+            return [
+                ticket.id,
+                ticket.code,
+                ticket.title,
+                ticket.category,
+                ticket.projectName,
+                ticket.reporter && ticket.reporter.displayName,
+                ticket.assignee && ticket.assignee.displayName,
+                status && status.label,
+                priority && priority.label,
+                ticket.resolutionNote
+            ].join(' ').toLowerCase();
+        }
+
         function matchesQuery(ticket) {
             const q = state.query;
             if (!q) return true;
-            return [ticket.code, ticket.title, ticket.category, ticket.reporter && ticket.reporter.displayName]
-                .some(function (v) { return String(v || '').toLowerCase().indexOf(q) !== -1; });
+            const text = searchText(ticket);
+            // Every word must appear somewhere, in any order ("login high" finds high-priority login bugs)
+            return q.split(' ').every(function (word) { return text.indexOf(word) !== -1; });
+        }
+
+        function noMatchMessage() {
+            return 'No tickets match "' + state.query + '".';
         }
 
         // ------------------------------------------------------------------
@@ -194,9 +220,10 @@
                 tr.appendChild(actionButtons(t, false));
                 return tr;
             });
-            fill(dom.recentBody, rows, 7, state.active.length
-                ? 'No tickets match this filter.'
-                : 'Nothing assigned to you right now. New assignments from your Admin show up here.');
+            state.matches.recent = rows.length;
+            let empty = 'Nothing assigned to you right now. New assignments from your Admin show up here.';
+            if (state.active.length) empty = state.query ? noMatchMessage() : 'No tickets match this filter.';
+            fill(dom.recentBody, rows, 7, empty);
         }
 
         function renderQueue() {
@@ -210,8 +237,9 @@
                 tr.appendChild(actionButtons(t, true));
                 return tr;
             });
+            state.matches.queue = rows.length;
             fill(dom.queueBody, rows, 6, state.active.length
-                ? 'No tickets match "' + state.query + '".'
+                ? noMatchMessage()
                 : 'Your queue is empty. Nice work.');
         }
 
@@ -275,7 +303,8 @@
                 tr.appendChild(actionButtons(t, true));
                 return tr;
             });
-            fill(dom.allBody, rows, 6, state.all.length ? 'No tickets match your search.' : 'No tickets with this status.');
+            state.matches.all = rows.length;
+            fill(dom.allBody, rows, 6, state.all.length ? noMatchMessage() : 'No tickets with this status.');
             if (dom.allMeta) dom.allMeta.textContent = rows.length ? 'Showing ' + T.plural(rows.length, 'ticket') : '';
         }
 
@@ -307,8 +336,9 @@
                 tr.appendChild(actionButtons(t, false));
                 return tr;
             });
+            state.matches.resolved = rows.length;
             fill(dom.resolvedBody, rows, 7, state.resolved.length
-                ? 'No resolved tickets match your search.'
+                ? noMatchMessage()
                 : 'Tickets you resolve will be listed here.');
             if (dom.resolvedMeta) {
                 const met = state.resolved.filter(function (t) { return t.slaState === 'met'; }).length;
@@ -685,14 +715,46 @@
         // ------------------------------------------------------------------
         // Search (top bar) filters the open list in the browser
         // ------------------------------------------------------------------
+        function visibleMatchCount() {
+            if (isVisible(views.dashboard)) return state.matches.recent;
+            if (isVisible(views.queue)) return state.matches.queue;
+            if (isVisible(views.all)) return state.matches.all;
+            if (isVisible(views.resolved)) return state.matches.resolved;
+            return null;
+        }
+
+        function announceSearch() {
+            if (!dom.searchStatus) return;
+            const count = visibleMatchCount();
+            dom.searchStatus.textContent = state.query && count !== null
+                ? T.plural(count, 'ticket') + ' found'
+                : '';
+        }
+
+        function applySearch() {
+            const query = dom.search.value.trim().toLowerCase().replace(/\s+/g, ' ');
+            if (query === state.query) return;
+            state.query = query;
+            renderRecent();
+            renderQueue();
+            renderAll();
+            renderResolved();
+            announceSearch();
+        }
+
         if (dom.search) {
-            dom.search.addEventListener('input', T.debounce(function () {
-                state.query = dom.search.value.trim().toLowerCase();
-                renderRecent();
-                renderQueue();
-                renderAll();
-                renderResolved();
-            }, SEARCH_DEBOUNCE_MS));
+            dom.search.addEventListener('input', T.debounce(applySearch, SEARCH_DEBOUNCE_MS));
+            dom.search.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    applySearch();
+                } else if (event.key === 'Escape' && dom.search.value) {
+                    // Some browsers do not clear search fields on Escape; do it everywhere
+                    event.preventDefault();
+                    dom.search.value = '';
+                    applySearch();
+                }
+            });
         }
 
         // ------------------------------------------------------------------

@@ -43,7 +43,6 @@ const ALL_MODULES = Object.freeze([
   "tickets",
   "dev-team",
   "sla-analytics",
-  "system-monitor",
   "audit-logs",
   "settings",
 ]);
@@ -52,7 +51,6 @@ const ALL_MODULES = Object.freeze([
 // portal module, so they see all of the Admin's screens as well as their own.
 const ROLE_DEFAULT_MODULES = Object.freeze({
   leadtech: [
-    "system-monitor",
     "dashboard",
     "tickets",
     "projects",
@@ -169,9 +167,24 @@ const PUBLIC_USER_FIELDS = [
   "status",
   "isMain",
   "allowedModules",
+  "parentUserId",
+  "testerProjectId",
   "createdAt",
   "updatedAt",
 ];
+
+/**
+ * Sub End User: an End User account added to test one project. It sees and
+ * reports on that project only, and can add more testers to that project.
+ */
+function isSubEndUser(user) {
+  return Boolean(user && user.role === "enduser" && user.testerProjectId);
+}
+
+/** Every End User adds testers: a main one to any open project, a Sub End User to its own project. */
+function canAddSubEndUsers(user) {
+  return Boolean(user && user.role === "enduser");
+}
 
 function hashPassword(password) {
   return new Promise((resolve, reject) => {
@@ -226,6 +239,8 @@ function rowToUser(row) {
     status: row.status,
     isMain: row.is_main,
     allowedModules: row.allowed_modules,
+    parentUserId: row.parent_user_id || null,
+    testerProjectId: row.tester_project_id || null,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   };
@@ -267,13 +282,18 @@ async function writeStore(store) {
     await client.query("BEGIN");
     await client.query("LOCK TABLE users IN EXCLUSIVE MODE");
 
-    await client.query("DELETE FROM users WHERE id <> ALL($1::text[])", [store.users.map((u) => u.id)]);
+    const keptIds = new Set(store.users.map((u) => u.id));
+    await client.query("DELETE FROM users WHERE id <> ALL($1::text[])", [[...keptIds]]);
 
-    for (const u of store.users) {
+    // Parents are written before the accounts they added (oldest first), so a
+    // new Sub End User's parent row always exists when it is inserted.
+    const ordered = [...store.users].sort((a, b) => toDate(a.createdAt) - toDate(b.createdAt));
+    for (const u of ordered) {
       await client.query(
         `INSERT INTO users (id, username, email, password_hash, display_name, avatar_url, role, role_label,
-                            specialty, status, is_main, allowed_modules, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                            specialty, status, is_main, allowed_modules, parent_user_id, tester_project_id,
+                            created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
          ON CONFLICT (id) DO UPDATE SET
            username = EXCLUDED.username, email = EXCLUDED.email,
            password_hash = EXCLUDED.password_hash, display_name = EXCLUDED.display_name,
@@ -281,6 +301,7 @@ async function writeStore(store) {
            role = EXCLUDED.role, role_label = EXCLUDED.role_label,
            specialty = EXCLUDED.specialty, status = EXCLUDED.status,
            is_main = EXCLUDED.is_main, allowed_modules = EXCLUDED.allowed_modules,
+           parent_user_id = EXCLUDED.parent_user_id, tester_project_id = EXCLUDED.tester_project_id,
            updated_at = EXCLUDED.updated_at`,
         [
           u.id,
@@ -295,6 +316,9 @@ async function writeStore(store) {
           u.status || "active",
           Boolean(u.isMain),
           Array.isArray(u.allowedModules) ? u.allowedModules : [],
+          // A removed parent leaves the account in place, just unlinked
+          u.parentUserId && keptIds.has(u.parentUserId) ? u.parentUserId : null,
+          u.testerProjectId || null,
           toDate(u.createdAt),
           toDate(u.updatedAt),
         ]
@@ -335,6 +359,8 @@ module.exports = {
   creatableRolesFor,
   visibleRolesFor,
   canManageAccount,
+  isSubEndUser,
+  canAddSubEndUsers,
   hashPassword,
   verifyPassword,
   sanitizeUser,

@@ -3,23 +3,25 @@
 
     const SESSION_KEY = 'ticketing_active_session';
 
+    // searchPlaceholder: null means the screen has no ticket list, so the top-bar
+    // search (which filters tickets) is hidden there.
     const DEV_MODULE_META = {
         dashboard: {
             section: 'Dashboard',
             page: 'Developer Overview',
-            searchPlaceholder: 'Search ticket ID, description, or logs...',
+            searchPlaceholder: 'Search ticket ID, title, or reporter...',
             title: 'Dev Portal | SynqWeb'
         },
         'my-queue': {
             section: 'My Queue',
             page: 'Active Work Queue',
-            searchPlaceholder: 'Search queued tickets or blockers...',
+            searchPlaceholder: 'Search your queue...',
             title: 'My Queue | Dev Portal'
         },
         'all-assigned': {
             section: 'All Assigned',
             page: 'Assigned Tickets',
-            searchPlaceholder: 'Search assigned ticket ID or reporter...',
+            searchPlaceholder: 'Search assigned tickets...',
             title: 'All Assigned | Dev Portal'
         },
         'resolved-history': {
@@ -31,19 +33,19 @@
         'enduser-accounts': {
             section: 'End User Accounts',
             page: 'Create Accounts',
-            searchPlaceholder: 'Search End User accounts...',
+            searchPlaceholder: null,
             title: 'End User Accounts | Dev Portal'
         },
         portfolio: {
             section: 'Portfolio',
             page: 'Verified Work Showcase',
-            searchPlaceholder: 'Search verified portfolio items...',
+            searchPlaceholder: null,
             title: 'Portfolio | Dev Portal'
         },
         'profile-availability': {
             section: 'Profile & Availability',
             page: 'Duty Status & Preferences',
-            searchPlaceholder: 'Search profile settings or skills...',
+            searchPlaceholder: null,
             title: 'Profile & Availability | Dev Portal'
         }
     };
@@ -77,7 +79,6 @@
         const backdrop = document.getElementById('sidebar-backdrop');
         const mobileMenuBtn = document.getElementById('mobile-menu-btn');
         const logoutBtn = document.getElementById('logout-btn');
-        const topbarLogoutBtn = document.getElementById('topbar-logout-btn');
         const topbarUserName = document.getElementById('topbar-user-name');
         const contentPane = document.querySelector('.content');
 
@@ -131,12 +132,12 @@
             if (breadcrumbPage) {
                 breadcrumbPage.textContent = meta.page;
             }
-            if (searchInput) {
+            if (searchInput && meta.searchPlaceholder) {
                 searchInput.placeholder = meta.searchPlaceholder;
             }
             if (globalSearchWrap) {
                 // The top-bar search filters tickets; the accounts screen has its own search box
-                globalSearchWrap.hidden = safeModuleId === 'enduser-accounts';
+                globalSearchWrap.hidden = !meta.searchPlaceholder;
             }
             document.title = meta.title;
 
@@ -187,16 +188,31 @@
             });
         }
 
+        // Ctrl+K (Cmd+K on Mac) jumps to the search box on screens that have one
+        function focusSearchShortcut(event) {
+            const isShortcut = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+                && String(event.key).toLowerCase() === 'k';
+            if (!isShortcut || !searchInput || !globalSearchWrap || globalSearchWrap.hidden) {
+                return;
+            }
+            if (document.querySelector('.modal-backdrop:not([hidden])')) {
+                return;
+            }
+            event.preventDefault();
+            searchInput.focus();
+            searchInput.select();
+        }
+
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 setSidebarOpen(false);
+                return;
             }
+            focusSearchShortcut(event);
         });
 
-        if (session && session.displayName) {
-            if (topbarUserName) {
-                topbarUserName.textContent = session.displayName;
-            }
+        if (session && session.displayName && topbarUserName) {
+            topbarUserName.textContent = session.displayName;
         }
 
         async function performLogout() {
@@ -209,10 +225,6 @@
 
         if (logoutBtn) {
             logoutBtn.addEventListener('click', performLogout);
-        }
-
-        if (topbarLogoutBtn) {
-            topbarLogoutBtn.addEventListener('click', performLogout);
         }
 
         const initialModule = window.location.hash.replace(/^#/, '') || 'dashboard';

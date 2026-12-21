@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const { asyncHandler, formatTimestamp } = require("../global");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
 const { logAuditFromReq } = require("../database/auditStore");
+const { isSubEndUser, canAddSubEndUsers } = require("../database/userStore");
 
 const VALID_PROJECT_STATUSES = new Set(["active", "in_review", "completed", "on_hold"]);
 const VALID_PRIORITIES = new Set(["critical", "high", "medium", "low"]);
@@ -76,6 +77,32 @@ const listProjects = asyncHandler(async (req, res) => {
   });
 });
 
+// GET /api/workspace/projects/catalog  (any signed-in account)
+// The systems people can report problems with: the same projects the report
+// form offers (everything not completed), with only what a reporter needs to
+// recognise and open them. Client, lead, priority and progress stay staff-only.
+// A Sub End User sees only the one project it was added to test.
+const listProjectCatalog = asyncHandler(async (req, res) => {
+  const store = await readWorkspaceStore();
+  const onlyProjectId = isSubEndUser(req.user) ? req.user.testerProjectId : null;
+  const projects = store.projects
+    .filter((project) => project.status !== "completed")
+    .filter((project) => !onlyProjectId || project.id === onlyProjectId)
+    .map((project) => ({
+      id: project.id,
+      projectCode: project.projectCode,
+      name: project.name,
+      description: project.description || "",
+      status: project.status,
+      // Re-checked on the way out: these go straight into href and src attributes
+      projectUrl: normalizeProjectUrl(project.projectUrl) || "",
+      logoUrl: normalizeProjectLogo(project.logoUrl) || "",
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+  res.status(200).json({ projects, canAddSubEndUsers: canAddSubEndUsers(req.user) });
+});
+
 const createProject = asyncHandler(async (req, res) => {
   const body = req.body || {};
   const name = String(body.name || "").trim();
@@ -89,11 +116,17 @@ const createProject = asyncHandler(async (req, res) => {
     : "medium";
   const progressPct = Math.min(100, Math.max(0, Number.parseInt(body.progressPct || "0", 10) || 0));
   const dueDate = String(body.dueDate || "").trim();
+  const projectUrl = normalizeProjectUrl(body.projectUrl);
   const logoUrl = normalizeProjectLogo(body.logoUrl);
   const description = String(body.description || "").trim();
 
   if (!name || !clientName || !leadName) {
     return res.status(400).json({ error: "Project name, client, and lead are required." });
+  }
+  // A new project has no link yet: the URL is added from its details once it
+  // exists (PATCH). One sent anyway must still be a valid http(s) address.
+  if (projectUrl === null) {
+    return res.status(400).json({ error: "Project URL must use http:// or https://." });
   }
   if (logoUrl === null) {
     return res.status(400).json({ error: "Project logo must be a PNG, JPEG, or WebP image (max 500 KB)." });
@@ -102,7 +135,6 @@ const createProject = asyncHandler(async (req, res) => {
   const store = await readWorkspaceStore();
   const nextNumber = store.projects.length + 101;
   const projectCode = String(body.projectCode || `PRJ-${nextNumber}`).trim().toUpperCase();
-  const projectUrl = `/synqweb/dashboard.html?project=${encodeURIComponent(projectCode)}#projects`;
 
   if (store.projects.some((p) => p.projectCode.toUpperCase() === projectCode)) {
     return res.status(409).json({ error: "A project with that code already exists." });
@@ -165,6 +197,9 @@ const updateProject = asyncHandler(async (req, res) => {
     const parsedUrl = normalizeProjectUrl(body.projectUrl);
     if (parsedUrl === null) {
       return res.status(400).json({ error: "Project URL must start with http:// or https://." });
+    }
+    if (!parsedUrl) {
+      return res.status(400).json({ error: "A project URL is required." });
     }
     nextUrl = parsedUrl;
   }
@@ -334,6 +369,7 @@ const deletePortfolioItem = asyncHandler(async (req, res) => {
 
 module.exports = {
   listProjects,
+  listProjectCatalog,
   createProject,
   updateProject,
   deleteProject,

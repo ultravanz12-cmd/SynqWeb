@@ -173,7 +173,7 @@ All calls need the `Authorization: Bearer <token>` header from sign-in.
 
 ### Demo Accounts
 
-Sign in at `http://localhost:3000` with either the email or the username. Change these passwords before any real deployment.
+Sign in at `http://localhost:3001` with either the email or the username. Change these passwords before any real deployment.
 
 | Role | Email | Username | Password | Notes |
 | --- | --- | --- | --- | --- |
@@ -185,7 +185,7 @@ Sign in at `http://localhost:3000` with either the email or the username. Change
 
 Accounts are stored in the PostgreSQL `users` table. Migration `011` changed the `admin` account from Lead Tech to Admin on databases that already existed. Anyone signed in before that change must sign out and in again to see the new portal.
 
-Open the sign-in page from the backend (`http://localhost:3000`), not from Live Server or by opening the file: the page sends the password to `/api/auth/login` on the same address, and any other server answers with "Invalid username or password".
+Open the sign-in page from the backend (`http://localhost:3001`), not from Live Server or by opening the file: the page sends the password to `/api/auth/login` on the same address, and any other server answers with "Invalid username or password".
 
 ## Ticket Flow
 

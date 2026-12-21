@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 440" width="520" height="440" role="img" aria-label="Minimalist system illustration showing a user interacting with interface controls">
+  <title>Ticketing System Login Illustration</title>
+
+  <!-- Soft background organic oval -->
+  <ellipse cx="290" cy="238" rx="118" ry="156" transform="rotate(14 290 238)" fill="#cfcfcf" />
+
+  <!-- Ground line -->
+  <line x1="28" y1="396" x2="486" y2="396" stroke="#111111" stroke-width="2" stroke-linecap="round" />
+
+  <!-- Upper-right UI window card -->
+  <g stroke="#111111" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M312 102 H418 V208 H332" />
+    <line x1="312" y1="124" x2="418" y2="124" />
+    <!-- Window close mark -->
+    <line x1="402" y1="109" x2="410" y2="117" />
+    <line x1="410" y1="109" x2="402" y2="117" />
+  </g>
+
+  <!-- 3x3 dot matrix inside window -->
+  <g fill="#111111">
+    <circle cx="348" cy="144" r="3.2" />
+    <circle cx="368" cy="144" r="3.2" />
+    <circle cx="388" cy="144" r="3.2" />
+
+    <circle cx="348" cy="162" r="3.2" />
+    <circle cx="368" cy="162" r="3.2" />
+    <circle cx="388" cy="162" r="3.2" />
+
+    <circle cx="348" cy="180" r="3.2" />
+    <circle cx="368" cy="180" r="3.2" />
+    <circle cx="388" cy="180" r="3.2" />
+  </g>
+
+  <!-- Wavy signal lines extending right from window -->
+  <g stroke="#111111" stroke-width="1.8" fill="none" stroke-linecap="round">
+    <path d="M402 148 Q412 138 422 148 T442 148 T462 148 T482 148" />
+    <path d="M402 166 Q412 156 422 166 T442 166 T462 166 T482 166" />
+  </g>
+
+  <!-- Dark waveform status bar -->
+  <g>
+    <rect x="314" y="242" width="154" height="32" fill="#111111" />
+    <polyline points="334,258 342,251 350,264 358,251 366,264 374,251 382,264 390,251 398,264 406,251 414,264 422,258"
+              fill="none" stroke="#f5f5f5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <line x1="432" y1="264" x2="446" y2="264" stroke="#f5f5f5" stroke-width="2.4" stroke-linecap="round" />
+  </g>
+
+  <!-- Lower-right schematic block -->
+  <g>
+    <rect x="364" y="286" width="74" height="12" fill="#111111" />
+    <path d="M446 278 V346 H408 V310 H364 V376 H430" fill="none" stroke="#111111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    <polygon points="384,320 396,338 372,338" fill="#111111" />
+    <circle cx="426" cy="330" r="8.5" fill="#111111" />
+    <rect x="430" y="368" width="16" height="16" fill="#111111" />
+  </g>
+
+  <!-- Left control node, spark ticks, wire, and upward arrow -->
+  <g>
+    <!-- Three clean geometric tick marks above node -->
+    <line x1="169" y1="108" x2="162" y2="99" stroke="#111111" stroke-width="1.8" stroke-linecap="round" />
+    <line x1="178" y1="104" x2="178" y2="93" stroke="#111111" stroke-width="1.8" stroke-linecap="round" />
+    <line x1="187" y1="108" x2="194" y2="99" stroke="#111111" stroke-width="1.8" stroke-linecap="round" />
+
+    <!-- Wire path from node down, left, up to triangle -->
+    <path d="M178 128 V192 H134 V146" fill="none" stroke="#111111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    <polygon points="134,132 144,148 124,148" fill="#111111" />
+
+    <!-- Solid node held by character -->
+    <circle cx="178" cy="122" r="8.5" fill="#111111" />
+  </g>
+
+  <!-- Bottom-left geometric shapes & dark mound -->
+  <g>
+    <!-- Pentagon -->
+    <polygon points="116,312 152,334 138,372 94,372 80,334" fill="#dcdcdc" stroke="#111111" stroke-width="1.8" stroke-linejoin="round" />
+    <!-- Tilted small square -->
+    <polygon points="74,364 106,370 100,394 68,388" fill="#dcdcdc" stroke="#111111" stroke-width="1.8" stroke-linejoin="round" />
+    <!-- Circle -->
+    <circle cx="182" cy="356" r="22" fill="#dcdcdc" stroke="#111111" stroke-width="1.8" />
+    <!-- Front square -->
+    <rect x="112" y="352" width="44" height="40" fill="#dcdcdc" stroke="#111111" stroke-width="1.8" stroke-linejoin="round" />
+    <!-- Dark organic base mound -->
+    <path d="M52 396 C72 376, 98 386, 118 378 C138 370, 152 384, 174 374 C194 365, 206 364, 218 358 V396 Z" fill="#111111" />
+  </g>
+
+  <!-- Character figure -->
+  <g stroke="#111111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left leg & shoe -->
+    <path d="M250 236 L242 374 H264 L276 266" fill="#dcdcdc" />
+    <path d="M248 374 V386 L236 390 V396 H262 V384 L258 374" fill="#dcdcdc" />
+    <rect x="236" y="390" width="26" height="6" fill="#111111" />
+
+    <!-- Right leg & shoe -->
+    <path d="M276 266 L288 374 H310 L318 236" fill="#dcdcdc" />
+    <path d="M294 374 V386 L286 390 V396 H312 V384 L306 374" fill="#dcdcdc" />
+    <rect x="286" y="390" width="26" height="6" fill="#111111" />
+
+    <!-- Trousers top waistband -->
+    <line x1="250" y1="236" x2="318" y2="236" />
+
+    <!-- Right arm (viewer's left) reaching to node -->
+    <path d="M258 134 L222 174 L196 134 C190 126, 184 126, 180 128 C184 134, 188 136, 194 140 L218 186 C222 192, 230 192, 236 184 L264 152" fill="#dcdcdc" />
+
+    <!-- Torso / Collared shirt -->
+    <path d="M258 132 L232 152 L248 168 L258 158 L250 236 H318 L314 160 L328 170 L344 152 L314 132 Z" fill="#dcdcdc" />
+
+    <!-- Collar details -->
+    <polygon points="282,118 272,134 286,130" fill="#dcdcdc" />
+    <polygon points="292,118 302,134 288,130" fill="#dcdcdc" />
+
+    <!-- Left arm (viewer's right) bent to hip -->
+    <path d="M332 158 L348 184 C352 190, 350 198, 344 204 L318 228 C312 232, 304 232, 302 228 C302 224, 306 220, 312 218 L332 194 L318 172" fill="#dcdcdc" />
+
+    <!-- Neck -->
+    <path d="M280 108 V122 C280 126, 294 126, 294 122 V108" fill="#dcdcdc" />
+
+    <!-- Head -->
+    <path d="M268 78 C268 62, 302 62, 302 82 C302 100, 294 114, 282 114 C272 114, 268 98, 268 78 Z" fill="#dcdcdc" />
+
+    <!-- Hair -->
+    <path d="M266 76 C262 66, 270 58, 282 58 C290 58, 298 52, 304 60 C312 70, 310 86, 302 92 C304 82, 300 72, 292 72 C284 72, 278 78, 266 76 Z" fill="#111111" />
+  </g>
+</svg>

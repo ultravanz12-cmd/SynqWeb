@@ -22,7 +22,7 @@
 
 const crypto = require("crypto");
 const { asyncHandler, formatTimestamp } = require("../global");
-const { readStore } = require("../database/userStore");
+const { readStore, isSubEndUser } = require("../database/userStore");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
 const { logAuditFromReq } = require("../database/auditStore");
 const { sequelize } = require("../config/database");
@@ -307,8 +307,10 @@ function compareTickets(sort) {
 }
 
 // GET /api/tickets/meta  (form options for every portal)
-const getTicketMeta = asyncHandler(async (_req, res) => {
+// A Sub End User reports on the one project it tests, so only that one is offered.
+const getTicketMeta = asyncHandler(async (req, res) => {
   const workspace = await readWorkspaceStore();
+  const onlyProjectId = isSubEndUser(req.user) ? req.user.testerProjectId : null;
   res.status(200).json({
     categories: CATEGORIES,
     priorities: PRIORITIES,
@@ -321,6 +323,7 @@ const getTicketMeta = asyncHandler(async (_req, res) => {
     },
     projects: workspace.projects
       .filter((p) => p.status !== "completed")
+      .filter((p) => !onlyProjectId || p.id === onlyProjectId)
       .map((p) => ({ id: p.id, name: p.name, projectCode: p.projectCode })),
   });
 });
@@ -770,6 +773,14 @@ function validateReport(body, ctx) {
 const createTicket = asyncHandler(async (req, res) => {
   const ctx = await loadContext();
   const { report, fieldErrors } = validateReport(req.body || {}, ctx);
+  // A Sub End User's reports are about the project it tests (filled in when left empty)
+  if (isSubEndUser(req.user) && !fieldErrors.projectId) {
+    const ownProjectId = ctx.projectById.has(req.user.testerProjectId) ? req.user.testerProjectId : "";
+    if (!report.projectId) report.projectId = ownProjectId;
+    else if (report.projectId !== ownProjectId) {
+      fieldErrors.projectId = "You can report issues for the project you test only.";
+    }
+  }
   if (Object.keys(fieldErrors).length) {
     return res.status(400).json({ error: "Please fix the highlighted fields.", fieldErrors });
   }

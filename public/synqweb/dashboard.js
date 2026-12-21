@@ -3,6 +3,91 @@
 
     const SESSION_KEY = 'ticketing_active_session';
 
+    function createPagination(options) {
+        const settings = options || {};
+        const requestedTotalPages = Number(settings.totalPages);
+        const totalPages = Number.isFinite(requestedTotalPages)
+            ? Math.max(1, Math.trunc(requestedTotalPages))
+            : 1;
+        const requestedCurrentPage = Number(settings.currentPage);
+        const currentPage = Math.min(
+            totalPages,
+            Number.isFinite(requestedCurrentPage) ? Math.max(1, Math.trunc(requestedCurrentPage)) : 1
+        );
+        const onPageChange = typeof settings.onPageChange === 'function' ? settings.onPageChange : function () {};
+
+        if (totalPages <= 1) return null;
+
+        const nav = document.createElement('nav');
+        nav.className = 'pagination-controls';
+        nav.setAttribute('aria-label', 'Pagination');
+
+        function createArrowButton(direction, disabled) {
+            const isPrevious = direction === 'previous';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'pagination-controls__button pagination-controls__arrow';
+            button.setAttribute('aria-label', isPrevious ? 'Previous page' : 'Next page');
+            if (disabled) {
+                button.disabled = true;
+                button.setAttribute('aria-disabled', 'true');
+                button.classList.add('pagination-controls__button--disabled');
+            }
+
+            const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            icon.setAttribute('viewBox', '0 0 24 24');
+            icon.setAttribute('fill', 'none');
+            icon.setAttribute('stroke', 'currentColor');
+            icon.setAttribute('stroke-width', '1.75');
+            icon.setAttribute('aria-hidden', 'true');
+            icon.setAttribute('focusable', 'false');
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('stroke-linecap', 'round');
+            path.setAttribute('stroke-linejoin', 'round');
+            path.setAttribute('d', isPrevious ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6');
+            icon.appendChild(path);
+            button.appendChild(icon);
+
+            if (!disabled) {
+                button.addEventListener('click', function () {
+                    onPageChange(currentPage + (isPrevious ? -1 : 1));
+                });
+            }
+            return button;
+        }
+
+        nav.appendChild(createArrowButton('previous', currentPage === 1));
+        const pageIndicator = document.createElement('span');
+        pageIndicator.className = 'pagination-controls__button pagination-controls__page pagination-controls__button--active';
+        pageIndicator.setAttribute('role', 'status');
+        pageIndicator.setAttribute('aria-live', 'polite');
+        pageIndicator.setAttribute('aria-current', 'page');
+        pageIndicator.setAttribute('aria-label', 'Page ' + currentPage + ' of ' + totalPages);
+        pageIndicator.textContent = String(currentPage);
+        nav.appendChild(pageIndicator);
+        nav.appendChild(createArrowButton('next', currentPage === totalPages));
+
+        nav.addEventListener('keydown', function (event) {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') {
+                return;
+            }
+            const focusedButton = event.target.closest && event.target.closest('button');
+            const buttons = Array.from(nav.querySelectorAll('button:not(:disabled)'));
+            const focusedIndex = buttons.indexOf(focusedButton);
+            if (focusedIndex < 0) return;
+
+            const targetIndex = event.key === 'Home'
+                ? 0
+                : (event.key === 'End'
+                    ? buttons.length - 1
+                    : Math.min(buttons.length - 1, Math.max(0, focusedIndex + (event.key === 'ArrowRight' ? 1 : -1))));
+            event.preventDefault();
+            buttons[targetIndex].focus();
+        });
+
+        return nav;
+    }
+
     const MODULE_META = {
         dashboard: {
             section: 'Dashboard',
@@ -39,12 +124,6 @@
             page: 'Performance & Service Levels',
             searchPlaceholder: 'Search analytics, metrics, or SLAs...',
             title: 'SLA & Analytics | SynqWeb'
-        },
-        'system-monitor': {
-            section: 'System Monitor',
-            page: 'Errors & Health',
-            searchPlaceholder: 'Search errors...',
-            title: 'System Monitor | SynqWeb'
         },
         'audit-logs': {
             section: 'Audit Logs',
@@ -83,7 +162,7 @@
     // Same as ROLE_DEFAULT_MODULES on the server; used when the session has none.
     // The Super Admin has every module: the Admin's screens plus their own.
     const ROLE_DEFAULT_MODULES = {
-        leadtech: ['system-monitor', 'dashboard', 'tickets', 'projects', 'dev-team', 'portfolio',
+        leadtech: ['dashboard', 'tickets', 'projects', 'dev-team', 'portfolio',
             'sla-analytics', 'audit-logs', 'settings'],
         admin: ['dashboard', 'tickets', 'projects', 'dev-team', 'portfolio', 'sla-analytics', 'settings']
     };
@@ -151,6 +230,9 @@
         const allowedModulesSet = new Set(allowedModules);
         const topbarRoleBadge = document.getElementById('topbar-role-badge');
         const topbarProfileBtn = document.getElementById('topbar-profile-btn');
+
+
+
 
         // The Admin's settings screen only manages Developer and End User accounts
         if (!isSuperAdmin) {
@@ -295,11 +377,6 @@
                 }
                 const monitorView = document.getElementById('view-system-monitor');
                 const monitorSearch = document.getElementById('monitor-search');
-                if (monitorView && !monitorView.hidden && monitorSearch) {
-                    monitorSearch.focus();
-                    monitorSearch.select();
-                    return;
-                }
                 if (searchInput && (!globalSearchWrap || !globalSearchWrap.hidden)) {
                     searchInput.focus();
                     searchInput.select();
@@ -999,9 +1076,9 @@
         const projectDueInput = document.getElementById('project-due-input');
         const projectLogoInput = document.getElementById('project-logo-input');
         const projectFormError = document.getElementById('project-form-error');
+        const projectsPaginationContainer = document.getElementById('projects-pagination-container');
         const projectDetailModal = document.getElementById('project-detail-modal');
         const projectDetailClose = document.getElementById('project-detail-close');
-        const projectDetailDone = document.getElementById('project-detail-done');
         const projectDetailTitle = document.getElementById('project-detail-title');
         const projectDetailLogo = document.getElementById('project-detail-logo');
         const projectDetailLogoEmpty = document.getElementById('project-detail-logo-empty');
@@ -1013,12 +1090,27 @@
         const projectDetailProgress = document.getElementById('project-detail-progress');
         const projectDetailDue = document.getElementById('project-detail-due');
         const projectDetailUrl = document.getElementById('project-detail-url');
+        const projectDetailUrlError = document.getElementById('project-detail-url-error');
+        const projectDetailUrlStatus = document.getElementById('project-detail-url-status');
         const projectDetailCopy = document.getElementById('project-detail-copy');
         const projectDetailOpenTab = document.getElementById('project-detail-open-tab');
+        const projectDetailSave = document.getElementById('project-detail-save');
+        // Sub End Users section of the details (synq-sub-end-users.js): staff see and
+        // add every tester of a project that is not completed
+        const projectSubEndUsers = window.SynqSubEndUsers
+            ? window.SynqSubEndUsers.init({
+                showAddedBy: true,
+                canAdd: function (project) { return Boolean(project) && project.status !== 'completed'; }
+            })
+            : { show: function () {} };
+        let activeProjectId = '';
+        let activeProjectOriginalUrl = '';
         let autoOpenedProjectFromUrl = false;
 
         let portfolioDebounceTimer = null;
         let projectsDebounceTimer = null;
+        let projectsCurrentPage = 1;
+        const PROJECTS_PAGE_SIZE = 10;
 
         function renderPortfolio(items) {
             if (!portfolioGrid) return;
@@ -1146,6 +1238,21 @@
             }
         }
 
+        function normalizeProjectLink(value) {
+            const text = String(value || '').trim();
+            if (!text) return '';
+            try {
+                const parsed = new URL(text);
+                return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
+            } catch (_err) {
+                return '';
+            }
+        }
+
+        function isGeneratedProjectLink(value) {
+            return typeof value === 'string' && /^\/synqweb\/dashboard\.html\?project=.+#projects$/.test(value);
+        }
+
         function readProjectLogoFile(file) {
             return new Promise(function (resolve, reject) {
                 if (!file) {
@@ -1261,7 +1368,7 @@
                 const urlTd = document.createElement('td');
                 urlTd.className = 'cell-nowrap';
                 let safeProjectUrl = '';
-                if (project.projectUrl) {
+                if (project.projectUrl && !isGeneratedProjectLink(project.projectUrl)) {
                     try {
                         const parsedUrl = new URL(project.projectUrl, window.location.origin);
                         if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') {
@@ -1271,20 +1378,15 @@
                         safeProjectUrl = '';
                     }
                 }
-                if (safeProjectUrl) {
-                    const openBtn = document.createElement('button');
-                    openBtn.type = 'button';
-                    openBtn.className = 'btn btn--outline btn--xs';
-                    openBtn.textContent = 'Open';
-                    openBtn.setAttribute('aria-label', 'Open details for ' + project.name);
-                    openBtn.addEventListener('click', function () {
-                        openProjectView(project, safeProjectUrl);
-                    });
-                    urlTd.appendChild(openBtn);
-                } else {
-                    urlTd.className = 'cell-nowrap text-muted';
-                    urlTd.textContent = '-';
-                }
+                const openBtn = document.createElement('button');
+                openBtn.type = 'button';
+                openBtn.className = 'btn btn--outline btn--xs';
+                openBtn.textContent = safeProjectUrl ? 'Open' : 'Add URL';
+                openBtn.setAttribute('aria-label', (safeProjectUrl ? 'View link for ' : 'Add link for ') + project.name);
+                openBtn.addEventListener('click', function () {
+                    openProjectView(project, safeProjectUrl);
+                });
+                urlTd.appendChild(openBtn);
 
                 const actionTd = document.createElement('td');
                 const btnGroup = document.createElement('div');
@@ -1327,20 +1429,42 @@
             projectsTableBody.appendChild(fragment);
         }
 
-        async function loadProjects() {
+        async function loadProjects(page) {
             if (!projectsTableBody) return;
+            const requestedPage = Math.max(
+                1,
+                Math.trunc(Number(page) || projectsCurrentPage)
+            );
             const search = projectsSearch ? projectsSearch.value.trim() : '';
             const status = projectsStatusFilter ? projectsStatusFilter.value : 'all';
             const params = new URLSearchParams();
             if (search) params.set('search', search);
             if (status && status !== 'all') params.set('status', status);
+            params.set('page', String(requestedPage));
+            params.set('limit', String(PROJECTS_PAGE_SIZE));
 
             try {
                 const res = await fetch('/api/workspace/projects?' + params.toString(), { headers: getAuthHeaders() });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Failed to load projects.');
+                const pagination = data.pagination || {};
+                const totalPages = Math.max(1, Math.trunc(Number(pagination.totalPages) || 1));
+                const responsePage = Math.max(1, Math.trunc(Number(pagination.page) || requestedPage));
+                if (responsePage > totalPages) {
+                    return loadProjects(totalPages);
+                }
+                projectsCurrentPage = responsePage;
                 const loadedProjects = Array.isArray(data.projects) ? data.projects : [];
                 renderProjects(loadedProjects);
+                if (projectsPaginationContainer) {
+                    projectsPaginationContainer.textContent = '';
+                    const pager = createPagination({
+                        currentPage: responsePage,
+                        totalPages: totalPages,
+                        onPageChange: loadProjects
+                    });
+                    if (pager) projectsPaginationContainer.appendChild(pager);
+                }
                 if (!autoOpenedProjectFromUrl) {
                     const requestedCode = new URLSearchParams(window.location.search).get('project');
                     if (requestedCode) {
@@ -1353,8 +1477,17 @@
                         }
                     }
                 }
-            } catch (_err) {
+            } catch (err) {
+                console.error('[Projects] Failed to load project directory:', err);
                 projectsTableBody.textContent = '';
+                const row = document.createElement('tr');
+                row.className = 'empty-state-row';
+                const cell = document.createElement('td');
+                cell.colSpan = 10;
+                cell.textContent = 'Unable to load projects. Please try again.';
+                row.appendChild(cell);
+                projectsTableBody.appendChild(row);
+                if (projectsPaginationContainer) projectsPaginationContainer.textContent = '';
             }
         }
 
@@ -1398,8 +1531,79 @@
             if (projectModal) projectModal.hidden = true;
         }
 
+        function setProjectDetailUrlError(message) {
+            if (projectDetailUrlError) {
+                projectDetailUrlError.textContent = message;
+                projectDetailUrlError.hidden = !message;
+            }
+            if (projectDetailUrl) {
+                if (message) projectDetailUrl.setAttribute('aria-invalid', 'true');
+                else projectDetailUrl.removeAttribute('aria-invalid');
+            }
+        }
+
+        function refreshProjectLinkControls() {
+            const rawProjectUrl = projectDetailUrl ? projectDetailUrl.value.trim() : '';
+            const projectUrl = normalizeProjectLink(rawProjectUrl);
+            if (projectDetailOpenTab) {
+                if (projectUrl) {
+                    projectDetailOpenTab.href = projectUrl;
+                    projectDetailOpenTab.hidden = false;
+                } else {
+                    projectDetailOpenTab.removeAttribute('href');
+                    projectDetailOpenTab.hidden = true;
+                }
+            }
+            if (projectDetailCopy) projectDetailCopy.disabled = !projectUrl;
+            if (projectDetailSave) {
+                const hasChanged = projectUrl
+                    ? projectUrl !== activeProjectOriginalUrl
+                    : rawProjectUrl !== activeProjectOriginalUrl;
+                projectDetailSave.disabled = !activeProjectId || !hasChanged;
+            }
+        }
+
+        async function saveProjectLink() {
+            if (!activeProjectId || !projectDetailUrl) return;
+            const projectUrl = normalizeProjectLink(projectDetailUrl.value);
+            if (!projectUrl) {
+                setProjectDetailUrlError('Enter a valid URL beginning with http:// or https://.');
+                projectDetailUrl.focus();
+                refreshProjectLinkControls();
+                return;
+            }
+
+            setProjectDetailUrlError('');
+            if (projectDetailUrlStatus) projectDetailUrlStatus.textContent = '';
+            if (projectDetailSave) {
+                projectDetailSave.disabled = true;
+                projectDetailSave.textContent = 'Saving...';
+            }
+
+            try {
+                const response = await fetch('/api/workspace/projects/' + encodeURIComponent(activeProjectId), {
+                    method: 'PATCH',
+                    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({ projectUrl: projectUrl })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to save the project URL.');
+
+                activeProjectOriginalUrl = data.project.projectUrl;
+                projectDetailUrl.value = activeProjectOriginalUrl;
+                if (projectDetailUrlStatus) projectDetailUrlStatus.textContent = 'Project URL saved.';
+                loadProjects(projectsCurrentPage);
+            } catch (err) {
+                setProjectDetailUrlError(err.message || 'Failed to save the project URL.');
+            } finally {
+                if (projectDetailSave) projectDetailSave.textContent = 'Save';
+                refreshProjectLinkControls();
+            }
+        }
+
         function openProjectView(project, resolvedUrl) {
             if (!projectDetailModal || !project) return;
+            activeProjectId = project.id || '';
             if (projectDetailTitle) projectDetailTitle.textContent = project.name || 'Project Details';
             if (projectDetailCode) projectDetailCode.textContent = project.projectCode || '-';
             if (projectDetailClient) projectDetailClient.textContent = project.clientName || '-';
@@ -1429,8 +1633,8 @@
                 }
             }
 
-            let targetUrl = resolvedUrl || '';
-            if (!targetUrl && project.projectUrl) {
+            let targetUrl = isGeneratedProjectLink(project.projectUrl) ? '' : (resolvedUrl || '');
+            if (!targetUrl && project.projectUrl && !isGeneratedProjectLink(project.projectUrl)) {
                 try {
                     const parsed = new URL(project.projectUrl, window.location.origin);
                     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -1440,17 +1644,19 @@
                     targetUrl = '';
                 }
             }
-            if (projectDetailUrl) projectDetailUrl.value = targetUrl;
-            if (projectDetailOpenTab) {
-                if (targetUrl) {
-                    projectDetailOpenTab.href = targetUrl;
-                    projectDetailOpenTab.hidden = false;
-                } else {
-                    projectDetailOpenTab.removeAttribute('href');
-                    projectDetailOpenTab.hidden = true;
-                }
+            activeProjectOriginalUrl = targetUrl;
+            if (projectDetailUrl) {
+                projectDetailUrl.value = targetUrl;
+                projectDetailUrl.removeAttribute('aria-invalid');
             }
-            if (projectDetailCopy) projectDetailCopy.textContent = 'Copy Link';
+            setProjectDetailUrlError('');
+            if (projectDetailUrlStatus) projectDetailUrlStatus.textContent = '';
+            if (projectDetailCopy) {
+                projectDetailCopy.setAttribute('aria-label', 'Copy project URL');
+                projectDetailCopy.title = 'Copy project URL';
+            }
+            refreshProjectLinkControls();
+            projectSubEndUsers.show(project);
 
             projectDetailModal.hidden = false;
             if (projectDetailClose) projectDetailClose.focus();
@@ -1458,10 +1664,19 @@
 
         function closeProjectDetailModal() {
             if (projectDetailModal) projectDetailModal.hidden = true;
+            activeProjectId = '';
+            activeProjectOriginalUrl = '';
         }
 
         if (projectDetailClose) projectDetailClose.addEventListener('click', closeProjectDetailModal);
-        if (projectDetailDone) projectDetailDone.addEventListener('click', closeProjectDetailModal);
+        if (projectDetailSave) projectDetailSave.addEventListener('click', saveProjectLink);
+        if (projectDetailUrl) {
+            projectDetailUrl.addEventListener('input', function () {
+                setProjectDetailUrlError('');
+                if (projectDetailUrlStatus) projectDetailUrlStatus.textContent = '';
+                refreshProjectLinkControls();
+            });
+        }
         if (projectDetailModal) {
             projectDetailModal.addEventListener('click', function (event) {
                 if (event.target === projectDetailModal) closeProjectDetailModal();
@@ -1469,12 +1684,15 @@
         }
         if (projectDetailCopy && projectDetailUrl) {
             projectDetailCopy.addEventListener('click', async function () {
-                if (!projectDetailUrl.value) return;
+                const projectUrl = normalizeProjectLink(projectDetailUrl.value);
+                if (!projectUrl) return;
                 try {
-                    await navigator.clipboard.writeText(projectDetailUrl.value);
-                    projectDetailCopy.textContent = 'Copied';
+                    await navigator.clipboard.writeText(projectUrl);
+                    projectDetailCopy.setAttribute('aria-label', 'Project URL copied');
+                    projectDetailCopy.title = 'Project URL copied';
                     window.setTimeout(function () {
-                        projectDetailCopy.textContent = 'Copy Link';
+                        projectDetailCopy.setAttribute('aria-label', 'Copy project URL');
+                        projectDetailCopy.title = 'Copy project URL';
                     }, 1500);
                 } catch (_err) {
                     projectDetailUrl.select();
@@ -1565,7 +1783,7 @@
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.error || 'Failed to create project.');
                     closeProjectModal();
-                    loadProjects();
+                    loadProjects(1);
                 } catch (err) {
                     if (projectFormError) {
                         projectFormError.textContent = err.message;
@@ -1577,11 +1795,15 @@
         if (projectsSearch) {
             projectsSearch.addEventListener('input', function () {
                 window.clearTimeout(projectsDebounceTimer);
-                projectsDebounceTimer = window.setTimeout(loadProjects, 250);
+                projectsDebounceTimer = window.setTimeout(function () {
+                    loadProjects(1);
+                }, 250);
             });
         }
         if (projectsStatusFilter) {
-            projectsStatusFilter.addEventListener('change', loadProjects);
+            projectsStatusFilter.addEventListener('change', function () {
+                loadProjects(1);
+            });
         }
 
         if (allowedModulesSet.has('portfolio')) loadPortfolio();

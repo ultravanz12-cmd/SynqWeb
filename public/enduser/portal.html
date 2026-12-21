@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="../css/dashboard.css">
     <script src="../js/synq-tickets.js" defer></script>
     <script src="../js/synq-audit-tracker.js" defer></script>
+    <script src="../js/synq-sub-end-users.js" defer></script>
     <script src="portal.js" defer></script>
 </head>
 
@@ -47,6 +48,15 @@
                         </button>
                     </li>
                     <li>
+                        <button type="button" class="nav-item" data-module="projects">
+                            <!-- Heroicon: folder -->
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />
+                            </svg>
+                            <span>Projects</span>
+                        </button>
+                    </li>
+                    <li>
                         <button type="button" class="nav-item" data-module="my-reports">
                             <!-- Heroicon: queue-list -->
                             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -66,15 +76,6 @@
                         </button>
                     </li>
                     <li>
-                        <button type="button" class="nav-item" data-module="help-faq">
-                            <!-- Heroicon: question-mark-circle -->
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
-                            </svg>
-                            <span>Help / FAQ</span>
-                        </button>
-                    </li>
-                    <li>
                         <button type="button" class="nav-item" data-module="profile-settings">
                             <!-- Heroicon: user-circle -->
                             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -87,14 +88,7 @@
             </nav>
 
             <div class="sidebar__footer">
-                <div class="sidebar-user">
-                    <span id="sidebar-user-avatar" class="avatar avatar--teal" aria-hidden="true">EU</span>
-                    <div class="sidebar-user__meta">
-                        <span id="sidebar-user-name" class="sidebar-user__name">End User</span>
-                        <span class="sidebar-user__role">End User</span>
-                    </div>
-                </div>
-                <button type="button" id="logout-btn" class="sidebar-logout" aria-label="Sign out and return to login">
+                <button type="button" id="logout-btn" class="sidebar-logout sidebar-logout--end" title="Sign out" aria-label="Sign out and return to login">
                     <!-- Heroicon: arrow-right-on-rectangle -->
                     <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
@@ -361,6 +355,28 @@
                 </section>
 
                 <!-- =========================================================
+                     PROJECTS (the systems this person uses)
+                     ========================================================= -->
+                <section id="view-projects" class="module-view" aria-labelledby="heading-projects" hidden>
+                    <div class="page-header">
+                        <div>
+                            <h1 id="heading-projects" class="page-title">Projects</h1>
+                            <p class="page-subtitle">The systems you use. Select one to see its details and report a bug or problem so a developer can fix it.</p>
+                        </div>
+                        <div class="page-actions">
+                            <label for="projects-search" class="visually-hidden">Search projects</label>
+                            <input type="search" id="projects-search" name="projectsQuery" class="form-input form-input--compact"
+                                autocomplete="off" spellcheck="false" placeholder="Search projects..." aria-describedby="projects-meta">
+                        </div>
+                    </div>
+
+                    <p id="projects-meta" class="cell-secondary list-meta" role="status" aria-live="polite"></p>
+                    <ul id="projects-list" class="project-directory">
+                        <li class="project-directory__empty">Loading projects...</li>
+                    </ul>
+                </section>
+
+                <!-- =========================================================
                      PROFILE SETTINGS
                      ========================================================= -->
                 <section id="view-profile-settings" class="module-view" aria-labelledby="heading-profile-settings" hidden>
@@ -530,20 +546,6 @@
                         </div>
                     </article>
                 </section>
-
-                <!-- =========================================================
-                     HELP / FAQ
-                     ========================================================= -->
-                <section id="view-help-faq" class="module-view" aria-labelledby="heading-help-faq" hidden>
-                    <div class="page-header">
-                        <div>
-                            <h1 id="heading-help-faq" class="page-title">Help / FAQ</h1>
-                            <p class="page-subtitle">Frequently asked questions and troubleshooting guides.</p>
-                        </div>
-                    </div>
-
-                    <article id="help-faq-container" class="card panel-card"></article>
-                </section>
             </main>
         </div>
     </div>
@@ -628,6 +630,96 @@
                     <button type="submit" id="ticket-note-submit" class="btn btn--primary btn--sm">Send Back</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Project details: about the system, report an issue, add Sub End Users -->
+    <div id="project-detail-modal" class="modal-backdrop" hidden>
+        <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="project-detail-name"
+            aria-describedby="project-detail-code">
+            <div class="modal-card__header">
+                <div class="project-detail__head">
+                    <span id="project-detail-mark" class="project-detail__mark" aria-hidden="true"></span>
+                    <div class="project-tile__titles">
+                        <span id="project-detail-code" class="cell-mono text-primary">PRJ-000</span>
+                        <h2 id="project-detail-name" class="modal-card__title">Project</h2>
+                    </div>
+                </div>
+                <button type="button" id="project-detail-close" class="icon-btn" aria-label="Close project details">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-card__body">
+                <dl id="project-detail-facts" class="detail-grid"></dl>
+
+                <section class="ticket-section" aria-labelledby="project-detail-about-label">
+                    <h3 id="project-detail-about-label" class="ticket-section__title">About this system</h3>
+                    <p id="project-detail-description" class="ticket-section__text"></p>
+                </section>
+
+                <section class="ticket-section" aria-labelledby="project-detail-url-label">
+                    <h3 id="project-detail-url-label" class="ticket-section__title">Project URL</h3>
+                    <p id="project-detail-url" class="ticket-section__text"></p>
+                </section>
+
+                <div class="project-detail__actions">
+                    <button type="button" id="project-detail-report" class="btn btn--primary btn--sm">Report an Issue</button>
+                    <a id="project-detail-open" class="btn btn--outline btn--sm" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                        Open System<span class="visually-hidden"> (opens in a new tab)</span>
+                    </a>
+                </div>
+
+                <section id="project-subusers" class="ticket-section project-subusers" aria-labelledby="project-subusers-title" hidden>
+                    <h3 id="project-subusers-title" class="ticket-section__title">Sub End Users</h3>
+                    <p class="cell-secondary">People you add here test this system with their own sign-in. They see this project only and can report its issues.</p>
+                    <p id="project-subusers-meta" class="cell-secondary list-meta" aria-live="polite"></p>
+                    <ul id="project-subusers-list" class="subuser-list"></ul>
+
+                    <form id="project-subuser-form" class="project-subuser-form" aria-labelledby="project-subuser-form-title" novalidate>
+                        <h4 id="project-subuser-form-title" class="project-subuser-form__title">Add a Sub End User</h4>
+                        <div class="form-grid-2">
+                            <div class="form-field">
+                                <label for="subuser-name" class="form-label">Full name</label>
+                                <input type="text" id="subuser-name" name="displayName" class="form-input" maxlength="120"
+                                    autocomplete="off" placeholder="e.g. Jamie Santos" aria-describedby="subuser-name-error" required>
+                                <p id="subuser-name-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+                            <div class="form-field">
+                                <label for="subuser-username" class="form-label">Username</label>
+                                <input type="text" id="subuser-username" name="username" class="form-input" maxlength="60"
+                                    autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. jamie.santos"
+                                    aria-describedby="subuser-username-hint subuser-username-error" required>
+                                <p id="subuser-username-hint" class="field-help">No spaces. They sign in with this or their email.</p>
+                                <p id="subuser-username-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+                            <div class="form-field">
+                                <label for="subuser-email" class="form-label">Email address</label>
+                                <input type="email" id="subuser-email" name="email" class="form-input" maxlength="254"
+                                    autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. jamie@company.com"
+                                    aria-describedby="subuser-email-error" required>
+                                <p id="subuser-email-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+                            <div class="form-field">
+                                <label for="subuser-password" class="form-label">Password</label>
+                                <input type="password" id="subuser-password" name="password" class="form-input" maxlength="128"
+                                    autocomplete="new-password" aria-describedby="subuser-password-hint subuser-password-error" required>
+                                <p id="subuser-password-hint" class="field-help">At least 6 characters. Share it with the person privately.</p>
+                                <p id="subuser-password-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+                        </div>
+                        <p id="subuser-form-error" class="form-error" role="alert" hidden></p>
+                        <div class="form-actions-row">
+                            <button type="submit" id="subuser-submit" class="btn btn--primary btn--sm">Add Sub End User</button>
+                        </div>
+                    </form>
+                </section>
+
+                <div class="modal-card__footer">
+                    <button type="button" id="project-detail-done" class="btn btn--outline btn--sm">Close</button>
+                </div>
+            </div>
         </div>
     </div>
 </body>
