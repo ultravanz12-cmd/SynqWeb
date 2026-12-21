@@ -3,6 +3,7 @@
 const express = require("express");
 const {
   listProjects,
+  listProjectCatalog,
   createProject,
   updateProject,
   deleteProject,
@@ -10,7 +11,8 @@ const {
   createPortfolioItem,
   deletePortfolioItem,
 } = require("../controllers/workspaceController");
-const { requireAuth } = require("../middleware/auth");
+const { ALL_ROLES, requireAuth } = require("../middleware/auth");
+const { listSubEndUsers, createSubEndUser } = require("../controllers/subEndUserController");
 const {
   getTeam,
   createDeveloper,
@@ -30,7 +32,15 @@ const router = express.Router();
 // Super Admin approves developer specialty changes.
 const staff = requireAuth("leadtech", "admin");
 const superAdminOnly = requireAuth("leadtech");
+// Read-only list of the systems people report problems with (End User portal)
+const anyAccount = requireAuth(...ALL_ROLES);
+// Sub End Users of a project: a main End User adds testers, and the Admin and the
+// Super Admin manage all of them (a Sub End User only for the project it tests)
+const projectTesters = requireAuth("enduser", "leadtech", "admin");
 
+router.get("/projects/catalog", anyAccount, listProjectCatalog);
+router.get("/projects/:id/sub-end-users", projectTesters, listSubEndUsers);
+router.post("/projects/:id/sub-end-users", projectTesters, createSubEndUser);
 router.get("/projects", staff, listProjects);
 router.post("/projects", staff, createProject);
 router.patch("/projects/:id", staff, updateProject);

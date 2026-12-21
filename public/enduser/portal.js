@@ -21,9 +21,9 @@
     };
     const MODULES = {
         'report-issue': { page: 'Report an Issue', title: 'Report an Issue | SynqWeb Support' },
+        projects: { page: 'Projects', title: 'Projects | SynqWeb Support' },
         'my-reports': { page: 'My Reports', title: 'My Reports | SynqWeb Support' },
         updates: { page: 'Updates', title: 'Updates | SynqWeb Support' },
-        'help-faq': { page: 'Help / FAQ', title: 'Help / FAQ | SynqWeb Support' },
         'profile-settings': { page: 'Profile Settings', title: 'Profile Settings | SynqWeb Support' }
     };
     const REPORT_FIELDS = ['title', 'category', 'projectId', 'priority', 'description', 'steps'];
@@ -57,9 +57,7 @@
 
     function applyUserIdentity(displayName, avatarUrl) {
         const name = displayName || 'End User';
-        if (byId('sidebar-user-name')) byId('sidebar-user-name').textContent = name;
         if (byId('topbar-user-name')) byId('topbar-user-name').textContent = name;
-        renderAvatar(byId('sidebar-user-avatar'), avatarUrl, name);
         renderAvatar(byId('topbar-user-avatar'), avatarUrl, name);
     }
 
@@ -259,7 +257,7 @@
     // ---------------------------------------------------------------------
     function initReportForm(shell, onReported) {
         const form = byId('report-form');
-        if (!form) return { loadMeta: function () {} };
+        if (!form) return { loadMeta: function () {}, chooseProject: function () {} };
         const success = byId('report-success');
         const successCode = byId('report-success-code');
         const submit = byId('report-submit');
@@ -276,7 +274,7 @@
         const priorityInputs = Array.from(form.querySelectorAll('input[name="priority"]'));
         const errors = {};
         REPORT_FIELDS.forEach(function (f) { errors[f] = byId('report-' + (f === 'projectId' ? 'project' : f) + '-error'); });
-        let metaLoaded = false;
+        let metaRequest = null;
         let busy = false;
 
         function selectedPriority() {
@@ -331,24 +329,41 @@
             r.addEventListener('change', function () { showError('priority', ''); });
         });
 
-        async function loadMeta() {
-            if (metaLoaded) return;
-            try {
-                const meta = await T.api('/api/tickets/meta');
-                const select = inputs.projectId;
-                if (select && Array.isArray(meta.projects)) {
-                    const fragment = document.createDocumentFragment();
-                    meta.projects.forEach(function (p) {
-                        const option = T.el('option', null, p.name + ' (' + p.projectCode + ')');
-                        option.value = p.id;
-                        fragment.appendChild(option);
-                    });
-                    select.appendChild(fragment);
-                }
-                metaLoaded = true;
-            } catch (_err) {
-                // The project list is optional; the form still works without it
+        // One request even when called twice in a row (opening the form and
+        // picking a project from the Projects screen), so options never double
+        function loadMeta() {
+            if (!metaRequest) {
+                metaRequest = T.api('/api/tickets/meta').then(function (meta) {
+                    const select = inputs.projectId;
+                    if (select && Array.isArray(meta.projects)) {
+                        const fragment = document.createDocumentFragment();
+                        meta.projects.forEach(function (p) {
+                            const option = T.el('option', null, p.name + ' (' + p.projectCode + ')');
+                            option.value = p.id;
+                            fragment.appendChild(option);
+                        });
+                        select.appendChild(fragment);
+                    }
+                }).catch(function () {
+                    // The project list is optional; the form still works without it.
+                    // Forget the failure so the next visit tries again.
+                    metaRequest = null;
+                });
             }
+            return metaRequest;
+        }
+
+        // Start a report about one project (from the Projects screen)
+        async function chooseProject(projectId) {
+            if (form.hidden) showForm();
+            await loadMeta();
+            const select = inputs.projectId;
+            const known = select && Array.from(select.options).some(function (o) { return o.value === projectId; });
+            if (known) {
+                select.value = projectId;
+                showError('projectId', '');
+            }
+            if (inputs.title) inputs.title.focus();
         }
 
         function showForm() {
@@ -442,13 +457,272 @@
         if (another) another.addEventListener('click', showForm);
         if (view) view.addEventListener('click', function () { shell.activate('my-reports', true); });
 
-        return { loadMeta: loadMeta, showForm: showForm };
+        return { loadMeta: loadMeta, showForm: showForm, chooseProject: chooseProject };
+    }
+
+    // ---------------------------------------------------------------------
+    // Projects: the systems this person uses. Selecting one opens its details,
+    // where they can report an issue with it and (main End Users only) add
+    // Sub End Users who test it with their own sign-in.
+    // ---------------------------------------------------------------------
+    const PROJECT_STATUS = {
+        active: 'Active',
+        in_review: 'In review',
+        on_hold: 'On hold'
+    };
+
+    function initProjects(onReport) {
+        const list = byId('projects-list');
+        const meta = byId('projects-meta');
+        const search = byId('projects-search');
+        if (!list) return { load: function () {}, setTickets: function () {} };
+
+        const state = { projects: [], tickets: [], query: '', loaded: false, request: null, canAddSubEndUsers: false };
+
+        function findProject(id) {
+            return state.projects.find(function (p) { return p.id === id; }) || null;
+        }
+
+        function reportCounts(projectId) {
+            const counts = { open: 0, toCheck: 0 };
+            state.tickets.forEach(function (t) {
+                if (t.projectId !== projectId) return;
+                if (t.status === 'resolved') counts.toCheck += 1;
+                else if (t.status !== 'closed') counts.open += 1;
+            });
+            return counts;
+        }
+
+        function reportsSummary(projectId) {
+            const c = reportCounts(projectId);
+            const parts = [];
+            if (c.toCheck) parts.push(T.plural(c.toCheck, 'fix') + ' to check');
+            if (c.open) parts.push(T.plural(c.open, 'open report'));
+            return { text: parts.length ? 'Your reports: ' + parts.join(' • ') : 'No open reports from you', attention: c.toCheck > 0 };
+        }
+
+        // Logo, or the project's initials when there is none (or it fails to load)
+        function buildMark(project, className) {
+            const mark = T.el('span', className + ' project-tile__mark', initials(project.name));
+            mark.setAttribute('aria-hidden', 'true');
+            if (!project.logoUrl) return mark;
+            const img = T.el('img', className + ' project-tile__logo');
+            img.alt = '';
+            img.decoding = 'async';
+            img.addEventListener('error', function () { img.replaceWith(mark); }, { once: true });
+            img.src = project.logoUrl;
+            return img;
+        }
+
+        // ------------------------------------------------------------------
+        // Cards: each whole card is one button that opens the details
+        // ------------------------------------------------------------------
+        function buildTile(project, index) {
+            const li = T.el('li', 'project-directory__item');
+            const card = T.el('button', 'card project-tile');
+            card.type = 'button';
+            card.dataset.projectId = project.id;
+            const nameId = 'project-tile-name-' + index;
+            const codeId = 'project-tile-code-' + index;
+            const reportsId = 'project-tile-reports-' + index;
+            card.setAttribute('aria-labelledby', nameId + ' ' + codeId);
+            card.setAttribute('aria-describedby', reportsId);
+
+            const head = T.el('span', 'project-tile__head');
+            head.appendChild(buildMark(project, 'project-tile__icon'));
+            const titles = T.el('span', 'project-tile__titles');
+            const name = T.el('span', 'project-tile__name', project.name);
+            name.id = nameId;
+            const code = T.el('span', 'cell-mono project-tile__code', project.projectCode);
+            code.id = codeId;
+            titles.appendChild(name);
+            titles.appendChild(code);
+            head.appendChild(titles);
+            card.appendChild(head);
+
+            if (project.description) card.appendChild(T.el('span', 'project-tile__desc', project.description));
+            const summary = reportsSummary(project.id);
+            const reports = T.el('span', 'project-tile__reports' + (summary.attention ? ' project-tile__reports--attention' : ''), summary.text);
+            reports.id = reportsId;
+            card.appendChild(reports);
+            card.appendChild(T.el('span', 'project-tile__cta', 'View details'));
+            li.appendChild(card);
+            return li;
+        }
+
+        function matches(project) {
+            if (!state.query) return true;
+            return [project.name, project.projectCode, project.description].join(' ').toLowerCase()
+                .indexOf(state.query) !== -1;
+        }
+
+        function render() {
+            const shown = state.projects.filter(matches);
+            const fragment = document.createDocumentFragment();
+            shown.forEach(function (p, i) { fragment.appendChild(buildTile(p, i)); });
+            if (!shown.length) {
+                fragment.appendChild(T.el('li', 'project-directory__empty', state.projects.length
+                    ? 'No projects match "' + state.query + '".'
+                    : 'No projects yet. Your Admin adds the systems you can report problems with.'));
+            }
+            list.textContent = '';
+            list.appendChild(fragment);
+            if (meta) {
+                const total = state.projects.length;
+                meta.textContent = !total ? '' : state.query
+                    ? shown.length + ' of ' + T.plural(total, 'project')
+                    : T.plural(total, 'project');
+            }
+        }
+
+        function showLoadError(message) {
+            list.textContent = '';
+            list.appendChild(T.el('li', 'project-directory__empty project-directory__empty--error',
+                'Could not load projects: ' + message));
+            if (meta) meta.textContent = '';
+        }
+
+        // Fetched once per visit: logos can be large, and the list rarely changes
+        function load() {
+            if (state.loaded) {
+                render();
+                return Promise.resolve();
+            }
+            if (!state.request) {
+                state.request = T.api('/api/workspace/projects/catalog').then(function (data) {
+                    state.projects = Array.isArray(data.projects) ? data.projects : [];
+                    state.canAddSubEndUsers = data.canAddSubEndUsers === true;
+                    state.loaded = true;
+                    render();
+                }).catch(function (err) {
+                    showLoadError(err.message);
+                }).finally(function () {
+                    state.request = null;
+                });
+            }
+            return state.request;
+        }
+
+        function setTickets(tickets) {
+            state.tickets = Array.isArray(tickets) ? tickets : [];
+            if (state.loaded) render();
+        }
+
+        // ------------------------------------------------------------------
+        // Details dialog
+        // ------------------------------------------------------------------
+        const d = {
+            modal: byId('project-detail-modal'),
+            mark: byId('project-detail-mark'),
+            code: byId('project-detail-code'),
+            name: byId('project-detail-name'),
+            facts: byId('project-detail-facts'),
+            description: byId('project-detail-description'),
+            url: byId('project-detail-url'),
+            report: byId('project-detail-report'),
+            open: byId('project-detail-open'),
+            close: byId('project-detail-close'),
+            done: byId('project-detail-done')
+        };
+        let current = null;
+        // Sub End Users section (synq-sub-end-users.js); only main End Users add them
+        const subUsers = window.SynqSubEndUsers
+            ? window.SynqSubEndUsers.init({ canAdd: function () { return state.canAddSubEndUsers; } })
+            : { show: function () {} };
+
+        function addFact(label, value) {
+            const pair = T.el('div');
+            pair.appendChild(T.el('dt', 'detail-label', label));
+            pair.appendChild(T.el('dd', 'detail-value', value));
+            d.facts.appendChild(pair);
+        }
+
+        // The system's link when the Admin has added it (opens in a new tab)
+        function fillUrl(projectUrl) {
+            d.url.textContent = '';
+            d.url.classList.toggle('cell-secondary', !projectUrl);
+            if (!projectUrl) {
+                d.url.textContent = 'No link yet. Your Admin adds it once the system is ready.';
+                return;
+            }
+            const link = T.el('a', 'project-detail__url', projectUrl);
+            link.href = projectUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.appendChild(T.el('span', 'visually-hidden', ' (opens in a new tab)'));
+            d.url.appendChild(link);
+        }
+
+        function fillDetails(project) {
+            if (d.mark) {
+                d.mark.textContent = '';
+                d.mark.appendChild(buildMark(project, 'project-detail__icon'));
+            }
+            if (d.code) d.code.textContent = project.projectCode;
+            if (d.name) d.name.textContent = project.name;
+            if (d.facts) {
+                const c = reportCounts(project.id);
+                d.facts.textContent = '';
+                addFact('Status', PROJECT_STATUS[project.status] || 'Active');
+                addFact('Project code', project.projectCode);
+                addFact('Your open reports', String(c.open));
+                addFact('Fixes for you to check', String(c.toCheck));
+            }
+            if (d.description) {
+                d.description.textContent = project.description || 'No description yet.';
+                d.description.classList.toggle('cell-secondary', !project.description);
+            }
+            if (d.url) fillUrl(project.projectUrl);
+            if (d.report) {
+                d.report.textContent = 'Report an Issue';
+                d.report.appendChild(T.el('span', 'visually-hidden', ' with ' + project.name));
+            }
+            if (d.open) {
+                d.open.hidden = !project.projectUrl;
+                if (project.projectUrl) d.open.href = project.projectUrl;
+                else d.open.removeAttribute('href');
+            }
+        }
+
+        function openProject(projectId, opener) {
+            const project = findProject(projectId);
+            if (!project || !d.modal) return;
+            current = project;
+            fillDetails(project);
+            subUsers.show(project);
+            T.openDialog(d.modal, d.report || d.close, opener);
+        }
+
+        T.bindDialog(d.modal, [d.close, d.done]);
+
+        if (d.report) {
+            d.report.addEventListener('click', function () {
+                if (!current) return;
+                const projectId = current.id;
+                T.closeDialog();
+                onReport(projectId);
+            });
+        }
+
+        list.addEventListener('click', function (event) {
+            const card = event.target.closest('button[data-project-id]');
+            if (card) openProject(card.dataset.projectId, card);
+        });
+
+        if (search) {
+            search.addEventListener('input', T.debounce(function () {
+                state.query = search.value.trim().toLowerCase();
+                if (state.loaded) render();
+            }, SEARCH_DEBOUNCE_MS));
+        }
+
+        return { load: load, setTickets: setTickets };
     }
 
     // ---------------------------------------------------------------------
     // My Reports + details
     // ---------------------------------------------------------------------
-    function initReports() {
+    function initReports(onTicketsLoaded) {
         const body = byId('reports-body');
         const updatesFeed = byId('updates-feed');
         const updatesRefresh = byId('updates-refresh');
@@ -658,6 +932,7 @@
                 renderCounts(data.counts || {});
                 render();
                 renderUpdates();
+                if (onTicketsLoaded) onTicketsLoaded(state.tickets);
             } catch (err) {
                 if (body) {
                     body.textContent = '';
@@ -1092,13 +1367,22 @@
             return;
         }
 
-        const reports = initReports();
+        let projects = null;
+        // Each project card counts this person's own reports about it
+        const reports = initReports(function (tickets) {
+            if (projects) projects.setTickets(tickets);
+        });
         let report = null;
         const shell = initShell(session, function (moduleId) {
             if (moduleId === 'my-reports' || moduleId === 'updates') reports.load();
             if (moduleId === 'report-issue' && report) report.loadMeta();
+            if (moduleId === 'projects' && projects) projects.load();
         });
         report = initReportForm(shell, reports.load);
+        projects = initProjects(function (projectId) {
+            shell.activate('report-issue', true);
+            report.chooseProject(projectId);
+        });
         initProfileSettings(session);
 
         const hash = window.location.hash.replace(/^#/, '');

@@ -314,6 +314,12 @@ dd {
     transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 
+/* Sign out as the only footer item: keep it on the right, where the staff portal has it
+   (Dev portal shows the account name in the top bar instead) */
+.sidebar-logout--end {
+    margin-left: auto;
+}
+
 .sidebar-logout:hover {
     background-color: rgba(220, 38, 38, 0.2);
     border-color: rgba(248, 113, 113, 0.45);
@@ -2987,9 +2993,13 @@ dd {
 }
 
 /* End User report & profile forms */
+/* width: 100% is needed because .module-view is a flex column: with auto side
+   margins an item shrinks to its content, so a short form (Profile Settings)
+   would render narrower than Report an Issue. */
 #view-report-issue .page-header,
 #view-profile-settings .page-header,
 .report-card {
+    width: 100%;
     max-width: 860px;
     margin-inline: auto;
 }
@@ -2998,6 +3008,292 @@ dd {
     display: flex;
     flex-direction: column;
     gap: 14px;
+}
+
+/* End User: Projects (the systems a reporter uses) */
+.project-directory {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.project-directory__item {
+    display: flex;
+    min-width: 0;
+}
+
+/* The whole card is one button that opens the project details */
+.project-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    padding: 18px;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.project-tile:hover {
+    border-color: var(--color-primary);
+}
+
+.project-tile:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+}
+
+.project-tile__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.project-tile__logo,
+.project-tile__mark {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+}
+
+.project-tile__logo {
+    display: block;
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+}
+
+.project-tile__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-family: var(--font-primary);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.project-tile__titles {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.project-tile__name {
+    margin: 0;
+    font-family: var(--font-primary);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+}
+
+.project-tile__code {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+}
+
+.project-tile__desc {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-size: 0.88rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+}
+
+.project-tile__reports {
+    display: block;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.84rem;
+}
+
+.project-tile__reports--attention {
+    color: var(--color-warning);
+    font-weight: 600;
+}
+
+.project-tile__cta {
+    display: block;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-primary);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.project-tile:hover .project-tile__cta {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.project-directory__empty {
+    grid-column: 1 / -1;
+    padding: 28px 16px;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
+.project-directory__empty--error {
+    color: var(--color-danger);
+}
+
+/* Project details dialog */
+.project-detail__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.project-detail__mark {
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.project-detail__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.project-detail__url {
+    color: var(--color-primary);
+    font-weight: 500;
+    text-underline-offset: 3px;
+}
+
+.project-detail__url:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+/* "Open System" is a link styled as a button: no underline */
+.project-detail__actions a.btn {
+    text-decoration: none;
+}
+
+.project-subusers {
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border);
+}
+
+.project-subusers .list-meta {
+    margin: 0;
+}
+
+.subuser-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.subuser-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+}
+
+.subuser-item + .subuser-item {
+    border-top: 1px solid var(--color-border);
+}
+
+.subuser-item__who,
+.subuser-item__side {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.subuser-item__who .cell-secondary {
+    overflow-wrap: anywhere;
+}
+
+.subuser-item__side {
+    flex-shrink: 0;
+    align-items: flex-end;
+    text-align: right;
+}
+
+.subuser-list__empty {
+    padding: 14px 12px;
+    color: var(--color-text-muted);
+    font-size: 0.86rem;
+    text-align: center;
+}
+
+.subuser-list__empty--error {
+    color: var(--color-danger);
+}
+
+.project-subuser-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-subtle);
+    border: 1px solid var(--color-border);
+}
+
+.project-subuser-form__title {
+    margin: 0;
+    font-family: var(--font-primary);
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+@media (max-width: 600px) {
+    .subuser-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .subuser-item__side {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        text-align: left;
+    }
+
+    .project-detail__actions .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
 }
 
 .form-actions-row {
