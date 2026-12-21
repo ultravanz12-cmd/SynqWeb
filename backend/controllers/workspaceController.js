@@ -66,8 +66,11 @@ const listProjects = asyncHandler(async (req, res) => {
   });
 
   const start = (page - 1) * limit;
+  // Every client named so far, offered again when the next project is created
+  const clients = [...new Set(store.projects.map((project) => project.clientName).filter(Boolean))];
   res.status(200).json({
     projects: filtered.slice(start, start + limit),
+    clients,
     pagination: {
       page,
       limit,
@@ -106,8 +109,9 @@ const listProjectCatalog = asyncHandler(async (req, res) => {
 const createProject = asyncHandler(async (req, res) => {
   const body = req.body || {};
   const name = String(body.name || "").trim();
-  const clientName = String(body.clientName || "").trim();
-  const leadName = String(body.leadName || "").trim();
+  const clientName = String(body.clientName || "").trim().slice(0, 120);
+  // The account that creates a project leads it
+  const leadName = String((req.user && req.user.displayName) || body.leadName || "").trim();
   const status = VALID_PROJECT_STATUSES.has(String(body.status || "active").toLowerCase())
     ? String(body.status || "active").toLowerCase()
     : "active";
