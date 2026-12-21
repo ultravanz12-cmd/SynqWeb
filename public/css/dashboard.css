@@ -697,10 +697,6 @@ dd {
     grid-template-columns: minmax(0, 1.95fr) minmax(280px, 1fr);
 }
 
-.split-grid--devteam {
-    grid-template-columns: minmax(0, 1fr);
-}
-
 .two-col-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -986,6 +982,20 @@ dd {
     border-radius: var(--radius-md);
     background-color: #e9edf3;
     align-self: flex-start;
+}
+
+#view-dev-team .segmented-tabs {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+}
+
+#view-dev-team .seg-tab {
+    flex: 0 0 auto;
+    padding-right: 10px;
+    padding-left: 10px;
+    font-size: 0.8rem;
+    white-space: nowrap;
 }
 
 .seg-tab {
@@ -1300,7 +1310,7 @@ dd {
     border-left: 3px solid var(--color-danger);
 }
 
-/* Dev Team Right Panel */
+/* Dev Team Workload */
 .load-cell {
     min-width: 136px;
     display: flex;
@@ -1324,6 +1334,19 @@ dd {
     font-weight: 600;
     color: var(--color-text-muted);
     min-width: 32px;
+}
+
+.team-member-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-top: 3px;
+}
+
+.team-workload-meta {
+    display: block;
+    margin-top: 2px;
 }
 
 .field-help {
@@ -1692,7 +1715,6 @@ dd {
     }
 
     .split-grid--dashboard,
-    .split-grid--devteam,
     .two-col-grid {
         /* minmax(0, ...) lets wide tables scroll inside .table-wrap instead of stretching the column */
         grid-template-columns: minmax(0, 1fr);

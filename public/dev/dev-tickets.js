@@ -26,7 +26,8 @@
             dashboard: byId('view-dashboard'),
             queue: byId('view-my-queue'),
             all: byId('view-all-assigned'),
-            resolved: byId('view-resolved-history')
+            resolved: byId('view-resolved-history'),
+            portfolio: byId('view-portfolio')
         };
         if (!views.dashboard) return;
 
@@ -48,6 +49,13 @@
             allStatus: byId('dev-all-status'),
             resolvedBody: byId('dev-resolved-body'),
             resolvedMeta: byId('dev-resolved-meta'),
+            portfolioCount: byId('dev-portfolio-count'),
+            portfolioPreview: byId('dev-portfolio-preview'),
+            portfolioList: byId('dev-portfolio-list'),
+            portfolioMeta: byId('dev-portfolio-meta'),
+            generatePortfolioButtons: Array.from(document.querySelectorAll(
+                '#generate-portfolio-btn, #download-portfolio-btn, [data-generate-portfolio]'
+            )),
             detail: {
                 modal: byId('ticket-detail-modal'),
                 code: byId('ticket-detail-code'),
@@ -85,6 +93,8 @@
             recentFilter: 'active',
             all: [],
             resolved: [],
+            portfolio: [],
+            portfolioRequest: null,
             query: '',
             current: null,
             busy: false
@@ -319,6 +329,211 @@
         }
 
         // ------------------------------------------------------------------
+        // Personal portfolio, built only from resolved tickets assigned to
+        // the signed-in developer.
+        // ------------------------------------------------------------------
+        function portfolioItem(ticket) {
+            const item = T.el('li', 'portfolio-item');
+            const details = T.el('div');
+            const heading = (ticket.code ? ticket.code + ' - ' : '') + (ticket.title || 'Untitled ticket');
+            details.appendChild(T.el('div', 'cell-primary', heading));
+
+            const resolvedDate = ticket.resolvedAt ? T.formatDateTime(ticket.resolvedAt) : '';
+            const metadata = [ticket.category || 'Uncategorized', resolvedDate ? 'Completed ' + resolvedDate : 'Completed'];
+            details.appendChild(T.el('div', 'cell-secondary', metadata.join(' · ')));
+            if (ticket.resolutionNote) {
+                details.appendChild(T.el('p', 'portfolio-card__impact', ticket.resolutionNote));
+            }
+
+            item.appendChild(details);
+            item.appendChild(T.el('span', 'portfolio-item__tag', ticket.priority || 'Completed'));
+            return item;
+        }
+
+        function renderPortfolioList(list, tickets, emptyMessage) {
+            if (!list) return;
+            const fragment = document.createDocumentFragment();
+            if (tickets.length) {
+                tickets.forEach(function (ticket) {
+                    fragment.appendChild(portfolioItem(ticket));
+                });
+            } else {
+                const item = T.el('li', 'portfolio-item');
+                item.appendChild(T.el('span', 'cell-secondary', emptyMessage));
+                fragment.appendChild(item);
+            }
+            list.textContent = '';
+            list.appendChild(fragment);
+        }
+
+        function renderPortfolio() {
+            const items = state.portfolio;
+            if (dom.portfolioCount) dom.portfolioCount.textContent = String(items.length);
+            renderPortfolioList(
+                dom.portfolioPreview,
+                items.slice(0, 2),
+                'Completed tickets assigned to you will appear here.'
+            );
+            renderPortfolioList(
+                dom.portfolioList,
+                items,
+                'No completed tickets have been assigned to you yet.'
+            );
+            if (dom.portfolioMeta) {
+                dom.portfolioMeta.textContent = items.length
+                    ? T.plural(items.length, 'completed ticket') + ' assigned to you'
+                    : 'No completed tickets assigned to you yet.';
+            }
+        }
+
+        async function fetchPortfolioTickets() {
+            const session = T.getSession();
+            if (!session || typeof session.userId !== 'string' || !session.userId) {
+                throw new Error('Your developer session could not be verified. Please sign in again.');
+            }
+
+            const query = '/api/tickets?status=done&limit=' + LIST_LIMIT + '&sort=newest&page=';
+            const firstPage = await T.api(query + '1');
+            const pages = [firstPage];
+            const totalPages = Number(firstPage.pagination && firstPage.pagination.totalPages);
+            if (!Number.isSafeInteger(totalPages) || totalPages < 1) {
+                throw new Error('The server returned invalid portfolio pagination data.');
+            }
+
+            for (let startPage = 2; startPage <= totalPages; startPage += 5) {
+                const pageNumbers = [];
+                const lastPage = Math.min(totalPages, startPage + 4);
+                for (let page = startPage; page <= lastPage; page += 1) {
+                    pageNumbers.push(page);
+                }
+                const batch = await Promise.all(pageNumbers.map(function (page) {
+                    return T.api(query + page);
+                }));
+                batch.forEach(function (result) {
+                    pages.push(result);
+                });
+            }
+
+            const tickets = [];
+            pages.forEach(function (page) {
+                (page.tickets || []).forEach(function (ticket) {
+                    if (ticket.assignee && ticket.assignee.id === session.userId) tickets.push(ticket);
+                });
+            });
+            return tickets;
+        }
+
+        function loadPortfolio() {
+            if (state.portfolioRequest) return state.portfolioRequest;
+
+            if (dom.portfolioMeta) dom.portfolioMeta.textContent = 'Loading your completed tickets...';
+            state.portfolioRequest = fetchPortfolioTickets()
+                .then(function (tickets) {
+                    state.portfolio = tickets;
+                    renderPortfolio();
+                    return tickets;
+                })
+                .catch(function (err) {
+                    state.portfolio = [];
+                    renderPortfolio();
+                    if (dom.portfolioMeta) dom.portfolioMeta.textContent = 'Could not load your portfolio: ' + err.message;
+                    renderPortfolioList(dom.portfolioList, [], 'Could not load your completed tickets.');
+                    renderPortfolioList(dom.portfolioPreview, [], 'Could not load your completed tickets.');
+                    throw err;
+                })
+                .finally(function () {
+                    state.portfolioRequest = null;
+                });
+            return state.portfolioRequest;
+        }
+
+        function escapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                }[character];
+            });
+        }
+
+        function createPortfolioDocument(tickets, displayName) {
+            const generatedAt = new Date().toLocaleDateString();
+            const ticketMarkup = tickets.map(function (ticket) {
+                const resolvedAt = ticket.resolvedAt ? T.formatDateTime(ticket.resolvedAt) : '';
+                const summary = ticket.resolutionNote
+                    ? '<p class="summary">' + escapeHtml(ticket.resolutionNote) + '</p>'
+                    : '';
+                return '<article class="work-item">' +
+                    '<p class="category">' + escapeHtml(ticket.category || 'Uncategorized') +
+                    ' · ' + escapeHtml(ticket.priority || 'Completed') + '</p>' +
+                    '<h2>' + escapeHtml((ticket.code ? ticket.code + ' - ' : '') + (ticket.title || 'Untitled ticket')) + '</h2>' +
+                    (resolvedAt ? '<p class="date">Completed ' + escapeHtml(resolvedAt) + '</p>' : '') +
+                    summary +
+                    '</article>';
+            }).join('');
+
+            return '<!doctype html><html lang="en"><head><meta charset="UTF-8">' +
+                '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+                '<title>' + escapeHtml(displayName) + ' - Developer Portfolio</title>' +
+                '<style>' +
+                '*,*::before,*::after{box-sizing:border-box}body{max-width:900px;margin:48px auto;padding:0 24px;color:#172033;font:16px/1.6 Arial,sans-serif}' +
+                'header{padding-bottom:20px;border-bottom:2px solid #244291}h1{margin:0;font-size:2rem}header p,.date,.category{color:#5d687b}' +
+                '.work-item{padding:20px 0;border-bottom:1px solid #dce1ea;break-inside:avoid}h2{margin:4px 0;font-size:1.2rem}.category{margin:0;font-size:.88rem;font-weight:700;text-transform:uppercase}.summary{margin:8px 0 0}.date{margin:0;font-size:.9rem}' +
+                '@media print{body{margin:0 auto;padding:0}a{color:inherit}}' +
+                '</style></head><body><header><h1>' + escapeHtml(displayName) +
+                ' - Developer Portfolio</h1><p>' + escapeHtml(String(tickets.length)) +
+                ' completed projects · Generated ' + escapeHtml(generatedAt) +
+                '</p></header><main>' + ticketMarkup + '</main></body></html>';
+        }
+
+        async function generatePortfolio() {
+            const buttons = dom.generatePortfolioButtons;
+            if (buttons.some(function (button) { return button.disabled; })) return;
+
+            buttons.forEach(function (button) {
+                button.disabled = true;
+                button.dataset.originalLabel = button.textContent;
+                button.textContent = 'Generating...';
+            });
+
+            try {
+                const tickets = await loadPortfolio();
+                if (!tickets.length) {
+                    throw new Error('Resolve an assigned ticket before generating your portfolio.');
+                }
+                const session = T.getSession();
+                const displayName = session.displayName || 'Developer';
+                const safeName = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'developer';
+                const file = new Blob([createPortfolioDocument(tickets, displayName)], { type: 'text/html;charset=utf-8' });
+                const fileUrl = URL.createObjectURL(file);
+                const link = document.createElement('a');
+                link.href = fileUrl;
+                link.download = safeName + '-portfolio.html';
+                link.hidden = true;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.setTimeout(function () { URL.revokeObjectURL(fileUrl); }, 1000);
+                T.toast('success', 'Your portfolio was downloaded as a standalone HTML file.');
+            } catch (err) {
+                T.toast('error', err.message);
+            } finally {
+                buttons.forEach(function (button) {
+                    button.disabled = false;
+                    button.textContent = button.dataset.originalLabel;
+                    delete button.dataset.originalLabel;
+                });
+            }
+        }
+
+        dom.generatePortfolioButtons.forEach(function (button) {
+            button.addEventListener('click', generatePortfolio);
+        });
+
+        // ------------------------------------------------------------------
         // Ticket details
         // ------------------------------------------------------------------
         function renderDetailActions(ticket) {
@@ -483,16 +698,21 @@
         // ------------------------------------------------------------------
         // Load when a screen opens
         // ------------------------------------------------------------------
-        [[views.dashboard, loadActive], [views.queue, loadActive], [views.all, loadAll], [views.resolved, loadResolved]]
+        [[views.dashboard, loadActive], [views.queue, loadActive], [views.all, loadAll], [views.resolved, loadResolved], [views.portfolio, loadPortfolio]]
             .forEach(function (pair) {
                 const view = pair[0];
                 const load = pair[1];
                 if (!view) return;
                 new MutationObserver(function () {
-                    if (!view.hidden) load();
+                    if (!view.hidden) {
+                        load().catch(function (err) { T.toast('error', err.message); });
+                    }
                 }).observe(view, { attributes: true, attributeFilter: ['hidden'] });
-                if (!view.hidden) load();
+                if (!view.hidden) {
+                    load().catch(function (err) { T.toast('error', err.message); });
+                }
             });
+        loadPortfolio().catch(function (err) { T.toast('error', err.message); });
         // KPIs and the sidebar counts come from the active list, so load it once even
         // when the page opens on another screen
         if (!isVisible(views.dashboard) && !isVisible(views.queue)) loadActive();

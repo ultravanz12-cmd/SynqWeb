@@ -78,8 +78,6 @@
         const mobileMenuBtn = document.getElementById('mobile-menu-btn');
         const logoutBtn = document.getElementById('logout-btn');
         const topbarLogoutBtn = document.getElementById('topbar-logout-btn');
-        const sidebarUserName = document.getElementById('sidebar-user-name');
-        const sidebarUserRole = document.getElementById('sidebar-user-role');
         const topbarUserName = document.getElementById('topbar-user-name');
         const contentPane = document.querySelector('.content');
 
@@ -196,14 +194,8 @@
         });
 
         if (session && session.displayName) {
-            if (sidebarUserName) {
-                sidebarUserName.textContent = session.displayName;
-            }
             if (topbarUserName) {
                 topbarUserName.textContent = session.displayName;
-            }
-            if (session.roleLabel && sidebarUserRole) {
-                sidebarUserRole.textContent = session.roleLabel;
             }
         }
 
