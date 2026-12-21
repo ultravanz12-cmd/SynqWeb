@@ -1948,7 +1948,7 @@
       <form id="project-form" class="modal-card__body" novalidate>
         <div class="form-field">
           <label for="project-logo-input" class="form-label">Project Logo</label>
-          <input type="file" id="project-logo-input" name="logo" class="form-input"
+          <input type="file" id="project-logo-input" name="logo" class="form-file"
             accept="image/png,image/jpeg,image/webp">
         </div>
         <div class="form-grid-2">
@@ -1959,13 +1959,23 @@
           </div>
           <div class="form-field">
             <label for="project-client-input" class="form-label">Client / Team</label>
-            <input type="text" id="project-client-input" name="clientName" class="form-input"
-              placeholder="e.g. SynqWeb Core" required>
+            <select id="project-client-input" name="clientName" class="form-select"
+              aria-describedby="project-form-error" required>
+              <option value="">Select a developer or client</option>
+              <optgroup id="project-client-devs" label="Developers"></optgroup>
+              <optgroup id="project-client-clients" label="Clients"></optgroup>
+              <option value="__new__">Add a new client</option>
+            </select>
+            <label for="project-client-new" class="visually-hidden">New client name</label>
+            <input type="text" id="project-client-new" name="newClientName" class="form-input project-client-new"
+              placeholder="New client name" autocomplete="organization" maxlength="120"
+              aria-describedby="project-form-error" hidden>
           </div>
           <div class="form-field">
             <label for="project-lead-input" class="form-label">Project Lead</label>
-            <input type="text" id="project-lead-input" name="leadName" class="form-input" placeholder="e.g. Maya Lin"
-              required>
+            <input type="text" id="project-lead-input" name="leadName" class="form-input" readonly
+              aria-describedby="project-lead-help">
+            <p id="project-lead-help" class="field-help">You lead the projects you create.</p>
           </div>
           <div class="form-field">
             <label for="project-priority-input" class="form-label">Priority</label>

@@ -1070,6 +1070,12 @@
         const projectForm = document.getElementById('project-form');
         const projectNameInput = document.getElementById('project-name-input');
         const projectClientInput = document.getElementById('project-client-input');
+        const projectClientDevs = document.getElementById('project-client-devs');
+        const projectClientClients = document.getElementById('project-client-clients');
+        const projectClientNew = document.getElementById('project-client-new');
+        const projectClientNewOption = projectClientInput
+            ? projectClientInput.querySelector('option[value="__new__"]')
+            : null;
         const projectLeadInput = document.getElementById('project-lead-input');
         const projectPriorityInput = document.getElementById('project-priority-input');
         const projectProgressInput = document.getElementById('project-progress-input');
@@ -1455,6 +1461,7 @@
                 }
                 projectsCurrentPage = responsePage;
                 const loadedProjects = Array.isArray(data.projects) ? data.projects : [];
+                if (Array.isArray(data.clients)) knownProjectClients = data.clients;
                 renderProjects(loadedProjects);
                 if (projectsPaginationContainer) {
                     projectsPaginationContainer.textContent = '';
@@ -1516,13 +1523,118 @@
             }
         }
 
-        function openProjectModal() {
-            if (!projectModal) return;
+        // Client / Team choices: the developers on record, the clients earlier
+        // projects were made for, or a new client typed in by hand.
+        const NEW_CLIENT_VALUE = '__new__';
+        let knownProjectClients = [];
+
+        function uniqueNames(names) {
+            const seen = new Map();
+            names.forEach(function (name) {
+                const clean = String(name || '').trim();
+                if (clean && !seen.has(clean.toLowerCase())) seen.set(clean.toLowerCase(), clean);
+            });
+            return Array.from(seen.values()).sort(function (a, b) {
+                return a.localeCompare(b, undefined, { sensitivity: 'base' });
+            });
+        }
+
+        // An empty <optgroup> still shows its heading, so it leaves the list instead
+        function fillClientGroup(group, names) {
+            if (!group || !projectClientInput) return;
+            group.textContent = '';
+            names.forEach(function (name) {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                group.appendChild(option);
+            });
+            if (!names.length) group.remove();
+            else projectClientInput.insertBefore(group, projectClientNewOption);
+        }
+
+        async function fetchDeveloperNames() {
+            try {
+                const res = await fetch('/api/workspace/team', { headers: getAuthHeaders() });
+                if (!res.ok) return [];
+                const data = await res.json();
+                const people = [].concat(data.members || [], data.candidates || []);
+                return people
+                    .filter(function (person) { return person && person.accountStatus !== 'disabled'; })
+                    .map(function (person) { return person.displayName; });
+            } catch (_err) {
+                return []; // Adding a new client still works without the list
+            }
+        }
+
+        async function loadProjectClientChoices() {
+            const developers = uniqueNames(await fetchDeveloperNames());
+            const taken = new Set(developers.map(function (name) { return name.toLowerCase(); }));
+            const clients = uniqueNames(knownProjectClients).filter(function (name) {
+                return !taken.has(name.toLowerCase());
+            });
+            const chosen = projectClientInput ? projectClientInput.value : '';
+            fillClientGroup(projectClientDevs, developers);
+            fillClientGroup(projectClientClients, clients);
+            if (projectClientInput && chosen) projectClientInput.value = chosen;
+        }
+
+        function isNewClientChosen() {
+            return Boolean(projectClientInput && projectClientInput.value === NEW_CLIENT_VALUE);
+        }
+
+        function syncNewClientField(focusIt) {
+            if (!projectClientNew) return;
+            const show = isNewClientChosen();
+            projectClientNew.hidden = !show;
+            projectClientNew.required = show;
+            if (!show) {
+                projectClientNew.value = '';
+                projectClientNew.removeAttribute('aria-invalid');
+            } else if (focusIt) {
+                projectClientNew.focus();
+            }
+        }
+
+        function chosenClientName() {
+            if (isNewClientChosen()) return projectClientNew ? projectClientNew.value.trim() : '';
+            return projectClientInput ? projectClientInput.value.trim() : '';
+        }
+
+        function showProjectFormError(message, field) {
+            if (projectFormError) {
+                projectFormError.textContent = message;
+                projectFormError.hidden = false;
+            }
+            if (field) {
+                field.setAttribute('aria-invalid', 'true');
+                field.focus();
+            }
+        }
+
+        function clearProjectFormError() {
             if (projectFormError) {
                 projectFormError.hidden = true;
                 projectFormError.textContent = '';
             }
+            [projectNameInput, projectClientInput, projectClientNew].forEach(function (field) {
+                if (field) field.removeAttribute('aria-invalid');
+            });
+        }
+
+        // The lead is whoever creates the project; the server sets it the same way
+        function fillProjectLead() {
+            const session = getActiveSession();
+            if (projectLeadInput) projectLeadInput.value = (session && session.displayName) || '';
+        }
+
+        function openProjectModal() {
+            if (!projectModal) return;
+            clearProjectFormError();
             if (projectForm) projectForm.reset();
+            fillProjectLead();
+            syncNewClientField(false);
+            loadProjectClientChoices();
             projectModal.hidden = false;
             if (projectNameInput) projectNameInput.focus();
         }
@@ -1757,12 +1869,37 @@
                 if (event.target === projectModal) closeProjectModal();
             });
         }
+        if (projectClientInput) {
+            projectClientInput.addEventListener('change', function () {
+                projectClientInput.removeAttribute('aria-invalid');
+                syncNewClientField(true);
+            });
+        }
+        if (projectClientNew) {
+            projectClientNew.addEventListener('input', function () {
+                projectClientNew.removeAttribute('aria-invalid');
+            });
+        }
+        if (projectNameInput) {
+            projectNameInput.addEventListener('input', function () {
+                projectNameInput.removeAttribute('aria-invalid');
+            });
+        }
         if (projectForm) {
             projectForm.addEventListener('submit', async function (event) {
                 event.preventDefault();
-                if (projectFormError) {
-                    projectFormError.hidden = true;
-                    projectFormError.textContent = '';
+                clearProjectFormError();
+                if (projectNameInput && !projectNameInput.value.trim()) {
+                    showProjectFormError('Enter the project name.', projectNameInput);
+                    return;
+                }
+                if (!projectClientInput || !projectClientInput.value) {
+                    showProjectFormError('Choose a developer or client, or add a new client.', projectClientInput);
+                    return;
+                }
+                if (isNewClientChosen() && !chosenClientName()) {
+                    showProjectFormError('Enter the new client\'s name.', projectClientNew);
+                    return;
                 }
                 try {
                     const selectedLogoFile = projectLogoInput && projectLogoInput.files ? projectLogoInput.files[0] : null;
@@ -1772,7 +1909,7 @@
                         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         body: JSON.stringify({
                             name: projectNameInput ? projectNameInput.value.trim() : '',
-                            clientName: projectClientInput ? projectClientInput.value.trim() : '',
+                            clientName: chosenClientName(),
                             leadName: projectLeadInput ? projectLeadInput.value.trim() : '',
                             priority: projectPriorityInput ? projectPriorityInput.value : 'medium',
                             progressPct: projectProgressInput ? Number(projectProgressInput.value) : 0,
