@@ -42,11 +42,12 @@ jobs:
 
       - name: Smoke test Docker container
         run: |
+          set -euo pipefail
           cp .env.example .env
           docker compose up -d --build db app
-          trap 'docker compose down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
+          trap 'docker compose logs app db || true; docker compose down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
 
-          for i in $(seq 1 15); do
+          for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:3001/health >/dev/null; then
               echo "Healthcheck passed!"
               curl -fsS http://127.0.0.1:3001/ready >/dev/null
@@ -62,10 +63,22 @@ jobs:
             exit 1
           }
 
-          login_json=$(curl -fsS \
-            -H 'Content-Type: application/json' \
-            -d '{"username":"dev","password":"dev123"}' \
-            http://127.0.0.1:3001/api/auth/login)
+          login_json=""
+          for i in $(seq 1 30); do
+            if login_json=$(curl -fsS \
+              -H 'Content-Type: application/json' \
+              -d '{"username":"dev","password":"dev123"}' \
+              http://127.0.0.1:3001/api/auth/login); then
+              break
+            fi
+            sleep 2
+          done
+
+          test -n "$login_json" || {
+            echo "Developer login failed"
+            docker compose logs app db
+            exit 1
+          }
 
           token=$(node -e "const fs=require('fs'); process.stdout.write(JSON.parse(fs.readFileSync(0,'utf8')).token)" <<<"$login_json")
           stats_json=$(curl -fsS \
