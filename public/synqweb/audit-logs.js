@@ -285,6 +285,8 @@
 
 function syncActorOptions(actors) {
     const select = els.filterActor;
+    // The activity toolbar (and this filter) is optional markup.
+    if (!select) return;
     if (!(select instanceof HTMLSelectElement)) {
         console.warn('[Audit Logs] #audit-filter-actor is not a <select>:', select);
         return;
