@@ -1070,7 +1070,6 @@
         const projectForm = document.getElementById('project-form');
         const projectNameInput = document.getElementById('project-name-input');
         const projectClientInput = document.getElementById('project-client-input');
-        const projectUrlInput = document.getElementById('project-url-input');
         const projectLeadInput = document.getElementById('project-lead-input');
         const projectPriorityInput = document.getElementById('project-priority-input');
         const projectProgressInput = document.getElementById('project-progress-input');
@@ -1096,6 +1095,14 @@
         const projectDetailCopy = document.getElementById('project-detail-copy');
         const projectDetailOpenTab = document.getElementById('project-detail-open-tab');
         const projectDetailSave = document.getElementById('project-detail-save');
+        // Sub End Users section of the details (synq-sub-end-users.js): staff see and
+        // add every tester of a project that is not completed
+        const projectSubEndUsers = window.SynqSubEndUsers
+            ? window.SynqSubEndUsers.init({
+                showAddedBy: true,
+                canAdd: function (project) { return Boolean(project) && project.status !== 'completed'; }
+            })
+            : { show: function () {} };
         let activeProjectId = '';
         let activeProjectOriginalUrl = '';
         let autoOpenedProjectFromUrl = false;
@@ -1516,7 +1523,6 @@
                 projectFormError.textContent = '';
             }
             if (projectForm) projectForm.reset();
-            if (projectUrlInput) projectUrlInput.removeAttribute('aria-invalid');
             projectModal.hidden = false;
             if (projectNameInput) projectNameInput.focus();
         }
@@ -1650,6 +1656,7 @@
                 projectDetailCopy.title = 'Copy project URL';
             }
             refreshProjectLinkControls();
+            projectSubEndUsers.show(project);
 
             projectDetailModal.hidden = false;
             if (projectDetailClose) projectDetailClose.focus();
@@ -1750,16 +1757,6 @@
                 if (event.target === projectModal) closeProjectModal();
             });
         }
-        if (projectUrlInput) {
-            projectUrlInput.addEventListener('input', function () {
-                if (!normalizeProjectLink(projectUrlInput.value)) return;
-                projectUrlInput.removeAttribute('aria-invalid');
-                if (projectFormError && projectFormError.textContent.toLowerCase().includes('url')) {
-                    projectFormError.textContent = '';
-                    projectFormError.hidden = true;
-                }
-            });
-        }
         if (projectForm) {
             projectForm.addEventListener('submit', async function (event) {
                 event.preventDefault();
@@ -1767,19 +1764,6 @@
                     projectFormError.hidden = true;
                     projectFormError.textContent = '';
                 }
-                const enteredProjectUrl = normalizeProjectLink(projectUrlInput ? projectUrlInput.value : '');
-                if (!enteredProjectUrl) {
-                    if (projectUrlInput) {
-                        projectUrlInput.setAttribute('aria-invalid', 'true');
-                        projectUrlInput.focus();
-                    }
-                    if (projectFormError) {
-                        projectFormError.textContent = 'Enter a valid project URL beginning with http:// or https://.';
-                        projectFormError.hidden = false;
-                    }
-                    return;
-                }
-                if (projectUrlInput) projectUrlInput.removeAttribute('aria-invalid');
                 try {
                     const selectedLogoFile = projectLogoInput && projectLogoInput.files ? projectLogoInput.files[0] : null;
                     const logoUrl = await readProjectLogoFile(selectedLogoFile);
@@ -1789,7 +1773,6 @@
                         body: JSON.stringify({
                             name: projectNameInput ? projectNameInput.value.trim() : '',
                             clientName: projectClientInput ? projectClientInput.value.trim() : '',
-                            projectUrl: enteredProjectUrl,
                             leadName: projectLeadInput ? projectLeadInput.value.trim() : '',
                             priority: projectPriorityInput ? projectPriorityInput.value : 'medium',
                             progressPct: projectProgressInput ? Number(projectProgressInput.value) : 0,

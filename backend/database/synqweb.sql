@@ -7,7 +7,8 @@
 --
 -- How to run it (create an empty database first, e.g. "synqweb"):
 --
---   psql:      
+--   psql:     psql -U postgres -d synqweb -f backend/database/synqweb.sql
+--             (Windows: "C:\Program Files\PostgreSQL\16\bin\psql.exe" ...)
 --   pgAdmin:  right-click the synqweb database > Query Tool > open this file > Execute
 --
 -- Safe to run again: tables use IF NOT EXISTS and seed rows use ON CONFLICT DO
@@ -563,6 +564,50 @@ CREATE TABLE IF NOT EXISTS ticket_attachments (
 -- A ticket's screenshots in order (also the lookup by ticket), and foreign key
 CREATE INDEX IF NOT EXISTS idx_ticket_attachments_ticket_created ON ticket_attachments (ticket_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_ticket_attachments_uploaded_by    ON ticket_attachments (uploaded_by);
+
+-- ------------------------------------------------------------------------------
+-- Migration: builder_db/012_add_enduser_sub_accounts.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- SynqWeb Ticketing System — Sub End User accounts (project testers)
+-- Placed in backend/database/migrations/builder_db/ per system SOP.
+--
+-- A main End User can add "sub end user" accounts that test one project:
+--   parent_user_id     the End User who added the account (NULL for everyone
+--                      else). It becomes NULL if that End User is removed; the
+--                      account stays limited by tester_project_id.
+--   tester_project_id  the one project the account tests and reports on.
+--
+-- tester_project_id has no foreign key on purpose: saving the workspace
+-- deletes and re-inserts every project row (workspaceStore.js), and a
+-- foreign key would clear or block it on every save. The application treats
+-- an id that no longer matches a project as "no project".
+-- ==============================================================================
+
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS parent_user_id VARCHAR(64) REFERENCES users(id) ON DELETE SET NULL;
+
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS tester_project_id VARCHAR(64);
+
+-- "My sub end users for this project" (parent first, so it also serves the foreign key)
+CREATE INDEX IF NOT EXISTS idx_users_parent_tester_project ON users (parent_user_id, tester_project_id);
+CREATE INDEX IF NOT EXISTS idx_users_tester_project_id     ON users (tester_project_id);
+
+-- ------------------------------------------------------------------------------
+-- Migration: builder_db/014_drop_project_sites.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- 014: Remove hosted project folders
+--
+-- Projects are opened through their URL again, so the folder upload tables an
+-- earlier build added (project_sites, project_site_files) are no longer used.
+-- IF EXISTS keeps this a no-op on databases that never had them.
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS project_site_files;
+DROP TABLE IF EXISTS project_sites;
 
 -- ------------------------------------------------------------------------------
 -- Seed: seeders/seed.sql

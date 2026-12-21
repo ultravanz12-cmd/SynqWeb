@@ -1,10 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="SynqWeb Ticketing System ΓÇö Dashboard, Dev Team, SLA Analytics, and Audit Logs.">
+  <meta name="description" content="SynqWeb Ticketing System — Dashboard, Dev Team, SLA Analytics, and Audit Logs.">
   <title>SynqWeb | Ticketing System</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../css/dashboard.css">
   <script src="../js/synq-tickets.js" defer></script>
   <script src="../js/synq-audit-tracker.js" defer></script>
+  <script src="../js/synq-sub-end-users.js" defer></script>
   <script src="dashboard.js" defer></script>
   <script src="dev-team.js" defer></script>
   <script src="tickets.js" defer></script>
@@ -467,7 +468,7 @@
                 </svg>
               </span>
               <span id="tickets-kpi-active" class="kpi-card__value">0</span>
-              <span id="tickets-kpi-active-sub" class="kpi-card__sub">0 assigned ΓÇó 0 working</span>
+              <span id="tickets-kpi-active-sub" class="kpi-card__sub">0 assigned • 0 working</span>
             </button>
 
             <button type="button" class="card kpi-card kpi-card--interactive" data-kpi-status="resolved"
@@ -1408,6 +1409,7 @@
                 </tbody>
               </table>
             </div>
+            <div id="projects-pagination-container" class="projects-pagination-container"></div>
           </article>
         </section>
 
@@ -1991,6 +1993,8 @@
             <input type="date" id="project-due-input" name="dueDate" class="form-input">
           </div>
         </div>
+        <p class="field-help">A new project has no link yet. Once it is created, add its URL from the project's
+          details (Add URL in the projects list).</p>
         <p id="project-form-error" class="form-error" role="alert" hidden></p>
         <div class="modal-card__footer">
           <button type="button" id="project-modal-cancel" class="btn btn--outline btn--sm">Cancel</button>
@@ -2048,17 +2052,72 @@
         </div>
         <div class="form-field">
           <label for="project-detail-url" class="form-label">Project Link</label>
-          <div class="toolbar-inline">
-            <input type="url" id="project-detail-url" class="form-input" readonly>
-            <button type="button" id="project-detail-copy" class="btn btn--outline btn--sm">Copy
-              Link</button>
+          <div class="toolbar-inline project-link-actions">
+            <input type="url" id="project-detail-url" name="projectUrl" class="form-input"
+              placeholder="https://example.com/project" autocomplete="url"
+              aria-describedby="project-detail-url-error" required>
+            <button type="button" id="project-detail-copy" class="icon-btn icon-btn--bordered"
+              aria-label="Copy project URL" title="Copy project URL" disabled>
+              <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="1.75" aria-hidden="true">
+                <rect x="8" y="8" width="12" height="12" rx="2" />
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+              </svg>
+            </button>
             <a id="project-detail-open-tab" class="btn btn--primary btn--sm" href="#" target="_blank"
-              rel="noopener noreferrer">Open Tab</a>
+              rel="noopener noreferrer" hidden>Open Tab</a>
+            <button type="button" id="project-detail-save" class="btn btn--primary btn--sm"
+              disabled>Save</button>
           </div>
+          <p id="project-detail-url-error" class="field-error-msg" role="alert" aria-live="polite"
+            hidden></p>
+          <p id="project-detail-url-status" class="cell-secondary" role="status" aria-live="polite"></p>
         </div>
-        <div class="modal-card__footer">
-          <button type="button" id="project-detail-done" class="btn btn--outline btn--sm">Close</button>
-        </div>
+        <section id="project-subusers" class="ticket-section project-subusers" aria-labelledby="project-subusers-title" hidden>
+            <h3 id="project-subusers-title" class="ticket-section__title">Sub End Users</h3>
+            <p class="cell-secondary">Accounts that test this system with their own sign-in. They see this project only and can report its issues. Disable or remove them in Accounts.</p>
+            <p id="project-subusers-meta" class="cell-secondary list-meta" aria-live="polite"></p>
+            <ul id="project-subusers-list" class="subuser-list"></ul>
+
+            <form id="project-subuser-form" class="project-subuser-form" aria-labelledby="project-subuser-form-title" novalidate>
+                <h4 id="project-subuser-form-title" class="project-subuser-form__title">Add a Sub End User</h4>
+                <div class="form-grid-2">
+                    <div class="form-field">
+                        <label for="subuser-name" class="form-label">Full name</label>
+                        <input type="text" id="subuser-name" name="displayName" class="form-input" maxlength="120"
+                            autocomplete="off" placeholder="e.g. Jamie Santos" aria-describedby="subuser-name-error" required>
+                        <p id="subuser-name-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="subuser-username" class="form-label">Username</label>
+                        <input type="text" id="subuser-username" name="username" class="form-input" maxlength="60"
+                            autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. jamie.santos"
+                            aria-describedby="subuser-username-hint subuser-username-error" required>
+                        <p id="subuser-username-hint" class="field-help">No spaces. They sign in with this or their email.</p>
+                        <p id="subuser-username-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="subuser-email" class="form-label">Email address</label>
+                        <input type="email" id="subuser-email" name="email" class="form-input" maxlength="254"
+                            autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. jamie@company.com"
+                            aria-describedby="subuser-email-error" required>
+                        <p id="subuser-email-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="subuser-password" class="form-label">Password</label>
+                        <input type="password" id="subuser-password" name="password" class="form-input" maxlength="128"
+                            autocomplete="new-password" aria-describedby="subuser-password-hint subuser-password-error" required>
+                        <p id="subuser-password-hint" class="field-help">At least 6 characters. Share it with the person privately.</p>
+                        <p id="subuser-password-error" class="field-error-msg" aria-live="polite"></p>
+                    </div>
+                </div>
+                <p id="subuser-form-error" class="form-error" role="alert" hidden></p>
+                <div class="form-actions-row">
+                    <button type="submit" id="subuser-submit" class="btn btn--primary btn--sm">Add Sub End User</button>
+                </div>
+            </form>
+        </section>
       </div>
     </div>
   </div>
