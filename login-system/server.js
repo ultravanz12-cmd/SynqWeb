@@ -2,7 +2,7 @@ require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const session = require('express-session');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const db = require('./db');
 const { loginIpLimiter, loginAccountLimiter } = require('./rateLimiters');

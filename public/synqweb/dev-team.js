@@ -256,13 +256,25 @@
         // ------------------------------------------------------------------
         // Rendering
         // ------------------------------------------------------------------
-        function buildUserCell(name, email, toneKey) {
+        function buildUserCell(member) {
             const wrap = el('div', 'user-cell');
-            const avatar = el('span', 'avatar avatar--' + avatarTone(toneKey), initials(name));
+            const avatar = el('span', 'avatar avatar--' + avatarTone(member.id), initials(member.displayName));
             avatar.setAttribute('aria-hidden', 'true');
             const text = el('div');
-            text.appendChild(el('div', 'cell-primary', name));
-            text.appendChild(el('div', 'cell-secondary', email));
+            text.appendChild(el('div', 'cell-primary', member.displayName));
+
+            const details = el('div', 'team-member-meta');
+            details.appendChild(el('span', 'cell-secondary', member.email));
+            details.appendChild(el('span', 'tag-neutral', member.specialty));
+            text.appendChild(details);
+
+            if (member.pendingSpecialtyRequest) {
+                text.appendChild(el(
+                    'div',
+                    'status-note',
+                    'Requested: ' + member.pendingSpecialtyRequest.requestedSpecialty + ' (awaiting Super Admin)'
+                ));
+            }
             wrap.appendChild(avatar);
             wrap.appendChild(text);
             return wrap;
@@ -270,32 +282,39 @@
 
         function buildLoadCell(m) {
             const td = el('td');
-            if (m.teamStatus === 'disabled' || m.teamStatus === 'out_of_office') {
-                td.className = 'text-muted';
-                td.textContent = '—';
-                return td;
-            }
-            const pct = m.capacity > 0 ? Math.min(100, Math.round((m.activeTickets / m.capacity) * 100)) : 0;
-            let tone = 'success';
-            if (pct >= 100) tone = 'danger';
-            else if (pct >= 80) tone = 'warning';
-            else if (pct === 0) tone = 'neutral';
-
             const cell = el('div', 'load-cell');
-            cell.appendChild(el('span', 'load-cell__text', m.activeTickets + ' / ' + m.capacity + ' tickets active'));
-            const row = el('div', 'load-cell__row');
-            const track = el('div', 'progress-track');
-            track.setAttribute('role', 'progressbar');
-            track.setAttribute('aria-label', 'Workload for ' + m.displayName);
-            track.setAttribute('aria-valuemin', '0');
-            track.setAttribute('aria-valuemax', String(m.capacity));
-            track.setAttribute('aria-valuenow', String(Math.min(m.activeTickets, m.capacity)));
-            const fill = el('span', 'progress-fill progress-fill--' + tone);
-            fill.style.width = pct + '%';
-            track.appendChild(fill);
-            row.appendChild(track);
-            row.appendChild(el('span', 'load-cell__pct', pct + '%'));
-            cell.appendChild(row);
+            if (m.teamStatus === 'disabled' || m.teamStatus === 'out_of_office') {
+                cell.appendChild(el('span', 'load-cell__text text-muted', 'Not on duty'));
+            } else {
+                const pct = m.capacity > 0 ? Math.min(100, Math.round((m.activeTickets / m.capacity) * 100)) : 0;
+                let tone = 'success';
+                if (pct >= 100) tone = 'danger';
+                else if (pct >= 80) tone = 'warning';
+                else if (pct === 0) tone = 'neutral';
+
+                cell.appendChild(el('span', 'load-cell__text',
+                    m.activeTickets + ' of ' + m.capacity + ' tickets'));
+                const row = el('div', 'load-cell__row');
+                const track = el('div', 'progress-track');
+                track.setAttribute('role', 'progressbar');
+                track.setAttribute('aria-label', 'Workload for ' + m.displayName);
+                track.setAttribute('aria-valuemin', '0');
+                track.setAttribute('aria-valuemax', String(m.capacity));
+                track.setAttribute('aria-valuenow', String(Math.min(m.activeTickets, m.capacity)));
+                const fill = el('span', 'progress-fill progress-fill--' + tone);
+                fill.style.width = pct + '%';
+                track.appendChild(fill);
+                row.appendChild(track);
+                row.appendChild(el('span', 'load-cell__pct', pct + '%'));
+                cell.appendChild(row);
+            }
+
+            const sla = typeof m.slaOnTimePct === 'number' ? m.slaOnTimePct + '% SLA on time' : 'No SLA data';
+            cell.appendChild(el(
+                'span',
+                'cell-secondary team-workload-meta',
+                (m.criticalTickets || 0) + ' critical · ' + sla
+            ));
             td.appendChild(cell);
             return td;
         }
@@ -305,35 +324,7 @@
             tr.dataset.memberId = m.id;
 
             const who = el('td');
-            who.appendChild(buildUserCell(m.displayName, m.email, m.id));
-
-            const spec = el('td');
-            spec.appendChild(el('span', 'tag-neutral', m.specialty));
-            if (m.pendingSpecialtyRequest) {
-                spec.appendChild(el('div', 'status-note',
-                    'Requested: ' + m.pendingSpecialtyRequest.requestedSpecialty + ' (awaiting Super Admin)'));
-            }
-
-            const critical = el('td');
-            if (m.teamStatus === 'disabled' || m.teamStatus === 'out_of_office') {
-                critical.className = 'text-muted';
-                critical.textContent = '—';
-            } else {
-                critical.appendChild(el(
-                    'span',
-                    m.criticalTickets > 0 ? 'badge badge--danger-soft' : 'badge badge--neutral-soft',
-                    m.criticalTickets + ' Critical'
-                ));
-            }
-
-            const sla = el('td');
-            if (typeof m.slaOnTimePct === 'number') {
-                sla.className = 'text-medium';
-                sla.textContent = m.slaOnTimePct + '% on-time';
-            } else {
-                sla.className = 'text-muted';
-                sla.textContent = 'No data yet';
-            }
+            who.appendChild(buildUserCell(m));
 
             const status = el('td');
             const pill = STATUS_PILLS[m.teamStatus] || STATUS_PILLS.available;
@@ -363,10 +354,7 @@
             actions.appendChild(group);
 
             tr.appendChild(who);
-            tr.appendChild(spec);
             tr.appendChild(buildLoadCell(m));
-            tr.appendChild(critical);
-            tr.appendChild(sla);
             tr.appendChild(status);
             tr.appendChild(actions);
             return tr;
@@ -375,7 +363,7 @@
         function emptyRow(message) {
             const tr = el('tr', 'empty-state-row');
             const td = el('td', null, message);
-            td.colSpan = 7;
+            td.colSpan = 4;
             tr.appendChild(td);
             return tr;
         }

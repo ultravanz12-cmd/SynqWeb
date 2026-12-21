@@ -666,38 +666,31 @@
                 data-team-count="pending-requests">(0)</span></button>
           </div>
 
-          <div class="split-grid split-grid--devteam">
-            <!-- Left: Developer Roster Table (tab panel for the filters above) -->
-            <article id="team-roster-panel" class="card panel-card" role="tabpanel" aria-labelledby="team-tab-all">
-              <div class="card__header card__header--between">
-                <h2 id="team-roster-title" class="card__title" tabindex="-1">Developer Roster &amp;
-                  Active Load</h2>
-                <p id="team-roster-meta" class="cell-secondary" aria-live="polite">Loading team...</p>
-              </div>
+          <article id="team-roster-panel" class="card panel-card" role="tabpanel"
+            aria-labelledby="team-tab-all">
+            <div class="card__header card__header--between">
+              <h2 id="team-roster-title" class="card__title" tabindex="-1">Team roster</h2>
+              <p id="team-roster-meta" class="cell-secondary" aria-live="polite">Loading team...</p>
+            </div>
 
-              <div class="table-wrap">
-                <table class="data-table" aria-labelledby="team-roster-title">
-                  <thead>
-                    <tr>
-                      <th scope="col">Engineer</th>
-                      <th scope="col">Specialty</th>
-                      <th scope="col">Current Load</th>
-                      <th scope="col">Active Critical</th>
-                      <th scope="col">SLA Performance</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="team-roster-body">
-                    <tr class="empty-state-row">
-                      <td colspan="7">Loading team members...</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </article>
-
-          </div>
+            <div class="table-wrap">
+              <table class="data-table" aria-labelledby="team-roster-title">
+                <thead>
+                  <tr>
+                    <th scope="col">Developer</th>
+                    <th scope="col">Workload</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="team-roster-body">
+                  <tr class="empty-state-row">
+                    <td colspan="4">Loading team members...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <!-- =========================================================
