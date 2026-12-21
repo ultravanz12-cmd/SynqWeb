@@ -14,7 +14,7 @@
             totalPages,
             Number.isFinite(requestedCurrentPage) ? Math.max(1, Math.trunc(requestedCurrentPage)) : 1
         );
-        const onPageChange = typeof settings.onPageChange === 'function' ? settings.onPageChange : function () {};
+        const onPageChange = typeof settings.onPageChange === 'function' ? settings.onPageChange : function () { };
 
         if (totalPages <= 1) return null;
 
@@ -316,7 +316,7 @@
             }
             if (globalSearchWrap) {
                 // These screens have their own search box
-                globalSearchWrap.hidden = safeModuleId === 'audit-logs' || safeModuleId === 'system-monitor';
+                globalSearchWrap.hidden = safeModuleId === 'audit-logs';
             }
             document.title = meta.title;
 
@@ -1102,7 +1102,7 @@
                 showAddedBy: true,
                 canAdd: function (project) { return Boolean(project) && project.status !== 'completed'; }
             })
-            : { show: function () {} };
+            : { show: function () { } };
         let activeProjectId = '';
         let activeProjectOriginalUrl = '';
         let autoOpenedProjectFromUrl = false;
