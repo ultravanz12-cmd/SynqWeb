@@ -352,16 +352,14 @@ const getDeveloperDashboardStats = asyncHandler(async (req, res) => {
       dutyStatus,
       latestHandoff,
     },
-    profile: profile
-      ? {
-          displayName: req.user.displayName,
-          specialty: req.user.specialty || "Fullstack",
-          capacity: profile.capacity,
-          availability: profile.availability,
-          availabilityNote: profile.availabilityNote || "",
-          activeTickets: counts.active,
-        }
-      : null,
+    profile: {
+      displayName: req.user.displayName,
+      specialty: req.user.specialty || "Fullstack",
+      capacity: profile ? profile.capacity : null,
+      availability: profile ? profile.availability : "unassigned",
+      availabilityNote: profile ? profile.availabilityNote || "" : "",
+      activeTickets: counts.active,
+    },
   });
 });
 

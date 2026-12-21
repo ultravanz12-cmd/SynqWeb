@@ -269,7 +269,11 @@
             if (dom.profileSpecialty) dom.profileSpecialty.textContent = profile ? profile.specialty : 'Not set';
             if (dom.profileDuty) dom.profileDuty.textContent = duty;
             if (dom.profileActive) dom.profileActive.textContent = String(summary.active || 0);
-            if (dom.profileCapacity) dom.profileCapacity.textContent = profile ? String(profile.capacity) : 'Not set';
+            if (dom.profileCapacity) {
+                dom.profileCapacity.textContent = profile && profile.capacity !== null
+                    ? String(profile.capacity)
+                    : 'Not set';
+            }
             if (dom.profileNote) dom.profileNote.textContent = profile && profile.availabilityNote ? profile.availabilityNote : 'No note';
         }
 
