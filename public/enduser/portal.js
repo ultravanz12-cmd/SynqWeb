@@ -26,7 +26,7 @@
         updates: { page: 'Updates', title: 'Updates | SynqWeb Support' },
         'profile-settings': { page: 'Profile Settings', title: 'Profile Settings | SynqWeb Support' }
     };
-    const REPORT_FIELDS = ['title', 'category', 'projectId', 'priority', 'description', 'steps'];
+    const REPORT_FIELDS = ['title', 'category', 'otherCategory', 'projectId', 'priority', 'description', 'steps'];
     const LIMITS = { title: 120, description: 2000, steps: 2000, note: 500 };
     const LIST_LIMIT = 100;
     const SEARCH_DEBOUNCE_MS = 200;
@@ -256,13 +256,19 @@
         const inputs = {
             title: byId('report-title'),
             category: byId('report-category'),
+            otherCategory: byId('report-category-other'),
             projectId: byId('report-project'),
             description: byId('report-description'),
             steps: byId('report-steps')
         };
+        const otherCategoryWrap = byId('report-category-other-wrap');
         const priorityInputs = Array.from(form.querySelectorAll('input[name="priority"]'));
         const errors = {};
-        REPORT_FIELDS.forEach(function (f) { errors[f] = byId('report-' + (f === 'projectId' ? 'project' : f) + '-error'); });
+        REPORT_FIELDS.forEach(function (f) {
+            errors[f] = byId(f === 'otherCategory'
+                ? 'report-category-other-error'
+                : 'report-' + (f === 'projectId' ? 'project' : f) + '-error');
+        });
         let metaRequest = null;
         let busy = false;
 
@@ -278,9 +284,19 @@
                     if (!value) return 'Give the issue a short title.';
                     return value.length > LIMITS.title ? 'Keep the title to 120 characters or fewer.' : '';
                 case 'category': return value ? '' : 'Choose what kind of problem it is.';
+                case 'otherCategory':
+                    if (inputs.category.value !== 'Other') return '';
+                    if (!value) return 'Specify the kind of problem.';
+                    return value.length > 80 ? 'Keep the problem type to 80 characters or fewer.' : '';
                 case 'priority': return value ? '' : 'Choose how serious it is.';
                 case 'description':
                     if (!value) return 'Describe what went wrong.';
+                    if (inputs.category.value === 'Other' && inputs.otherCategory.value.trim()) {
+                        const fullDescription = 'Problem type: ' + inputs.otherCategory.value.trim() + '\n\n' + value;
+                        if (fullDescription.length > LIMITS.description) {
+                            return 'Keep the description and problem type to 2000 characters or fewer.';
+                        }
+                    }
                     return value.length > LIMITS.description ? 'Keep the description to 2000 characters or fewer.' : '';
                 case 'steps': return value.length > LIMITS.steps ? 'Keep the steps to 2000 characters or fewer.' : '';
                 default: return '';
@@ -293,6 +309,16 @@
                 if (errors.priority) errors.priority.textContent = text || '';
             } else {
                 T.setFieldError(inputs[field], errors[field], text);
+            }
+        }
+
+        function updateOtherCategory() {
+            const isOther = inputs.category.value === 'Other';
+            if (otherCategoryWrap) otherCategoryWrap.hidden = !isOther;
+            if (inputs.otherCategory) inputs.otherCategory.required = isOther;
+            if (!isOther) {
+                if (inputs.otherCategory) inputs.otherCategory.value = '';
+                showError('otherCategory', '');
             }
         }
 
@@ -311,7 +337,11 @@
             const input = inputs[field];
             if (!input) return;
             input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', function () {
+                if (field === 'category') updateOtherCategory();
                 if (input.getAttribute('aria-invalid') === 'true') showError(field, message(field));
+                if (field === 'category' && inputs.otherCategory.getAttribute('aria-invalid') === 'true') {
+                    showError('otherCategory', message('otherCategory'));
+                }
             });
         });
         priorityInputs.forEach(function (r) {
@@ -360,6 +390,7 @@
             T.setFormError(successWarning, '');
             form.hidden = false;
             form.reset();
+            updateOtherCategory();
             REPORT_FIELDS.forEach(function (f) { showError(f, ''); });
             T.setFormError(formError, '');
             if (inputs.title) inputs.title.focus();
@@ -367,6 +398,7 @@
 
         form.addEventListener('reset', function () {
             window.setTimeout(function () {
+                updateOtherCategory();
                 REPORT_FIELDS.forEach(function (f) { showError(f, ''); });
                 T.setFormError(formError, '');
                 screenshots.clear();
@@ -394,6 +426,7 @@
                     body: {
                         title: inputs.title.value.trim(),
                         category: inputs.category.value,
+                        otherCategory: inputs.category.value === 'Other' ? inputs.otherCategory.value.trim() : '',
                         projectId: inputs.projectId ? inputs.projectId.value : '',
                         priority: selectedPriority(),
                         description: inputs.description.value.trim(),

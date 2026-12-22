@@ -61,9 +61,40 @@
             portfolioPreview: byId('dev-portfolio-preview'),
             portfolioList: byId('dev-portfolio-list'),
             portfolioMeta: byId('dev-portfolio-meta'),
-            generatePortfolioButtons: Array.from(document.querySelectorAll(
-                '#generate-portfolio-btn, #download-portfolio-btn, [data-generate-portfolio]'
-            )),
+            portfolioEntryButtons: Array.from(document.querySelectorAll('[data-generate-portfolio]')),
+            portfolioModal: byId('developer-portfolio-modal'),
+            portfolioModalClose: byId('portfolio-modal-close'),
+            portfolioModalCancel: byId('portfolio-modal-cancel'),
+            portfolioEditInfo: byId('portfolio-edit-info'),
+            portfolioEditModal: byId('developer-portfolio-edit-modal'),
+            portfolioEditModalClose: byId('portfolio-edit-modal-close'),
+            portfolioEditModalCancel: byId('portfolio-edit-modal-cancel'),
+            portfolioEditError: byId('portfolio-edit-error'),
+            portfolioEditSubmit: byId('portfolio-edit-submit'),
+            portfolioProfileMode: byId('portfolio-profile-mode'),
+            portfolioDataError: byId('portfolio-data-error'),
+            portfolioRetry: byId('portfolio-retry'),
+            portfolioEmptyProfile: byId('portfolio-empty-profile'),
+            portfolioForm: byId('developer-portfolio-form'),
+            portfolioFields: {
+                fullName: byId('portfolio-full-name'),
+                professionalTitle: byId('portfolio-title'),
+                email: byId('portfolio-email'),
+                contactNumber: byId('portfolio-contact'),
+                location: byId('portfolio-location'),
+                bio: byId('portfolio-bio'),
+                technicalSkills: byId('portfolio-skills')
+            },
+            portfolioPicture: byId('portfolio-picture'),
+            portfolioPicturePreview: byId('portfolio-picture-preview'),
+            portfolioTicketList: byId('portfolio-ticket-list'),
+            portfolioTicketMeta: byId('portfolio-tickets-meta'),
+            portfolioReview: byId('portfolio-review'),
+            portfolioReviewPicture: byId('portfolio-review-picture'),
+            portfolioReviewPictureEmpty: byId('portfolio-review-picture-empty'),
+            portfolioGenerationError: byId('portfolio-generation-error'),
+            portfolioGenerationHelp: byId('portfolio-generation-help'),
+            portfolioGenerateSubmit: byId('portfolio-generate-submit'),
             detail: {
                 modal: byId('ticket-detail-modal'),
                 code: byId('ticket-detail-code'),
@@ -103,6 +134,15 @@
             resolved: [],
             portfolio: [],
             portfolioRequest: null,
+            portfolioPictureData: '',
+            portfolioPhotoLoading: false,
+            portfolioPhotoInvalid: false,
+            portfolioProfileLoaded: false,
+            portfolioTicketsLoaded: false,
+            portfolioProfile: null,
+            portfolioBusy: false,
+            portfolioSaveBusy: false,
+            portfolioOpener: null,
             query: '',
             matches: { recent: 0, queue: 0, all: 0, resolved: 0 },
             current: null,
@@ -226,6 +266,7 @@
         function renderDeveloperStats(data) {
             const summary = data.summary || {};
             const profile = data.profile || null;
+            if (profile) fillPortfolioProfile(profile);
             const duty = formatDutyStatus(summary.dutyStatus);
 
             if (dom.averageTurnaround) {
@@ -487,6 +528,7 @@
                     ? T.plural(items.length, 'completed ticket') + ' assigned to you'
                     : 'No completed tickets assigned to you yet.';
             }
+            renderPortfolioFormTickets();
         }
 
         async function fetchPortfolioTickets() {
@@ -495,7 +537,7 @@
                 throw new Error('Your developer session could not be verified. Please sign in again.');
             }
 
-            const query = '/api/tickets?status=done&limit=' + LIST_LIMIT + '&sort=newest&page=';
+            const query = '/api/tickets/portfolio?limit=' + LIST_LIMIT + '&page=';
             const firstPage = await T.api(query + '1');
             const pages = [firstPage];
             const totalPages = Number(firstPage.pagination && firstPage.pagination.totalPages);
@@ -520,7 +562,7 @@
             const tickets = [];
             pages.forEach(function (page) {
                 (page.tickets || []).forEach(function (ticket) {
-                    if (ticket.assignee && ticket.assignee.id === session.userId) tickets.push(ticket);
+                    tickets.push(ticket);
                 });
             });
             return tickets;
@@ -542,12 +584,382 @@
                     if (dom.portfolioMeta) dom.portfolioMeta.textContent = 'Could not load your portfolio: ' + err.message;
                     renderPortfolioList(dom.portfolioList, [], 'Could not load your completed tickets.');
                     renderPortfolioList(dom.portfolioPreview, [], 'Could not load your completed tickets.');
+                    if (dom.portfolioTicketMeta) dom.portfolioTicketMeta.textContent = 'Could not load resolved tickets: ' + err.message;
+                    renderPortfolioFormTickets(err.message);
                     throw err;
                 })
                 .finally(function () {
                     state.portfolioRequest = null;
                 });
             return state.portfolioRequest;
+        }
+
+        function portfolioSkills() {
+            const field = dom.portfolioFields.technicalSkills;
+            return field ? field.value.split(',').map(function (skill) {
+                return skill.trim();
+            }).filter(Boolean) : [];
+        }
+
+        function setPortfolioFieldError(name, message) {
+            const input = dom.portfolioFields[name];
+            if (!input) return;
+            const error = byId(input.id + '-error');
+            if (error) error.textContent = message || '';
+            input.setAttribute('aria-invalid', String(Boolean(message)));
+        }
+
+        function safeImageDataUrl(value) {
+            return typeof value === 'string'
+                && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+        }
+
+        function setPortfolioPicture(dataUrl) {
+            state.portfolioPictureData = safeImageDataUrl(dataUrl) ? dataUrl : '';
+            if (!dom.portfolioPicturePreview) return;
+            dom.portfolioPicturePreview.hidden = !state.portfolioPictureData;
+            if (state.portfolioPictureData) {
+                dom.portfolioPicturePreview.src = state.portfolioPictureData;
+            } else {
+                dom.portfolioPicturePreview.removeAttribute('src');
+            }
+        }
+
+        function fillPortfolioProfile(profile) {
+            const saved = profile || {};
+            const session = T.getSession() || {};
+            state.portfolioProfile = profile || null;
+            const values = {
+                fullName: saved.fullName || session.displayName || '',
+                professionalTitle: saved.professionalTitle || '',
+                email: saved.email || session.email || '',
+                contactNumber: saved.contactNumber || '',
+                location: saved.location || '',
+                bio: saved.bio || '',
+                technicalSkills: Array.isArray(saved.technicalSkills) ? saved.technicalSkills.join(', ') : ''
+            };
+            Object.keys(dom.portfolioFields).forEach(function (name) {
+                const input = dom.portfolioFields[name];
+                input.value = values[name];
+                delete input.dataset.touched;
+            });
+            if (dom.portfolioPicture) dom.portfolioPicture.value = '';
+            state.portfolioPhotoInvalid = false;
+            const pictureError = byId('portfolio-picture-error');
+            if (pictureError) pictureError.textContent = '';
+            if (dom.portfolioPicture) dom.portfolioPicture.setAttribute('aria-invalid', 'false');
+            setPortfolioPicture(saved.profilePicture || '');
+            updatePortfolioForm();
+        }
+
+        function renderPortfolioFormTickets(errorMessage) {
+            if (!dom.portfolioTicketList) return;
+            const fragment = document.createDocumentFragment();
+            if (errorMessage) {
+                fragment.appendChild(T.el('li', 'portfolio-form__empty', 'Could not load resolved tickets. ' + errorMessage));
+            } else if (!state.portfolio.length) {
+                fragment.appendChild(T.el(
+                    'li',
+                    'portfolio-form__empty',
+                    'No resolved tickets are available. You can still generate your portfolio.'
+                ));
+            } else {
+                state.portfolio.forEach(function (ticket) {
+                    const item = T.el('li', 'portfolio-form__ticket');
+                    const details = T.el('div', 'portfolio-form__ticket-details');
+                    details.appendChild(T.el(
+                        'h3',
+                        'portfolio-form__ticket-title',
+                        ticket.title || 'Untitled ticket'
+                    ));
+                    details.appendChild(T.el(
+                        'p',
+                        'portfolio-form__ticket-copy',
+                        'Ticket ID: ' + (ticket.code || ticket.id || 'Not available')
+                    ));
+                    details.appendChild(T.el(
+                        'p',
+                        'portfolio-form__ticket-copy',
+                        'Description: ' + (ticket.description || 'No description provided.')
+                    ));
+                    details.appendChild(T.el(
+                        'p',
+                        'portfolio-form__ticket-copy',
+                        'Resolution: ' + (ticket.resolutionNote || 'No resolution details provided.')
+                    ));
+                    const resolvedDate = ticket.resolvedAt ? T.formatDateTime(ticket.resolvedAt) : 'Date not available';
+                    details.appendChild(T.el('p', 'portfolio-form__ticket-date', 'Date resolved: ' + resolvedDate));
+                    item.appendChild(details);
+                    fragment.appendChild(item);
+                });
+            }
+            dom.portfolioTicketList.textContent = '';
+            dom.portfolioTicketList.appendChild(fragment);
+            if (dom.portfolioTicketMeta) {
+                dom.portfolioTicketMeta.textContent = errorMessage
+                    ? 'Ticket list could not be loaded.'
+                    : state.portfolio.length
+                        ? T.plural(state.portfolio.length, 'resolved ticket') + ' available for review'
+                        : 'No resolved tickets available; you can still generate your portfolio.';
+            }
+            updatePortfolioForm();
+        }
+
+        function renderPortfolioReview() {
+            const profile = state.portfolioProfile;
+            if (dom.portfolioEmptyProfile) {
+                dom.portfolioEmptyProfile.hidden = !state.portfolioProfileLoaded || Boolean(profile);
+            }
+            if (dom.portfolioEditInfo) dom.portfolioEditInfo.disabled = !state.portfolioProfileLoaded;
+            if (dom.portfolioReview) {
+                dom.portfolioReview.hidden = !profile;
+                dom.portfolioReview.querySelectorAll('[data-review]').forEach(function (item) {
+                    const key = item.dataset.review;
+                    const value = key === 'technicalSkills'
+                        ? profile && Array.isArray(profile.technicalSkills) ? profile.technicalSkills.join(', ') : ''
+                        : profile && profile[key];
+                    item.textContent = value || 'Not provided';
+                });
+            }
+            const picture = profile && safeImageDataUrl(profile.profilePicture) ? profile.profilePicture : '';
+            if (dom.portfolioReviewPicture) {
+                dom.portfolioReviewPicture.hidden = !picture;
+                if (picture) {
+                    dom.portfolioReviewPicture.src = picture;
+                    dom.portfolioReviewPicture.alt = 'Profile picture of ' + (profile.fullName || 'developer');
+                } else {
+                    dom.portfolioReviewPicture.removeAttribute('src');
+                    dom.portfolioReviewPicture.alt = '';
+                }
+            }
+            if (dom.portfolioReviewPictureEmpty) dom.portfolioReviewPictureEmpty.hidden = Boolean(picture) || !profile;
+            const dataReady = state.portfolioProfileLoaded && state.portfolioTicketsLoaded;
+            const profileReady = portfolioProfileIsComplete(profile);
+            if (dom.portfolioGenerateSubmit) {
+                dom.portfolioGenerateSubmit.disabled = !dataReady || !profileReady || state.portfolioBusy;
+            }
+            if (dom.portfolioGenerationHelp) {
+                dom.portfolioGenerationHelp.textContent = !state.portfolioProfileLoaded
+                    ? 'Wait for your saved profile to load.'
+                    : !profileReady
+                        ? 'Add your personal information with Edit Info before generating.'
+                        : !state.portfolioTicketsLoaded
+                            ? 'Wait for your latest resolved tickets to load.'
+                            : 'Your portfolio will include every resolved ticket currently assigned to you.';
+            }
+        }
+
+        function portfolioProfileIsComplete(profile) {
+            return Boolean(profile
+                && ['fullName', 'professionalTitle', 'email', 'contactNumber', 'location', 'bio']
+                    .every(function (key) { return typeof profile[key] === 'string' && profile[key].trim(); })
+                && Array.isArray(profile.technicalSkills)
+                && profile.technicalSkills.length > 0
+                && safeImageDataUrl(profile.profilePicture));
+        }
+
+        function portfolioFieldMessage(name, input) {
+            if (!input.value.trim() || input.validity.valueMissing) return 'This field is required.';
+            if (input.validity.typeMismatch) return 'Enter a valid email address.';
+            if (name === 'technicalSkills' && !portfolioSkills().length) {
+                return 'Enter at least one skill, separated by commas.';
+            }
+            if (name === 'technicalSkills' && portfolioSkills().length > 20) {
+                return 'Enter no more than 20 technical skills.';
+            }
+            if (name === 'technicalSkills' && portfolioSkills().some(function (skill) { return skill.length > 60; })) {
+                return 'Keep each technical skill to 60 characters or fewer.';
+            }
+            return '';
+        }
+
+        function portfolioFieldsAreValid() {
+            return Object.keys(dom.portfolioFields).every(function (name) {
+                return !portfolioFieldMessage(name, dom.portfolioFields[name]);
+            });
+        }
+
+        function updatePortfolioForm(showAllErrors) {
+            if (!dom.portfolioForm) return;
+            Object.keys(dom.portfolioFields).forEach(function (name) {
+                const input = dom.portfolioFields[name];
+                const message = portfolioFieldMessage(name, input);
+                const showError = showAllErrors || input.dataset.touched === 'true';
+                setPortfolioFieldError(name, showError ? message : '');
+            });
+            const pictureError = byId('portfolio-picture-error');
+            const pictureMessage = state.portfolioPhotoInvalid
+                ? (pictureError && pictureError.textContent) || 'Choose a supported profile picture.'
+                : state.portfolioPictureData ? '' : 'Choose a profile picture.';
+            if (pictureError && (showAllErrors || state.portfolioPhotoInvalid || state.portfolioPictureData)) {
+                pictureError.textContent = pictureMessage;
+            }
+            if (dom.portfolioPicture) {
+                dom.portfolioPicture.setAttribute(
+                    'aria-invalid',
+                    String(Boolean(state.portfolioPhotoInvalid || (showAllErrors && !state.portfolioPictureData)))
+                );
+            }
+            if (dom.portfolioEditSubmit) {
+                dom.portfolioEditSubmit.disabled = state.portfolioSaveBusy || state.portfolioPhotoLoading;
+            }
+            renderPortfolioReview();
+        }
+
+        async function choosePortfolioPicture() {
+            const input = dom.portfolioPicture;
+            const file = input && input.files ? input.files[0] : null;
+            if (!file) return;
+            state.portfolioPhotoLoading = true;
+            state.portfolioPhotoInvalid = false;
+            const pictureError = byId('portfolio-picture-error');
+            if (pictureError) pictureError.textContent = '';
+            input.setAttribute('aria-invalid', 'false');
+            updatePortfolioForm();
+            try {
+                setPortfolioPicture(await T.resizeAvatar(file));
+            } catch (err) {
+                state.portfolioPhotoInvalid = true;
+                if (pictureError) pictureError.textContent = err.message;
+                input.setAttribute('aria-invalid', 'true');
+            } finally {
+                input.value = '';
+                state.portfolioPhotoLoading = false;
+                updatePortfolioForm();
+            }
+        }
+
+        async function loadPortfolioModalData() {
+            if (dom.portfolioProfileMode) dom.portfolioProfileMode.textContent = 'Loading your saved information and latest tickets...';
+            if (dom.portfolioDataError) {
+                dom.portfolioDataError.hidden = true;
+                dom.portfolioDataError.textContent = '';
+            }
+            if (dom.portfolioRetry) dom.portfolioRetry.hidden = true;
+            state.portfolioProfileLoaded = false;
+            state.portfolioTicketsLoaded = false;
+            state.portfolioProfile = null;
+            renderPortfolioReview();
+            if (dom.portfolioTicketMeta) dom.portfolioTicketMeta.textContent = 'Loading the latest resolved tickets...';
+            if (dom.portfolioTicketList) {
+                dom.portfolioTicketList.textContent = '';
+                dom.portfolioTicketList.appendChild(T.el('li', 'portfolio-form__empty', 'Loading your resolved tickets...'));
+            }
+            updatePortfolioForm();
+
+            const failures = [];
+            await Promise.all([
+                T.api('/api/dev/portfolio/profile').then(function (data) {
+                    if (!data || !Object.prototype.hasOwnProperty.call(data, 'profile')
+                        || (data.profile !== null
+                            && (typeof data.profile !== 'object' || Array.isArray(data.profile)))) {
+                        throw new Error('The server returned invalid portfolio profile data.');
+                    }
+                    fillPortfolioProfile(data.profile);
+                    state.portfolioProfileLoaded = true;
+                    renderPortfolioReview();
+                    if (dom.portfolioProfileMode) {
+                        dom.portfolioProfileMode.textContent = data.profile
+                            ? 'Your saved information is ready to review or update.'
+                            : 'First time here? Add your details once and they will be saved for next time.';
+                    }
+                }).catch(function (err) {
+                    failures.push('Profile: ' + err.message);
+                }),
+                fetchPortfolioTickets().then(function (tickets) {
+                    state.portfolio = tickets;
+                    state.portfolioTicketsLoaded = true;
+                    renderPortfolio();
+                    renderPortfolioFormTickets();
+                }).catch(function (err) {
+                    state.portfolio = [];
+                    renderPortfolioFormTickets(err.message);
+                    failures.push('Resolved tickets: ' + err.message);
+                })
+            ]);
+
+            if (failures.length) {
+                if (dom.portfolioDataError) {
+                    dom.portfolioDataError.textContent = failures.join(' ');
+                    dom.portfolioDataError.hidden = false;
+                }
+                if (dom.portfolioRetry) dom.portfolioRetry.hidden = false;
+                if (dom.portfolioProfileMode) dom.portfolioProfileMode.textContent = 'Some portfolio information could not be loaded.';
+            }
+            updatePortfolioForm();
+        }
+
+        function openPortfolioForm(opener) {
+            if (!dom.portfolioModal) return;
+            state.portfolioOpener = opener || document.activeElement;
+            T.openDialog(dom.portfolioModal, byId('portfolio-modal-title'), state.portfolioOpener);
+            loadPortfolioModalData();
+        }
+
+        function closePortfolioEdit() {
+            T.closeDialog(byId('portfolio-modal-title'));
+        }
+
+        function openPortfolioEdit() {
+            if (!state.portfolioProfileLoaded || !dom.portfolioEditModal) return;
+            fillPortfolioProfile(state.portfolioProfile);
+            if (dom.portfolioEditError) {
+                dom.portfolioEditError.hidden = true;
+                dom.portfolioEditError.textContent = '';
+            }
+            if (dom.portfolioGenerationError) dom.portfolioGenerationError.hidden = true;
+            T.openDialog(
+                dom.portfolioEditModal,
+                dom.portfolioFields.fullName,
+                dom.portfolioEditInfo,
+                function () {
+                    T.openDialog(
+                        dom.portfolioModal,
+                        byId('portfolio-modal-title'),
+                        state.portfolioOpener
+                    );
+                }
+            );
+        }
+
+        function initPortfolioForm() {
+            if (!dom.portfolioForm || !dom.portfolioModal || !dom.portfolioEditModal) return;
+            T.bindDialog(dom.portfolioModal, [dom.portfolioModalClose, dom.portfolioModalCancel]);
+            dom.portfolioEditModal.addEventListener('click', function (event) {
+                if (event.target === dom.portfolioEditModal) closePortfolioEdit();
+            });
+            dom.portfolioEditModal.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && T.activeDialog() === dom.portfolioEditModal) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closePortfolioEdit();
+                }
+            });
+            [dom.portfolioEditModalClose, dom.portfolioEditModalCancel].forEach(function (button) {
+                if (button) button.addEventListener('click', closePortfolioEdit);
+            });
+            Object.keys(dom.portfolioFields).forEach(function (name) {
+                const input = dom.portfolioFields[name];
+                input.addEventListener('input', function () {
+                    input.dataset.touched = 'true';
+                    if (dom.portfolioEditError) dom.portfolioEditError.hidden = true;
+                    updatePortfolioForm();
+                });
+                input.addEventListener('blur', function () {
+                    input.dataset.touched = 'true';
+                    updatePortfolioForm();
+                });
+            });
+            if (dom.portfolioPicture) dom.portfolioPicture.addEventListener('change', choosePortfolioPicture);
+            dom.portfolioForm.addEventListener('submit', savePortfolioInformation);
+            if (dom.portfolioEditInfo) dom.portfolioEditInfo.addEventListener('click', openPortfolioEdit);
+            if (dom.portfolioGenerateSubmit) {
+                dom.portfolioGenerateSubmit.addEventListener('click', generatePortfolioFromReview);
+            }
+            dom.portfolioEntryButtons.forEach(function (button) {
+                button.addEventListener('click', function () { openPortfolioForm(button); });
+            });
+            if (dom.portfolioRetry) dom.portfolioRetry.addEventListener('click', loadPortfolioModalData);
         }
 
         function escapeHtml(value) {
@@ -562,55 +974,144 @@
             });
         }
 
-        function createPortfolioDocument(tickets, displayName) {
+        function createPortfolioDocument(profile, tickets) {
             const generatedAt = new Date().toLocaleDateString();
+            const skillsMarkup = profile.technicalSkills.map(function (skill) {
+                return '<li>' + escapeHtml(skill) + '</li>';
+            }).join('');
             const ticketMarkup = tickets.map(function (ticket) {
                 const resolvedAt = ticket.resolvedAt ? T.formatDateTime(ticket.resolvedAt) : '';
-                const summary = ticket.resolutionNote
-                    ? '<p class="summary">' + escapeHtml(ticket.resolutionNote) + '</p>'
-                    : '';
                 return '<article class="work-item">' +
-                    '<p class="category">' + escapeHtml(ticket.category || 'Uncategorized') +
-                    ' · ' + escapeHtml(ticket.priority || 'Completed') + '</p>' +
-                    '<h2>' + escapeHtml((ticket.code ? ticket.code + ' - ' : '') + (ticket.title || 'Untitled ticket')) + '</h2>' +
-                    (resolvedAt ? '<p class="date">Completed ' + escapeHtml(resolvedAt) + '</p>' : '') +
-                    summary +
+                    '<h3>' + escapeHtml((ticket.code ? ticket.code + ' — ' : '') + (ticket.title || 'Untitled ticket')) + '</h3>' +
+                    '<p><strong>Description:</strong> ' + escapeHtml(ticket.description || 'No description provided.') + '</p>' +
+                    '<p><strong>Resolution:</strong> ' + escapeHtml(ticket.resolutionNote || 'No resolution details provided.') + '</p>' +
+                    '<p class="date"><strong>Date resolved:</strong> ' + escapeHtml(resolvedAt || 'Date not available') + '</p>' +
                     '</article>';
             }).join('');
+            const pictureMarkup = safeImageDataUrl(profile.profilePicture)
+                ? '<img class="profile-picture" src="' + escapeHtml(profile.profilePicture) + '" alt="Profile picture of ' + escapeHtml(profile.fullName) + '">'
+                : '';
 
             return '<!doctype html><html lang="en"><head><meta charset="UTF-8">' +
                 '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
-                '<title>' + escapeHtml(displayName) + ' - Developer Portfolio</title>' +
+                '<title>' + escapeHtml(profile.fullName) + ' - Developer Portfolio</title>' +
                 '<style>' +
                 '*,*::before,*::after{box-sizing:border-box}body{max-width:900px;margin:48px auto;padding:0 24px;color:#172033;font:16px/1.6 Arial,sans-serif}' +
-                'header{padding-bottom:20px;border-bottom:2px solid #244291}h1{margin:0;font-size:2rem}header p,.date,.category{color:#5d687b}' +
-                '.work-item{padding:20px 0;border-bottom:1px solid #dce1ea;break-inside:avoid}h2{margin:4px 0;font-size:1.2rem}.category{margin:0;font-size:.88rem;font-weight:700;text-transform:uppercase}.summary{margin:8px 0 0}.date{margin:0;font-size:.9rem}' +
+                'header{padding-bottom:20px;border-bottom:2px solid #244291}h1{margin:0;font-size:2rem}h2{margin:32px 0 8px}p,.date{color:#465266}' +
+                '.profile{display:flex;align-items:center;gap:20px}.profile-picture{width:96px;height:96px;object-fit:cover;border-radius:50%}.contact{margin:4px 0}.work-item{padding:20px 0;border-bottom:1px solid #dce1ea;break-inside:avoid}.work-item h3{margin:0 0 8px;font-size:1.2rem}.work-item p{margin:6px 0}.date{font-size:.9rem}ul{padding-left:22px}' +
                 '@media print{body{margin:0 auto;padding:0}a{color:inherit}}' +
-                '</style></head><body><header><h1>' + escapeHtml(displayName) +
-                ' - Developer Portfolio</h1><p>' + escapeHtml(String(tickets.length)) +
-                ' completed projects · Generated ' + escapeHtml(generatedAt) +
-                '</p></header><main>' + ticketMarkup + '</main></body></html>';
+                '@media(max-width:600px){body{margin:24px auto;padding:0 16px}.profile{align-items:flex-start;flex-direction:column}}' +
+                '</style></head><body><header><div class="profile">' + pictureMarkup + '<div><h1>' +
+                escapeHtml(profile.fullName) + '</h1><p>' + escapeHtml(profile.professionalTitle) +
+                '</p></div></div><p class="contact">' + escapeHtml(profile.email) + ' · ' +
+                escapeHtml(profile.contactNumber) + ' · ' + escapeHtml(profile.location) +
+                '</p><p>' + escapeHtml(String(tickets.length)) + ' resolved support tickets · Generated ' +
+                escapeHtml(generatedAt) + '</p></header><main><section><h2>Professional summary</h2><p>' +
+                escapeHtml(profile.bio) + '</p></section><section><h2>Technical skills</h2><ul>' +
+                skillsMarkup + '</ul></section><section><h2>Resolved support tickets</h2>' +
+                ticketMarkup + '</section></main></body></html>';
         }
 
-        async function generatePortfolio() {
-            const buttons = dom.generatePortfolioButtons;
-            if (buttons.some(function (button) { return button.disabled; })) return;
+        function portfolioProfileFromForm() {
+            return {
+                fullName: dom.portfolioFields.fullName.value.trim(),
+                professionalTitle: dom.portfolioFields.professionalTitle.value.trim(),
+                email: dom.portfolioFields.email.value.trim(),
+                contactNumber: dom.portfolioFields.contactNumber.value.trim(),
+                location: dom.portfolioFields.location.value.trim(),
+                bio: dom.portfolioFields.bio.value.trim(),
+                technicalSkills: portfolioSkills(),
+                profilePicture: state.portfolioPictureData
+            };
+        }
 
-            buttons.forEach(function (button) {
-                button.disabled = true;
-                button.dataset.originalLabel = button.textContent;
-                button.textContent = 'Generating...';
-            });
+        async function savePortfolioInformation(event) {
+            event.preventDefault();
+            if (!dom.portfolioForm || state.portfolioSaveBusy) return;
+            updatePortfolioForm(true);
+            if (dom.portfolioForm.checkValidity() === false
+                || !portfolioFieldsAreValid()
+                || !portfolioSkills().length
+                || !state.portfolioPictureData
+                || state.portfolioPhotoLoading
+                || state.portfolioPhotoInvalid) {
+                const firstInvalid = dom.portfolioForm.querySelector('[aria-invalid="true"]');
+                if (firstInvalid) firstInvalid.focus();
+                return;
+            }
+
+            const profile = portfolioProfileFromForm();
+            state.portfolioSaveBusy = true;
+            if (dom.portfolioEditError) dom.portfolioEditError.hidden = true;
+            if (dom.portfolioEditSubmit) dom.portfolioEditSubmit.textContent = 'Saving...';
+            updatePortfolioForm();
 
             try {
-                const tickets = await loadPortfolio();
-                if (!tickets.length) {
-                    throw new Error('Resolve an assigned ticket before generating your portfolio.');
+                const data = await T.api('/api/dev/portfolio/profile', {
+                    method: 'PUT',
+                    body: profile
+                });
+                if (!data || !data.profile || typeof data.profile !== 'object' || Array.isArray(data.profile)) {
+                    throw new Error('The server did not return the saved portfolio information.');
                 }
-                const session = T.getSession();
-                const displayName = session.displayName || 'Developer';
-                const safeName = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'developer';
-                const file = new Blob([createPortfolioDocument(tickets, displayName)], { type: 'text/html;charset=utf-8' });
+                fillPortfolioProfile(data.profile);
+                state.portfolioProfileLoaded = true;
+                if (dom.portfolioProfileMode) {
+                    dom.portfolioProfileMode.textContent = 'Your saved personal information is ready to review.';
+                }
+                renderPortfolioReview();
+                T.closeDialog(byId('portfolio-modal-title'));
+                T.toast('success', 'Your portfolio information has been saved.');
+            } catch (err) {
+                const fieldErrors = err.fieldErrors || {};
+                Object.keys(fieldErrors).forEach(function (name) {
+                    if (name === 'profilePicture') {
+                        const pictureError = byId('portfolio-picture-error');
+                        if (pictureError) pictureError.textContent = fieldErrors[name];
+                        state.portfolioPhotoInvalid = true;
+                        if (dom.portfolioPicture) dom.portfolioPicture.setAttribute('aria-invalid', 'true');
+                    } else if (dom.portfolioFields[name]) {
+                        dom.portfolioFields[name].dataset.touched = 'true';
+                        setPortfolioFieldError(name, fieldErrors[name]);
+                    }
+                });
+                if (dom.portfolioEditError) {
+                    dom.portfolioEditError.textContent = err.message;
+                    dom.portfolioEditError.hidden = false;
+                }
+                T.toast('error', err.message);
+            } finally {
+                state.portfolioSaveBusy = false;
+                if (dom.portfolioEditSubmit) dom.portfolioEditSubmit.textContent = 'Save Info';
+                updatePortfolioForm();
+            }
+        }
+
+        async function generatePortfolioFromReview() {
+            if (state.portfolioBusy) return;
+            const profile = state.portfolioProfile;
+            if (!state.portfolioProfileLoaded || !state.portfolioTicketsLoaded || !portfolioProfileIsComplete(profile)) {
+                if (dom.portfolioGenerationError) {
+                    dom.portfolioGenerationError.textContent = 'Load your saved profile and resolved tickets before generating.';
+                    dom.portfolioGenerationError.hidden = false;
+                }
+                return;
+            }
+
+            const submit = dom.portfolioGenerateSubmit;
+            state.portfolioBusy = true;
+            if (dom.portfolioGenerationError) dom.portfolioGenerationError.hidden = true;
+            if (submit) submit.textContent = 'Generating...';
+            renderPortfolioReview();
+
+            try {
+                const safeName = profile.fullName.toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-|-$/g, '') || 'developer';
+                const file = new Blob(
+                    [createPortfolioDocument(profile, state.portfolio)],
+                    { type: 'text/html;charset=utf-8' }
+                );
                 const fileUrl = URL.createObjectURL(file);
                 const link = document.createElement('a');
                 link.href = fileUrl;
@@ -620,21 +1121,20 @@
                 link.click();
                 link.remove();
                 window.setTimeout(function () { URL.revokeObjectURL(fileUrl); }, 1000);
+                T.closeDialog();
                 T.toast('success', 'Your portfolio was downloaded as a standalone HTML file.');
             } catch (err) {
+                if (dom.portfolioGenerationError) {
+                    dom.portfolioGenerationError.textContent = 'Could not generate the portfolio. ' + err.message;
+                    dom.portfolioGenerationError.hidden = false;
+                }
                 T.toast('error', err.message);
             } finally {
-                buttons.forEach(function (button) {
-                    button.disabled = false;
-                    button.textContent = button.dataset.originalLabel;
-                    delete button.dataset.originalLabel;
-                });
+                state.portfolioBusy = false;
+                if (submit) submit.textContent = 'Generate Portfolio';
+                renderPortfolioReview();
             }
         }
-
-        dom.generatePortfolioButtons.forEach(function (button) {
-            button.addEventListener('click', generatePortfolio);
-        });
 
         // ------------------------------------------------------------------
         // Ticket details
@@ -743,6 +1243,9 @@
                         method: 'PATCH',
                         body: { action: 'resolve', note: note }
                     });
+                    document.dispatchEvent(new CustomEvent('synq:ticket-resolved', {
+                        detail: { ticketId: ticket.id }
+                    }));
                     await refreshVisible();
                     T.closeDialog();
                     T.toast('success', ticket.code + ' marked resolved. The reporter will confirm the fix.');
@@ -833,6 +1336,10 @@
         // ------------------------------------------------------------------
         // Load when a screen opens
         // ------------------------------------------------------------------
+        initPortfolioForm();
+        document.addEventListener('synq:ticket-resolved', function () {
+            if (dom.portfolioModal && !dom.portfolioModal.hidden) loadPortfolioModalData();
+        });
         [[views.dashboard, loadActive], [views.queue, loadActive], [views.all, loadAll], [views.resolved, loadResolved], [views.portfolio, loadPortfolio]]
             .forEach(function (pair) {
                 const view = pair[0];

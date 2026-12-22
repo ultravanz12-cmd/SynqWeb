@@ -162,6 +162,14 @@
                                         <option value="Other">Other</option>
                                     </select>
                                     <p id="report-category-error" class="field-error-msg" aria-live="polite"></p>
+                                    <div id="report-category-other-wrap" class="form-field" hidden>
+                                        <label for="report-category-other" class="form-label">Specify the problem type *</label>
+                                        <input type="text" id="report-category-other" name="otherCategory" class="form-input" maxlength="80"
+                                            autocomplete="off" placeholder="Describe the kind of problem"
+                                            aria-describedby="report-category-other-hint report-category-other-error" aria-invalid="false">
+                                        <p id="report-category-other-hint" class="field-help">Enter a problem type that is not listed above.</p>
+                                        <p id="report-category-other-error" class="field-error-msg" aria-live="polite"></p>
+                                    </div>
                                 </div>
                                 <div class="form-field">
                                     <label for="report-project" class="form-label">Which project or system? <span class="cell-secondary">(optional)</span></label>

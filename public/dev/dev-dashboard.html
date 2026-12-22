@@ -162,7 +162,7 @@
                 </div>
 
                 <div class="topbar__right">
-                    <button type="button" id="generate-portfolio-btn" class="btn btn--outline btn--sm">Generate Portfolio</button>
+                    <button type="button" id="generate-portfolio-btn" class="btn btn--outline btn--sm" data-generate-portfolio>Generate Portfolio</button>
                     <span id="dev-duty-status-pill" class="status-pill status-pill--success">Status: Loading...</span>
 
                     <button type="button" class="icon-btn icon-btn--notify" aria-label="Notifications">
@@ -562,7 +562,7 @@
                             <h1 id="heading-portfolio" class="page-title">Portfolio</h1>
                             <p class="page-subtitle">Your resolved and closed tickets, ready to share as a portfolio.</p>
                         </div>
-                        <button type="button" id="download-portfolio-btn" class="btn btn--primary">Download Portfolio</button>
+                        <button type="button" id="download-portfolio-btn" class="btn btn--primary" data-generate-portfolio>Generate Portfolio</button>
                     </div>
                     <article class="card panel-card">
                         <div class="card__header">
@@ -718,6 +718,140 @@
                 </section>
             </main>
         </div>
+    </div>
+
+    <div id="developer-portfolio-modal" class="modal-backdrop portfolio-modal-backdrop" hidden>
+        <section class="modal-card portfolio-modal portfolio-review-modal" role="dialog" aria-modal="true"
+            aria-labelledby="portfolio-modal-title" aria-describedby="portfolio-modal-intro">
+            <header class="modal-card__header portfolio-modal__header">
+                <div>
+                    <h2 id="portfolio-modal-title" class="modal-card__title" tabindex="-1">Developer Portfolio Review</h2>
+                    <p id="portfolio-modal-intro" class="cell-secondary">Review your saved profile and latest resolved support tickets before generating.</p>
+                    <p id="portfolio-profile-mode" class="portfolio-form__mode" role="status" aria-live="polite">Loading your portfolio information...</p>
+                </div>
+                <div class="portfolio-modal__header-actions">
+                    <button type="button" id="portfolio-edit-info" class="btn btn--outline btn--sm" disabled>Edit Info</button>
+                    <button type="button" id="portfolio-modal-close" class="icon-btn" aria-label="Close Developer Portfolio Review">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </header>
+            <div class="modal-card__body portfolio-modal__body">
+                <p id="portfolio-data-error" class="form-error" role="alert" hidden></p>
+                <button type="button" id="portfolio-retry" class="btn btn--outline btn--sm" hidden>Retry loading</button>
+                <p id="portfolio-empty-profile" class="portfolio-form__empty" hidden>Your personal information has not been set up yet. Select Edit Info to add it before generating.</p>
+                <div class="portfolio-review-grid">
+                    <section class="portfolio-review__section" aria-labelledby="portfolio-personal-heading">
+                        <h3 id="portfolio-personal-heading" class="card__title">Personal information</h3>
+                        <div class="portfolio-review__identity">
+                            <img id="portfolio-review-picture" class="portfolio-form__photo-preview" alt="" hidden>
+                            <p id="portfolio-review-picture-empty" class="cell-secondary">No profile picture saved.</p>
+                        </div>
+                        <dl id="portfolio-review" class="portfolio-review__facts">
+                            <div><dt>Full name</dt><dd data-review="fullName">Not provided</dd></div>
+                            <div><dt>Professional title / role</dt><dd data-review="professionalTitle">Not provided</dd></div>
+                            <div><dt>Email address</dt><dd data-review="email">Not provided</dd></div>
+                            <div><dt>Contact number</dt><dd data-review="contactNumber">Not provided</dd></div>
+                            <div><dt>Location</dt><dd data-review="location">Not provided</dd></div>
+                            <div><dt>Professional bio / summary</dt><dd data-review="bio">Not provided</dd></div>
+                            <div><dt>Technical skills</dt><dd data-review="technicalSkills">Not provided</dd></div>
+                        </dl>
+                    </section>
+
+                    <section class="portfolio-review__section" aria-labelledby="portfolio-tickets-heading">
+                        <div class="portfolio-form__section-heading">
+                            <div>
+                                <h3 id="portfolio-tickets-heading" class="card__title">Resolved support tickets</h3>
+                                <p id="portfolio-tickets-meta" class="card__subtitle" role="status" aria-live="polite">Loading the latest resolved tickets...</p>
+                            </div>
+                        </div>
+                        <p class="portfolio-form__intro">All currently resolved or closed tickets assigned to you are included automatically.</p>
+                        <ul id="portfolio-ticket-list" class="portfolio-form__tickets" aria-describedby="portfolio-tickets-meta">
+                            <li class="portfolio-form__empty">Loading your resolved tickets...</li>
+                        </ul>
+                    </section>
+                </div>
+                <p id="portfolio-generation-help" class="portfolio-form__help">Wait for your saved profile and latest tickets to load.</p>
+                <p id="portfolio-generation-error" class="form-error" role="alert" hidden></p>
+            </div>
+            <footer class="modal-card__footer portfolio-form__actions">
+                <button type="button" id="portfolio-modal-cancel" class="btn btn--outline">Close</button>
+                <button id="portfolio-generate-submit" type="button" class="btn btn--primary" aria-describedby="portfolio-generation-help" disabled>Generate Portfolio</button>
+            </footer>
+        </section>
+    </div>
+
+    <div id="developer-portfolio-edit-modal" class="modal-backdrop portfolio-modal-backdrop" hidden>
+        <section class="modal-card portfolio-modal portfolio-edit-modal" role="dialog" aria-modal="true"
+            aria-labelledby="portfolio-edit-title" aria-describedby="portfolio-edit-intro">
+            <header class="modal-card__header portfolio-modal__header">
+                <div>
+                    <h2 id="portfolio-edit-title" class="modal-card__title" tabindex="-1">Edit Personal Information</h2>
+                    <p id="portfolio-edit-intro" class="cell-secondary">Your information is saved to your developer account.</p>
+                </div>
+                <button type="button" id="portfolio-edit-modal-close" class="icon-btn" aria-label="Close Edit Personal Information">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </header>
+            <div class="modal-card__body portfolio-modal__body">
+                <p id="portfolio-edit-error" class="form-error" role="alert" hidden></p>
+                <form id="developer-portfolio-form" class="portfolio-form portfolio-edit-form" novalidate>
+                    <div class="portfolio-form__grid">
+                        <div class="portfolio-form__field">
+                            <label for="portfolio-full-name">Full name *</label>
+                            <input id="portfolio-full-name" class="form-input" type="text" name="fullName" autocomplete="name" maxlength="100" required aria-describedby="portfolio-full-name-error" aria-invalid="false">
+                            <p id="portfolio-full-name-error" class="portfolio-form__error" aria-live="polite"></p>
+                        </div>
+                        <div class="portfolio-form__field">
+                            <label for="portfolio-title">Professional title / role *</label>
+                            <input id="portfolio-title" class="form-input" type="text" name="professionalTitle" autocomplete="organization-title" maxlength="100" required aria-describedby="portfolio-title-error" aria-invalid="false">
+                            <p id="portfolio-title-error" class="portfolio-form__error" aria-live="polite"></p>
+                        </div>
+                        <div class="portfolio-form__field">
+                            <label for="portfolio-email">Email address *</label>
+                            <input id="portfolio-email" class="form-input" type="email" name="email" autocomplete="email" maxlength="254" required aria-describedby="portfolio-email-error" aria-invalid="false">
+                            <p id="portfolio-email-error" class="portfolio-form__error" aria-live="polite"></p>
+                        </div>
+                        <div class="portfolio-form__field">
+                            <label for="portfolio-contact">Contact number *</label>
+                            <input id="portfolio-contact" class="form-input" type="tel" name="contactNumber" autocomplete="tel" maxlength="40" required aria-describedby="portfolio-contact-error" aria-invalid="false">
+                            <p id="portfolio-contact-error" class="portfolio-form__error" aria-live="polite"></p>
+                        </div>
+                        <div class="portfolio-form__field">
+                            <label for="portfolio-location">Location *</label>
+                            <input id="portfolio-location" class="form-input" type="text" name="location" autocomplete="address-level2" maxlength="100" required aria-describedby="portfolio-location-error" aria-invalid="false">
+                            <p id="portfolio-location-error" class="portfolio-form__error" aria-live="polite"></p>
+                        </div>
+                        <div class="portfolio-form__field portfolio-form__field--photo">
+                            <label for="portfolio-picture">Profile picture *</label>
+                            <div class="portfolio-form__photo-row">
+                                <img id="portfolio-picture-preview" class="portfolio-form__photo-preview" alt="" hidden>
+                                <input id="portfolio-picture" class="form-input" type="file" name="profilePicture" accept="image/png,image/jpeg,image/webp" autocomplete="off" aria-describedby="portfolio-picture-error" aria-invalid="false">
+                            </div>
+                            <p id="portfolio-picture-error" class="portfolio-form__error" aria-live="polite"></p>
+                        </div>
+                        <div class="portfolio-form__field portfolio-form__field--wide">
+                            <label for="portfolio-bio">Professional bio / summary *</label>
+                            <textarea id="portfolio-bio" class="form-input portfolio-form__textarea" name="bio" autocomplete="off" maxlength="500" required aria-describedby="portfolio-bio-error" aria-invalid="false"></textarea>
+                            <p id="portfolio-bio-error" class="portfolio-form__error" aria-live="polite"></p>
+                        </div>
+                        <div class="portfolio-form__field portfolio-form__field--wide">
+                            <label for="portfolio-skills">Technical skills * <span class="portfolio-form__hint">Separate skills with commas.</span></label>
+                            <input id="portfolio-skills" class="form-input" type="text" name="technicalSkills" autocomplete="off" maxlength="300" required aria-describedby="portfolio-skills-error" aria-invalid="false" placeholder="e.g. Networking, Linux, Python">
+                            <p id="portfolio-skills-error" class="portfolio-form__error" aria-live="polite"></p>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <footer class="modal-card__footer portfolio-form__actions">
+                <button type="button" id="portfolio-edit-modal-cancel" class="btn btn--outline">Cancel</button>
+                <button id="portfolio-edit-submit" type="submit" form="developer-portfolio-form" class="btn btn--primary">Save Info</button>
+            </footer>
+        </section>
     </div>
 
     <!-- One-time profile setup: stays open over the portal until the developer finishes it.

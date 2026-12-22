@@ -77,7 +77,7 @@ const STATUS_FILTERS = Object.freeze({
   archived: null,
 });
 
-const LIMITS = Object.freeze({ title: 120, description: 2000, steps: 2000, note: 500 });
+const LIMITS = Object.freeze({ title: 120, description: 2000, steps: 2000, note: 500, otherCategory: 80 });
 const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 50;
 const HOUR_MS = 60 * 60 * 1000;
@@ -733,6 +733,67 @@ const listTickets = asyncHandler(async (req, res) => {
     });
 });
 
+// GET /api/tickets/portfolio (Developer's own resolved and closed tickets)
+const listDeveloperPortfolioTickets = asyncHandler(async (req, res) => {
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(
+    MAX_PAGE_SIZE,
+    Math.max(1, Number.parseInt(req.query.limit, 10) || DEFAULT_PAGE_SIZE)
+  );
+  const replacements = {
+    userId: req.user.id,
+    limit,
+    offset: (page - 1) * limit,
+  };
+  const completedByDeveloper = `
+    assignee_id = :userId
+    AND status IN ('resolved', 'closed')
+    AND COALESCE(archived, FALSE) = FALSE
+  `;
+
+  const [tickets, countRows] = await Promise.all([
+    sequelize.query(
+      `
+      SELECT id, ticket_code, title, description, resolution_note, status,
+             COALESCE(resolved_at, closed_at) AS resolved_at
+      FROM public.tickets
+      WHERE ${completedByDeveloper}
+      ORDER BY COALESCE(resolved_at, closed_at, updated_at) DESC, id ASC
+      LIMIT :limit
+      OFFSET :offset
+      `,
+      { replacements, type: QueryTypes.SELECT }
+    ),
+    sequelize.query(
+      `
+      SELECT COUNT(*)::INTEGER AS total
+      FROM public.tickets
+      WHERE ${completedByDeveloper}
+      `,
+      { replacements: { userId: req.user.id }, type: QueryTypes.SELECT }
+    ),
+  ]);
+  const total = countRows[0].total;
+
+  res.status(200).json({
+    tickets: tickets.map((ticket) => ({
+      id: ticket.id,
+      code: ticket.ticket_code,
+      title: ticket.title,
+      description: ticket.description,
+      resolutionNote: ticket.resolution_note,
+      status: ticket.status,
+      resolvedAt: ticket.resolved_at,
+    })),
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  });
+});
+
 // GET /api/tickets/:id
 const getTicket = asyncHandler(async (req, res) => {
   const user = req.user;
@@ -837,6 +898,7 @@ function validateReport(body, ctx) {
     description: text(body.description),
     steps: text(body.steps),
     category: text(body.category),
+    otherCategory: text(body.otherCategory),
     priority: text(body.priority || "medium").toLowerCase(),
     projectId: text(body.projectId),
   };
@@ -849,6 +911,19 @@ function validateReport(body, ctx) {
   }
   if (report.steps.length > LIMITS.steps) fieldErrors.steps = `Keep the steps to ${LIMITS.steps} characters or fewer.`;
   if (!CATEGORIES.includes(report.category)) fieldErrors.category = "Choose what kind of issue this is.";
+  if (report.category === "Other") {
+    if (!report.otherCategory) fieldErrors.otherCategory = "Specify the kind of problem.";
+    else if (report.otherCategory.length > LIMITS.otherCategory) {
+      fieldErrors.otherCategory = `Keep the problem type to ${LIMITS.otherCategory} characters or fewer.`;
+    } else {
+      const descriptionWithType = `Problem type: ${report.otherCategory}\n\n${report.description}`;
+      if (descriptionWithType.length > LIMITS.description) {
+        fieldErrors.description = `Keep the description and problem type to ${LIMITS.description} characters or fewer.`;
+      } else {
+        report.description = descriptionWithType;
+      }
+    }
+  }
   if (!PRIORITY_SET.has(report.priority)) fieldErrors.priority = "Choose how serious the issue is.";
   if (report.projectId && !ctx.projectById.has(report.projectId)) {
     fieldErrors.projectId = "That project no longer exists. Choose another one.";
@@ -1386,6 +1461,7 @@ module.exports = {
   getTicketMeta,
   getDeveloperDashboardStats,
   listTickets,
+  listDeveloperPortfolioTickets,
   getTicket,
   createTicket,
   assignTicket,

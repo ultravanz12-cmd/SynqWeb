@@ -148,7 +148,6 @@
             if (contentPane) {
                 contentPane.scrollTop = 0;
             }
-
             setSidebarOpen(false);
         }
 
