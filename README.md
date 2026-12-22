@@ -233,9 +233,10 @@ An Admin or the Super Admin manages developers in **Dev Team** (`/synqweb/dashbo
 3. Workload (active, critical, resolved, SLA on time) comes from the real tickets.
 4. A specialty is locked. **Request specialty change** sends a request with a reason; a Super Admin approves or rejects it under **App Settings > Specialty Change Requests**. The specialty changes only on approval.
 5. A Developer edits their own photo, name, username, email, description, duty status and availability note in the Dev Portal (`/dev/dev-dashboard.html#profile-availability` > **Edit Profile**, `PATCH /api/workspace/team/me`). Specialty and capacity stay locked. Every save is recorded in the audit logs.
-6. A Developer whose profile is not set up yet sees a one-time setup modal over the Dev Portal that cannot be dismissed (photo optional, description required). Finishing it saves their photo and description in `developer_profiles` (migration `020`); once that row exists, the modal never shows again for that account. Name, username and email stay in `users`, because sign-in uses them.
+6. A Developer whose profile is not set up yet sees a one-time setup modal over the Dev Portal that cannot be dismissed (photo optional, description required). Finishing it saves their photo and description in `developer_portfolio_profiles` and sets `setup_completed_at`; once that is set, the modal never shows again for that account. Name, username and email stay in `users`, because sign-in uses them.
+7. The **Portfolio** form (`/api/dev/portfolio/profile`) saves to the same `developer_portfolio_profiles` row. Photo and description are shared: changing them in the Portfolio form, the setup modal or **Edit Profile** changes them everywhere.
 
-API: `/api/workspace/team` (see `backend/controllers/teamController.js`). Tables: `team_profiles` and `specialty_change_requests` (migration `004`), and `developer_profiles` (migration `020`).
+API: `/api/workspace/team` (see `backend/controllers/teamController.js`). Tables: `team_profiles` and `specialty_change_requests` (migration `004`), and `developer_portfolio_profiles` (migration `021`; migration `022` merged the setup table `developer_profiles` from `020` into it).
 
 ## Server Errors
 

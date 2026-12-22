@@ -705,10 +705,18 @@
             updatePortfolioForm();
         }
 
+        // The profile row also holds the photo and description from the one-time
+        // setup, so it can exist before the Portfolio form was ever saved. Only that
+        // form saves the full name (and requires it).
+        function portfolioInfoSaved(profile) {
+            return Boolean(profile && typeof profile.fullName === 'string' && profile.fullName.trim());
+        }
+
         function renderPortfolioReview() {
-            const profile = state.portfolioProfile;
+            const saved = portfolioInfoSaved(state.portfolioProfile);
+            const profile = saved ? state.portfolioProfile : null;
             if (dom.portfolioEmptyProfile) {
-                dom.portfolioEmptyProfile.hidden = !state.portfolioProfileLoaded || Boolean(profile);
+                dom.portfolioEmptyProfile.hidden = !state.portfolioProfileLoaded || saved;
             }
             if (dom.portfolioEditInfo) dom.portfolioEditInfo.disabled = !state.portfolioProfileLoaded;
             if (dom.portfolioReview) {
@@ -859,7 +867,7 @@
                     state.portfolioProfileLoaded = true;
                     renderPortfolioReview();
                     if (dom.portfolioProfileMode) {
-                        dom.portfolioProfileMode.textContent = data.profile
+                        dom.portfolioProfileMode.textContent = portfolioInfoSaved(data.profile)
                             ? 'Your saved information is ready to review or update.'
                             : 'First time here? Add your details once and they will be saved for next time.';
                     }
@@ -1060,6 +1068,12 @@
                     dom.portfolioProfileMode.textContent = 'Your saved personal information is ready to review.';
                 }
                 renderPortfolioReview();
+                // Same photo and description as Profile & Availability: refresh the
+                // top bar (dev-profile.js) and the profile card (via the stats)
+                document.dispatchEvent(new CustomEvent('synq:avatar-changed', {
+                    detail: { avatarUrl: data.profile.profilePicture || '' }
+                }));
+                document.dispatchEvent(new CustomEvent('synq:profile-updated'));
                 T.closeDialog(byId('portfolio-modal-title'));
                 T.toast('success', 'Your portfolio information has been saved.');
             } catch (err) {

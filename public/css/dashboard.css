@@ -5073,6 +5073,12 @@ dd {
     min-width: 0;
 }
 
+/* Share the row with the preview without pushing past the field */
+.portfolio-form__photo-row .form-file {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .portfolio-form__photo-preview {
     width: 64px;
     height: 64px;
