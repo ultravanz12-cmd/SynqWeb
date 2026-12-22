@@ -17,8 +17,9 @@
  * name, username, email, description, availability and availability note.
  * Everything else on the profile
  * (OWN_PROFILE_FIELDS is the allow-list) stays with the Admin and the Super Admin.
- * Their first save must include a description: it finishes the one-time profile
- * setup (profileCompletedAt) that the Dev Portal shows before anything else.
+ * Photo and description are kept in developer_profiles. Their first save must
+ * include a description: it creates that row and so finishes the one-time profile
+ * setup that the Dev Portal shows before anything else.
  *
  * Roster routes run behind requireAuth("leadtech", "admin"); the specialty review routes
  * behind requireAuth("leadtech") (Super Admin). req.user is that account.
@@ -30,6 +31,7 @@ const crypto = require("crypto");
 const { asyncHandler, formatTimestamp, isValidEmail, validateAvatarUrl, validatePasswordStrength } = require("../global");
 const { getDefaultModulesForUser, hashPassword, readStore, writeStore } = require("../database/userStore");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
+const { getDeveloperProfile, saveDeveloperProfile } = require("../database/developerProfileStore");
 const { logAuditFromReq } = require("../database/auditStore");
 const { workloadByAssignee } = require("./ticketController");
 
@@ -46,6 +48,8 @@ const OWN_ACCOUNT_FIELDS = new Map([
   ["displayName", "name"],
   ["username", "username"],
   ["email", "email"],
+]);
+const OWN_SETUP_FIELDS = new Map([
   ["bio", "description"],
   ["avatarUrl", "photo"],
 ]);
@@ -53,7 +57,11 @@ const OWN_DUTY_FIELDS = new Map([
   ["availability", "availability"],
   ["availabilityNote", "availability note"],
 ]);
-const OWN_PROFILE_FIELDS = new Set([...OWN_ACCOUNT_FIELDS.keys(), ...OWN_DUTY_FIELDS.keys()]);
+const OWN_PROFILE_FIELDS = new Set([
+  ...OWN_ACCOUNT_FIELDS.keys(),
+  ...OWN_SETUP_FIELDS.keys(),
+  ...OWN_DUTY_FIELDS.keys(),
+]);
 
 const DEFAULT_CAPACITY = 5;
 const MIN_CAPACITY = 1;
@@ -521,7 +529,7 @@ const updateOwnProfile = asyncHandler(async (req, res) => {
   if (Object.keys(fieldErrors).length) {
     return res.status(400).json({ error: "Please fix the highlighted fields.", fieldErrors });
   }
-  const { userStore, workspace } = await loadContext();
+  const [{ userStore, workspace }, savedSetup] = await Promise.all([loadContext(), getDeveloperProfile(req.user.id)]);
   const { user, profileIdx } = findMemberContext(userStore, workspace, req.user.id);
   if (!user) return res.status(404).json({ error: "Account not found." });
 
@@ -534,8 +542,8 @@ const updateOwnProfile = asyncHandler(async (req, res) => {
     return res.status(409).json({ error: "You are not on the Dev Team yet, so there is no duty status to change." });
   }
 
-  const finishesSetup = !user.profileCompletedAt;
-  if (finishesSetup && !(input.bio ?? user.bio)) {
+  const finishesSetup = !savedSetup;
+  if (finishesSetup && !input.bio) {
     return res.status(400).json({
       error: "Please fix the highlighted fields.",
       fieldErrors: { bio: "Add a short description to finish your profile." },
@@ -543,13 +551,17 @@ const updateOwnProfile = asyncHandler(async (req, res) => {
   }
 
   const accountChanges = applyChanges(user, input, OWN_ACCOUNT_FIELDS);
-  if (finishesSetup) user.profileCompletedAt = formatTimestamp();
-  if (accountChanges.length || finishesSetup) await writeStore(userStore);
+  if (accountChanges.length) await writeStore(userStore);
   const dutyChanges = profile ? applyChanges(profile, input, OWN_DUTY_FIELDS) : [];
   if (dutyChanges.length) await writeWorkspaceStore(workspace);
 
-  const changed = [...accountChanges, ...dutyChanges];
-  if (changed.length || finishesSetup) {
+  // Saved last: if anything above fails, the setup is not marked as done
+  let setup = savedSetup || { avatarUrl: "", bio: "" };
+  const setupChanges = applyChanges(setup, input, OWN_SETUP_FIELDS);
+  if (setupChanges.length) setup = await saveDeveloperProfile(user.id, setup);
+
+  const changed = [...accountChanges, ...setupChanges, ...dutyChanges];
+  if (changed.length) {
     await logAuditFromReq(req, {
       category: "team",
       action: finishesSetup ? "team.profile_setup_completed" : "team.profile_self_updated",
@@ -569,9 +581,9 @@ const updateOwnProfile = asyncHandler(async (req, res) => {
       displayName: user.displayName,
       username: user.username,
       email: user.email,
-      bio: user.bio || "",
-      avatarUrl: user.avatarUrl || "",
-      profileCompletedAt: user.profileCompletedAt,
+      bio: setup.bio,
+      avatarUrl: setup.avatarUrl,
+      profileCompletedAt: setup.completedAt,
       availability: profile ? profile.availability : "unassigned",
       availabilityNote: profile ? profile.availabilityNote || "" : "",
     },

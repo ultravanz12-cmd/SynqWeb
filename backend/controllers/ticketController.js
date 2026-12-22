@@ -26,6 +26,7 @@ const { asyncHandler, formatTimestamp } = require("../global");
 const { readStore, isSubEndUser } = require("../database/userStore");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
 const { logAuditFromReq } = require("../database/auditStore");
+const { getDeveloperProfile } = require("../database/developerProfileStore");
 const { sequelize } = require("../config/database");
 const { QueryTypes } = require("sequelize");
 const {
@@ -291,7 +292,7 @@ const getDeveloperDashboardStats = asyncHandler(async (req, res) => {
     return res.status(403).json({ error: "Developer access is required." });
   }
 
-  const ctx = await loadContext();
+  const [ctx, setup] = await Promise.all([loadContext(), getDeveloperProfile(req.user.id)]);
   const tickets = ctx.workspace.tickets.filter((ticket) => ticket.assigneeId === req.user.id);
   const now = Date.now();
   const counts = countTickets(tickets, now);
@@ -357,9 +358,9 @@ const getDeveloperDashboardStats = asyncHandler(async (req, res) => {
       displayName: req.user.displayName,
       username: req.user.username,
       email: req.user.email,
-      avatarUrl: req.user.avatarUrl || "",
-      bio: req.user.bio || "",
-      profileCompletedAt: req.user.profileCompletedAt,
+      avatarUrl: setup ? setup.avatarUrl : "",
+      bio: setup ? setup.bio : "",
+      profileCompletedAt: setup ? setup.completedAt : null,
       specialty: req.user.specialty || "Fullstack",
       capacity: profile ? profile.capacity : null,
       availability: profile ? profile.availability : "unassigned",
