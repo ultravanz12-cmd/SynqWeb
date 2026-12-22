@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const { asyncHandler, formatTimestamp, getClientIp, getUserAgent, validateAvatarUrl } = require("../global");
 const { ROLE_HOME, readStore, writeStore, sanitizeUser, verifyPassword, hashPassword } = require("../database/userStore");
 const { createSession, endSession, logAuditFromReq } = require("../database/auditStore");
+const { getDeveloperProfile } = require("../database/developerProfileStore");
 const { issueToken } = require("../middleware/auth");
 
 const MAX_ATTEMPTS = 3;
@@ -22,6 +23,19 @@ function sendLocked(res, lockoutUntil) {
     error: `Account locked. Please try again in ${Math.ceil(retryAfter / 60)} minute(s).`,
     retryAfter,
   });
+}
+
+// The account as the portals keep it for the session. A Developer's photo and
+// whether their profile setup is done come from developer_profiles.
+async function toSessionUser(user) {
+  const account = sanitizeUser(user);
+  if (user.role !== "dev") return account;
+  const setup = await getDeveloperProfile(user.id);
+  return {
+    ...account,
+    avatarUrl: setup ? setup.avatarUrl : "",
+    profileCompletedAt: setup ? setup.completedAt : null,
+  };
 }
 
 const loginUser = asyncHandler(async (req, res) => {
@@ -158,7 +172,7 @@ const loginUser = asyncHandler(async (req, res) => {
   });
 
   res.status(200).json({
-    user: sanitizeUser(user),
+    user: await toSessionUser(user),
     sessionId,
     token: issueToken(user, sessionId),
     redirectUrl: ROLE_HOME[user.role] || ROLE_HOME.leadtech,
@@ -230,6 +244,9 @@ const updateProfile = asyncHandler(async (req, res) => {
 
   const avatarError = validateAvatarUrl(avatarUrl);
   if (avatarError) fieldErrors.avatarUrl = avatarError;
+  else if (avatarUrl && req.user.role === "dev") {
+    fieldErrors.avatarUrl = "Change your photo in the Dev Portal, under Profile & Availability.";
+  }
 
   if (newPassword) {
     if (!currentPassword) fieldErrors.currentPassword = "Enter your current password to change it.";

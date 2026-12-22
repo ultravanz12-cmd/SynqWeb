@@ -227,9 +227,9 @@ An Admin or the Super Admin manages developers in **Dev Team** (`/synqweb/dashbo
 3. Workload (active, critical, resolved, SLA on time) comes from the real tickets.
 4. A specialty is locked. **Request specialty change** sends a request with a reason; a Super Admin approves or rejects it under **App Settings > Specialty Change Requests**. The specialty changes only on approval.
 5. A Developer edits their own photo, name, username, email, description, duty status and availability note in the Dev Portal (`/dev/dev-dashboard.html#profile-availability` > **Edit Profile**, `PATCH /api/workspace/team/me`). Specialty and capacity stay locked. Every save is recorded in the audit logs.
-6. A Developer whose profile is not set up yet sees a one-time setup modal over the Dev Portal that cannot be dismissed (photo optional, description required). Finishing it saves `users.profile_completed_at` (migration `019`), and the modal never shows again for that account.
+6. A Developer whose profile is not set up yet sees a one-time setup modal over the Dev Portal that cannot be dismissed (photo optional, description required). Finishing it saves their photo and description in `developer_profiles` (migration `020`); once that row exists, the modal never shows again for that account. Name, username and email stay in `users`, because sign-in uses them.
 
-API: `/api/workspace/team` (see `backend/controllers/teamController.js`). Tables: `team_profiles` and `specialty_change_requests` (migration `004`).
+API: `/api/workspace/team` (see `backend/controllers/teamController.js`). Tables: `team_profiles` and `specialty_change_requests` (migration `004`), and `developer_profiles` (migration `020`).
 
 ## System Monitor
 
