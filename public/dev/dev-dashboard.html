@@ -14,6 +14,7 @@
     <script src="../js/synq-tickets.js" defer></script>
     <script src="../js/synq-audit-tracker.js" defer></script>
     <script src="dev-dashboard.js" defer></script>
+    <script src="dev-profile.js" defer></script>
     <script src="dev-tickets.js" defer></script>
     <script src="dev-accounts.js" defer></script>
 </head>
@@ -173,7 +174,7 @@
                     </button>
 
                     <button type="button" id="topbar-profile-btn" class="topbar-profile" data-module-jump="profile-availability" title="Profile &amp; Availability">
-                        <span class="avatar avatar--blue" aria-hidden="true">AR</span>
+                        <span id="topbar-user-avatar" class="avatar avatar--blue" aria-hidden="true">AR</span>
                         <span id="topbar-user-name" class="topbar-user-name">Alex Rivera</span>
                         <span class="visually-hidden">, open Profile &amp; Availability</span>
                     </button>
@@ -581,24 +582,162 @@
                     <div class="page-header">
                         <div>
                             <h1 id="heading-profile" class="page-title">Profile &amp; Availability</h1>
-                            <p class="page-subtitle">Live account and team availability details.</p>
+                            <p class="page-subtitle">Your photo, basic information and duty status.</p>
                         </div>
+                        <button type="button" id="dev-profile-edit" class="btn btn--primary btn--sm">Edit Profile</button>
                     </div>
-                    <article class="card panel-card">
-                        <div class="card__header">
-                            <h2 class="card__title">Developer Profile</h2>
+
+                    <div id="dev-profile-details" class="dev-profile">
+                        <article class="card dev-profile__hero" aria-labelledby="dev-profile-name">
+                            <span id="dev-profile-avatar" class="avatar avatar--blue avatar--profile" aria-hidden="true"></span>
+                            <div class="dev-profile__identity">
+                                <h2 id="dev-profile-name" class="dev-profile__name">Loading...</h2>
+                                <p id="dev-profile-username" class="dev-profile__username"></p>
+                                <div class="dev-profile__tags">
+                                    <span id="dev-profile-duty" class="status-pill status-pill--muted">Loading...</span>
+                                    <span id="dev-profile-specialty" class="badge badge--primary-soft"></span>
+                                </div>
+                            </div>
+                        </article>
+
+                        <article class="card panel-card dev-profile__about" aria-labelledby="dev-profile-about-title">
+                            <h2 id="dev-profile-about-title" class="card__title">About</h2>
+                            <p id="dev-profile-bio" class="dev-profile__bio">Loading...</p>
+                        </article>
+
+                        <article class="card panel-card" aria-labelledby="dev-profile-info-title">
+                            <h2 id="dev-profile-info-title" class="card__title">Basic Information</h2>
+                            <dl class="dev-profile__facts">
+                                <div><dt>Full name</dt><dd id="dev-profile-full-name">Loading...</dd></div>
+                                <div><dt>Username</dt><dd id="dev-profile-info-username">Loading...</dd></div>
+                                <div><dt>Email</dt><dd id="dev-profile-email">Loading...</dd></div>
+                            </dl>
+                        </article>
+
+                        <article class="card panel-card" aria-labelledby="dev-profile-work-title">
+                            <h2 id="dev-profile-work-title" class="card__title">Availability</h2>
+                            <dl class="dev-profile__facts">
+                                <div><dt>Active tickets</dt><dd id="dev-profile-active">0</dd></div>
+                                <div><dt>Team capacity</dt><dd id="dev-profile-capacity">Not set</dd></div>
+                                <div><dt>Note</dt><dd id="dev-profile-note">No note</dd></div>
+                            </dl>
+                        </article>
+                    </div>
+
+                    <form id="dev-profile-form" class="card panel-card report-form" aria-label="Edit your profile" novalidate hidden>
+                        <div class="profile-avatar-row">
+                            <span id="dev-edit-avatar-preview" class="avatar avatar--blue avatar--profile" aria-hidden="true"></span>
+                            <div class="profile-avatar-meta">
+                                <p class="form-label">Profile Picture</p>
+                                <div class="profile-avatar-actions">
+                                    <input type="file" id="dev-edit-avatar" name="avatar" class="visually-hidden" autocomplete="off"
+                                        accept="image/png,image/jpeg,image/webp" aria-invalid="false"
+                                        aria-describedby="dev-edit-avatar-hint dev-edit-avatar-error">
+                                    <label for="dev-edit-avatar" class="btn btn--outline btn--sm">Choose Photo</label>
+                                    <button type="button" id="dev-edit-avatar-remove" class="btn btn--outline btn--sm" hidden>Remove Photo</button>
+                                </div>
+                                <p id="dev-edit-avatar-hint" class="field-help">PNG, JPG or WebP, up to 10 MB.</p>
+                                <p id="dev-edit-avatar-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
                         </div>
-                        <dl class="detail-grid">
-                            <div><dt>Name</dt><dd id="dev-profile-name">Loading...</dd></div>
-                            <div><dt>Specialty</dt><dd id="dev-profile-specialty">Loading...</dd></div>
-                            <div><dt>Duty Status</dt><dd id="dev-profile-duty">Loading...</dd></div>
-                            <div><dt>Active Tickets</dt><dd id="dev-profile-active">0</dd></div>
-                            <div><dt>Team Capacity</dt><dd id="dev-profile-capacity">Not set</dd></div>
-                            <div><dt>Availability Note</dt><dd id="dev-profile-note">No note</dd></div>
-                        </dl>
-                    </article>
+
+                        <fieldset class="dev-profile__group">
+                            <legend class="card__title">Basic Information</legend>
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="dev-edit-name" class="form-label">Full name</label>
+                                    <input type="text" id="dev-edit-name" name="displayName" class="form-input" maxlength="80"
+                                        autocomplete="name" aria-describedby="dev-edit-name-error" aria-invalid="false" required>
+                                    <p id="dev-edit-name-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+                                <div class="form-field">
+                                    <label for="dev-edit-email" class="form-label">Email</label>
+                                    <input type="email" id="dev-edit-email" name="email" class="form-input" maxlength="254"
+                                        autocomplete="email" autocapitalize="none" spellcheck="false"
+                                        aria-describedby="dev-edit-email-error" aria-invalid="false" required>
+                                    <p id="dev-edit-email-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+                                <div class="form-field">
+                                    <label for="dev-edit-username" class="form-label">Username</label>
+                                    <input type="text" id="dev-edit-username" name="username" class="form-input" maxlength="60"
+                                        autocomplete="username" autocapitalize="none" spellcheck="false"
+                                        aria-describedby="dev-edit-username-hint dev-edit-username-error" aria-invalid="false" required>
+                                    <p id="dev-edit-username-hint" class="field-help">You sign in with your username or email.</p>
+                                    <p id="dev-edit-username-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+                                <div class="form-field">
+                                    <label for="dev-edit-specialty" class="form-label">Specialty</label>
+                                    <input type="text" id="dev-edit-specialty" name="specialty" class="form-input" autocomplete="off"
+                                        aria-describedby="dev-edit-specialty-hint" readonly>
+                                    <p id="dev-edit-specialty-hint" class="field-help">Locked. Ask an Admin to request a change.</p>
+                                </div>
+                            </div>
+                            <div class="form-field">
+                                <label for="dev-edit-bio" class="form-label">Description <span id="dev-edit-bio-hint" class="cell-secondary">(optional)</span></label>
+                                <textarea id="dev-edit-bio" name="bio" class="form-input form-textarea" rows="4" maxlength="500"
+                                    autocomplete="off" placeholder="What you work on, your skills, or how best to reach you."
+                                    aria-describedby="dev-edit-bio-count dev-edit-bio-error" aria-invalid="false"></textarea>
+                                <p id="dev-edit-bio-count" class="field-help">0 of 500 characters</p>
+                                <p id="dev-edit-bio-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+                        </fieldset>
+
+                        <fieldset id="dev-edit-availability-group" class="dev-profile__group">
+                            <legend class="card__title">Availability</legend>
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="dev-edit-availability" class="form-label">Duty status</label>
+                                    <select id="dev-edit-availability" name="availability" class="form-select" autocomplete="off"
+                                        aria-describedby="dev-edit-availability-error" aria-invalid="false">
+                                        <option value="available">Available</option>
+                                        <option value="out_of_office">Out of Office</option>
+                                    </select>
+                                    <p id="dev-edit-availability-error" class="field-error-msg" aria-live="polite"></p>
+                                </div>
+                                <div class="form-field">
+                                    <label for="dev-edit-capacity" class="form-label">Team capacity</label>
+                                    <input type="text" id="dev-edit-capacity" name="capacity" class="form-input" autocomplete="off"
+                                        aria-describedby="dev-edit-capacity-hint" readonly>
+                                    <p id="dev-edit-capacity-hint" class="field-help">Locked. An Admin sets this.</p>
+                                </div>
+                            </div>
+                            <div class="form-field">
+                                <label for="dev-edit-note" class="form-label">Availability note <span class="cell-secondary">(optional)</span></label>
+                                <input type="text" id="dev-edit-note" name="availabilityNote" class="form-input" maxlength="80"
+                                    autocomplete="off" placeholder="e.g. Back on Monday" aria-describedby="dev-edit-note-error" aria-invalid="false">
+                                <p id="dev-edit-note-error" class="field-error-msg" aria-live="polite"></p>
+                            </div>
+                        </fieldset>
+
+                        <p id="dev-profile-form-error" class="form-error" role="alert" hidden></p>
+                        <div class="form-actions-row">
+                            <button type="button" id="dev-profile-cancel" class="btn btn--outline btn--sm">Cancel</button>
+                            <button type="submit" id="dev-profile-save" class="btn btn--primary btn--sm">Save Changes</button>
+                        </div>
+                    </form>
                 </section>
             </main>
+        </div>
+    </div>
+
+    <!-- One-time profile setup: stays open over the portal until the developer finishes it.
+         dev-profile.js moves #dev-profile-form into #dev-setup-slot while it is open. -->
+    <div id="dev-setup-gate" class="modal-backdrop" hidden>
+        <div class="modal-card setup-modal" role="dialog" aria-modal="true" aria-labelledby="dev-setup-title"
+            aria-describedby="dev-setup-intro">
+            <div class="modal-card__header">
+                <div>
+                    <h2 id="dev-setup-title" class="modal-card__title" tabindex="-1">Set up your profile</h2>
+                    <p id="dev-setup-intro" class="cell-secondary">Check your details and add a short description. You only do this once.</p>
+                </div>
+            </div>
+            <div class="modal-card__body">
+                <div id="dev-setup-status" class="setup-modal__status">
+                    <p id="dev-setup-message" role="status">Loading your profile...</p>
+                    <button type="button" id="dev-setup-retry" class="btn btn--outline btn--sm" hidden>Try Again</button>
+                </div>
+                <div id="dev-setup-slot"></div>
+            </div>
         </div>
     </div>
 

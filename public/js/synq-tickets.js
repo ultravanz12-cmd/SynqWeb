@@ -427,6 +427,65 @@
     }
 
     // ---------------------------------------------------------------------
+    // Profile pictures: resized in the browser and saved as a small data URL
+    // ---------------------------------------------------------------------
+    const AVATAR = Object.freeze({
+        types: ['image/png', 'image/jpeg', 'image/webp'],
+        maxBytes: 10 * 1024 * 1024,
+        maxSide: 256
+    });
+
+    function initials(name, fallback) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        return parts.slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('') || fallback || '';
+    }
+
+    /** Shows the picture in an .avatar element, or the initials when there is none. */
+    function renderAvatar(node, avatarUrl, displayName, fallback) {
+        if (!node) return;
+        node.textContent = '';
+        if (!avatarUrl) {
+            node.textContent = initials(displayName, fallback);
+            return;
+        }
+        const img = el('img', 'avatar__img');
+        img.src = avatarUrl;
+        img.alt = '';
+        node.appendChild(img);
+    }
+
+    function loadImage(url) {
+        return new Promise(function (resolve, reject) {
+            const img = new Image();
+            img.onload = function () { resolve(img); };
+            img.onerror = function () { reject(new Error('That image could not be opened. Try another one.')); };
+            img.src = url;
+        });
+    }
+
+    /** Checks and shrinks a chosen image file; resolves to a JPEG data URL. */
+    async function resizeAvatar(file) {
+        if (AVATAR.types.indexOf(file.type) === -1) throw new Error('Choose a PNG, JPG, or WebP image.');
+        if (file.size > AVATAR.maxBytes) throw new Error('Choose an image under ' + formatBytes(AVATAR.maxBytes) + '.');
+        const url = URL.createObjectURL(file);
+        try {
+            const img = await loadImage(url);
+            const scale = Math.min(1, AVATAR.maxSide / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('This browser cannot process images.');
+            ctx.fillStyle = '#ffffff'; // JPEG has no transparency; without this it turns black
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/jpeg', 0.85);
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+
+    // ---------------------------------------------------------------------
     // Dialogs: one open at a time, Tab stays inside, Escape closes,
     // focus returns to whatever opened it
     // ---------------------------------------------------------------------
@@ -586,6 +645,9 @@
         formatBytes: formatBytes,
         checkScreenshots: checkScreenshots,
         uploadScreenshot: uploadScreenshot,
+        initials: initials,
+        renderAvatar: renderAvatar,
+        resizeAvatar: resizeAvatar,
         openDialog: openDialog,
         closeDialog: closeDialog,
         activeDialog: activeDialog,

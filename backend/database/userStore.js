@@ -161,6 +161,7 @@ const PUBLIC_USER_FIELDS = [
   "email",
   "displayName",
   "avatarUrl",
+  "bio",
   "role",
   "roleLabel",
   "specialty",
@@ -169,6 +170,7 @@ const PUBLIC_USER_FIELDS = [
   "allowedModules",
   "parentUserId",
   "testerProjectId",
+  "profileCompletedAt",
   "createdAt",
   "updatedAt",
 ];
@@ -233,6 +235,7 @@ function rowToUser(row) {
     passwordHash: row.password_hash,
     displayName: row.display_name,
     avatarUrl: row.avatar_url || "",
+    bio: row.bio || "",
     role: row.role,
     roleLabel: row.role_label,
     specialty: row.specialty,
@@ -241,6 +244,7 @@ function rowToUser(row) {
     allowedModules: row.allowed_modules,
     parentUserId: row.parent_user_id || null,
     testerProjectId: row.tester_project_id || null,
+    profileCompletedAt: toIso(row.profile_completed_at),
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   };
@@ -290,18 +294,19 @@ async function writeStore(store) {
     const ordered = [...store.users].sort((a, b) => toDate(a.createdAt) - toDate(b.createdAt));
     for (const u of ordered) {
       await client.query(
-        `INSERT INTO users (id, username, email, password_hash, display_name, avatar_url, role, role_label,
+        `INSERT INTO users (id, username, email, password_hash, display_name, avatar_url, bio, role, role_label,
                             specialty, status, is_main, allowed_modules, parent_user_id, tester_project_id,
-                            created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+                            profile_completed_at, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
          ON CONFLICT (id) DO UPDATE SET
            username = EXCLUDED.username, email = EXCLUDED.email,
            password_hash = EXCLUDED.password_hash, display_name = EXCLUDED.display_name,
-           avatar_url = EXCLUDED.avatar_url,
+           avatar_url = EXCLUDED.avatar_url, bio = EXCLUDED.bio,
            role = EXCLUDED.role, role_label = EXCLUDED.role_label,
            specialty = EXCLUDED.specialty, status = EXCLUDED.status,
            is_main = EXCLUDED.is_main, allowed_modules = EXCLUDED.allowed_modules,
            parent_user_id = EXCLUDED.parent_user_id, tester_project_id = EXCLUDED.tester_project_id,
+           profile_completed_at = EXCLUDED.profile_completed_at,
            updated_at = EXCLUDED.updated_at`,
         [
           u.id,
@@ -310,6 +315,7 @@ async function writeStore(store) {
           u.passwordHash,
           u.displayName || u.username,
           u.avatarUrl || "",
+          u.bio || "",
           u.role,
           u.roleLabel || ROLE_LABELS[u.role],
           u.specialty || "",
@@ -319,6 +325,7 @@ async function writeStore(store) {
           // A removed parent leaves the account in place, just unlinked
           u.parentUserId && keptIds.has(u.parentUserId) ? u.parentUserId : null,
           u.testerProjectId || null,
+          u.profileCompletedAt ? toDate(u.profileCompletedAt) : null,
           toDate(u.createdAt),
           toDate(u.updatedAt),
         ]

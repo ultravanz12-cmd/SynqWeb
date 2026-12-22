@@ -226,6 +226,8 @@ An Admin or the Super Admin manages developers in **Dev Team** (`/synqweb/dashbo
 2. The row menu edits capacity and availability (Out of Office with a note), disables or re-enables sign-in, and removes the developer from the team (their account stays). A developer who still has unfinished tickets cannot be removed until those are reassigned.
 3. Workload (active, critical, resolved, SLA on time) comes from the real tickets.
 4. A specialty is locked. **Request specialty change** sends a request with a reason; a Super Admin approves or rejects it under **App Settings > Specialty Change Requests**. The specialty changes only on approval.
+5. A Developer edits their own photo, name, username, email, description, duty status and availability note in the Dev Portal (`/dev/dev-dashboard.html#profile-availability` > **Edit Profile**, `PATCH /api/workspace/team/me`). Specialty and capacity stay locked. Every save is recorded in the audit logs.
+6. A Developer whose profile is not set up yet sees a one-time setup modal over the Dev Portal that cannot be dismissed (photo optional, description required). Finishing it saves `users.profile_completed_at` (migration `019`), and the modal never shows again for that account.
 
 API: `/api/workspace/team` (see `backend/controllers/teamController.js`). Tables: `team_profiles` and `specialty_change_requests` (migration `004`).
 

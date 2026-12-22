@@ -355,6 +355,11 @@ const getDeveloperDashboardStats = asyncHandler(async (req, res) => {
     },
     profile: {
       displayName: req.user.displayName,
+      username: req.user.username,
+      email: req.user.email,
+      avatarUrl: req.user.avatarUrl || "",
+      bio: req.user.bio || "",
+      profileCompletedAt: req.user.profileCompletedAt,
       specialty: req.user.specialty || "Fullstack",
       capacity: profile ? profile.capacity : null,
       availability: profile ? profile.availability : "unassigned",

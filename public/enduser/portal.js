@@ -37,22 +37,11 @@
     }
 
     function initials(name) {
-        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-        return parts.slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('') || 'EU';
+        return T.initials(name, 'EU');
     }
 
     function renderAvatar(node, avatarUrl, displayName) {
-        if (!node) return;
-        node.textContent = '';
-        if (avatarUrl) {
-            const img = document.createElement('img');
-            img.className = 'avatar__img';
-            img.src = avatarUrl;
-            img.alt = '';
-            node.appendChild(img);
-        } else {
-            node.textContent = initials(displayName);
-        }
+        T.renderAvatar(node, avatarUrl, displayName, 'EU');
     }
 
     function applyUserIdentity(displayName, avatarUrl) {
@@ -1153,32 +1142,6 @@
     // ---------------------------------------------------------------------
     // Profile Settings
     // ---------------------------------------------------------------------
-    function resizeAvatarFile(file) {
-        return new Promise(function (resolve, reject) {
-            const reader = new FileReader();
-            reader.onerror = function () { reject(new Error('Could not read the selected image.')); };
-            reader.onload = function () {
-                const img = new Image();
-                img.onerror = function () { reject(new Error('Unsupported or corrupted image file.')); };
-                img.onload = function () {
-                    const max = 256;
-                    const scale = Math.min(1, max / Math.max(img.width, img.height));
-                    const w = Math.max(1, Math.round(img.width * scale));
-                    const h = Math.max(1, Math.round(img.height * scale));
-                    const canvas = document.createElement('canvas');
-                    canvas.width = w;
-                    canvas.height = h;
-                    const ctx = canvas.getContext('2d');
-                    if (!ctx) return reject(new Error('Image processing is unavailable in this browser.'));
-                    ctx.drawImage(img, 0, 0, w, h);
-                    resolve(canvas.toDataURL('image/jpeg', 0.85));
-                };
-                img.src = String(reader.result || '');
-            };
-            reader.readAsDataURL(file);
-        });
-    }
-
     function initProfileSettings(session) {
         const form = byId('profile-form');
         if (!form) return;
@@ -1217,16 +1180,12 @@
                 const file = avatarInput.files && avatarInput.files[0];
                 if (!file) return;
                 if (avatarErr) avatarErr.textContent = '';
-                if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
-                    if (avatarErr) avatarErr.textContent = 'Please choose a PNG, JPG, or WebP image.';
-                    avatarInput.value = '';
-                    return;
-                }
                 try {
-                    pendingAvatar = await resizeAvatarFile(file);
+                    pendingAvatar = await T.resizeAvatar(file);
                     syncAvatarPreview();
                 } catch (err) {
                     if (avatarErr) avatarErr.textContent = err.message;
+                    avatarInput.value = '';
                 }
             });
         }

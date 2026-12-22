@@ -1,7 +1,7 @@
 "use strict";
 
 const crypto = require("crypto");
-const { asyncHandler, formatTimestamp, getClientIp, getUserAgent } = require("../global");
+const { asyncHandler, formatTimestamp, getClientIp, getUserAgent, validateAvatarUrl } = require("../global");
 const { ROLE_HOME, readStore, writeStore, sanitizeUser, verifyPassword, hashPassword } = require("../database/userStore");
 const { createSession, endSession, logAuditFromReq } = require("../database/auditStore");
 const { issueToken } = require("../middleware/auth");
@@ -216,9 +216,6 @@ const logoutUser = asyncHandler(async (req, res) => {
 });
 
 // PATCH /api/auth/profile  (any signed-in user updates their own display name / avatar / password)
-const AVATAR_DATA_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
-const MAX_AVATAR_CHARS = 350000;
-
 const updateProfile = asyncHandler(async (req, res) => {
   const body = req.body || {};
   const displayName = String(body.displayName || "").trim();
@@ -231,11 +228,8 @@ const updateProfile = asyncHandler(async (req, res) => {
   if (!displayName) fieldErrors.displayName = "Display name is required.";
   else if (displayName.length > 80) fieldErrors.displayName = "Keep display name to 80 characters or fewer.";
 
-  if (hasAvatar && avatarUrl) {
-    if (!AVATAR_DATA_RE.test(avatarUrl) || avatarUrl.length > MAX_AVATAR_CHARS) {
-      fieldErrors.avatarUrl = "Choose a PNG, JPG, or WebP image under 250 KB.";
-    }
-  }
+  const avatarError = validateAvatarUrl(avatarUrl);
+  if (avatarError) fieldErrors.avatarUrl = avatarError;
 
   if (newPassword) {
     if (!currentPassword) fieldErrors.currentPassword = "Enter your current password to change it.";

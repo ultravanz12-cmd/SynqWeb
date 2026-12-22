@@ -13,6 +13,13 @@
  * A developer's specialty is locked on the Dev Team screen. The Admin files a
  * specialty change request and the Super Admin approves or rejects it.
  *
+ * A developer can edit part of their own profile (PATCH /team/me): their photo,
+ * name, username, email, description, availability and availability note.
+ * Everything else on the profile
+ * (OWN_PROFILE_FIELDS is the allow-list) stays with the Admin and the Super Admin.
+ * Their first save must include a description: it finishes the one-time profile
+ * setup (profileCompletedAt) that the Dev Portal shows before anything else.
+ *
  * Roster routes run behind requireAuth("leadtech", "admin"); the specialty review routes
  * behind requireAuth("leadtech") (Super Admin). req.user is that account.
  * Both stores are read once per request and joined through Maps, so there are
@@ -20,7 +27,7 @@
  */
 
 const crypto = require("crypto");
-const { asyncHandler, formatTimestamp, isValidEmail, validatePasswordStrength } = require("../global");
+const { asyncHandler, formatTimestamp, isValidEmail, validateAvatarUrl, validatePasswordStrength } = require("../global");
 const { getDefaultModulesForUser, hashPassword, readStore, writeStore } = require("../database/userStore");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
 const { logAuditFromReq } = require("../database/auditStore");
@@ -33,11 +40,29 @@ const ACCOUNT_STATUSES = new Set(["active", "disabled"]);
 const REQUEST_STATUSES = new Set(["pending", "approved", "rejected"]);
 const DECISIONS = { approve: "approved", reject: "rejected" };
 
+// What a developer may send for their own profile; anything else is refused
+// (field -> its name in the audit log).
+const OWN_ACCOUNT_FIELDS = new Map([
+  ["displayName", "name"],
+  ["username", "username"],
+  ["email", "email"],
+  ["bio", "description"],
+  ["avatarUrl", "photo"],
+]);
+const OWN_DUTY_FIELDS = new Map([
+  ["availability", "availability"],
+  ["availabilityNote", "availability note"],
+]);
+const OWN_PROFILE_FIELDS = new Set([...OWN_ACCOUNT_FIELDS.keys(), ...OWN_DUTY_FIELDS.keys()]);
+
 const DEFAULT_CAPACITY = 5;
 const MIN_CAPACITY = 1;
 const MAX_CAPACITY = 20;
 const MAX_LIST = 200;
 const MAX_NAME_LENGTH = 120;
+const MAX_OWN_NAME_LENGTH = 80;
+const MAX_EMAIL_LENGTH = 254;
+const MAX_BIO_LENGTH = 500;
 const MAX_NOTE_LENGTH = 80;
 const MAX_REASON_LENGTH = 200;
 const USERNAME_PATTERN = /^[A-Za-z0-9._@-]{3,60}$/;
@@ -420,6 +445,140 @@ const updateMember = asyncHandler(async (req, res) => {
   res.status(200).json({ member: toMember(nextUser, nextProfile, pending, loadFor(workspace, userId)) });
 });
 
+function cleanOwnProfile(body) {
+  const input = {};
+  for (const key of OWN_PROFILE_FIELDS) {
+    if (body[key] !== undefined) input[key] = String(body[key] ?? "").replace(/\r\n/g, "\n").trim();
+  }
+  if (input.email !== undefined) input.email = input.email.toLowerCase();
+  if (input.availability !== undefined) input.availability = input.availability.toLowerCase();
+  return input;
+}
+
+function validateOwnProfile(input) {
+  const fieldErrors = {};
+  if (input.displayName === "") fieldErrors.displayName = "Enter your name.";
+  else if (input.displayName && input.displayName.length > MAX_OWN_NAME_LENGTH) {
+    fieldErrors.displayName = `Keep your name to ${MAX_OWN_NAME_LENGTH} characters or fewer.`;
+  }
+  if (input.username !== undefined && !USERNAME_PATTERN.test(input.username)) {
+    fieldErrors.username = "Use 3 to 60 letters, numbers, dots, dashes or underscores, with no spaces.";
+  }
+  if (input.email !== undefined && (!isValidEmail(input.email) || input.email.length > MAX_EMAIL_LENGTH)) {
+    fieldErrors.email = "Enter a valid email address, like name@company.com.";
+  }
+  if (input.bio && input.bio.length > MAX_BIO_LENGTH) {
+    fieldErrors.bio = `Keep the description to ${MAX_BIO_LENGTH} characters or fewer.`;
+  }
+  const avatarError = validateAvatarUrl(input.avatarUrl);
+  if (avatarError) fieldErrors.avatarUrl = avatarError;
+  if (input.availability !== undefined && !AVAILABILITY.has(input.availability)) {
+    fieldErrors.availability = "Choose Available or Out of Office.";
+  }
+  if (input.availabilityNote && input.availabilityNote.length > MAX_NOTE_LENGTH) {
+    fieldErrors.availabilityNote = `Keep the note to ${MAX_NOTE_LENGTH} characters or fewer.`;
+  }
+  return fieldErrors;
+}
+
+// People sign in with either one, so neither may match another account's username or email
+function findTakenSignIn(input, users, userId) {
+  const fieldErrors = {};
+  const others = users.filter((u) => u.id !== userId);
+  const isTaken = (value) =>
+    others.some((u) => u.username.toLowerCase() === value.toLowerCase() || u.email.toLowerCase() === value.toLowerCase());
+  if (input.username !== undefined && isTaken(input.username)) {
+    fieldErrors.username = "That username is taken. Try another one.";
+  }
+  if (input.email !== undefined && isTaken(input.email)) {
+    fieldErrors.email = "Another account already uses this email.";
+  }
+  return fieldErrors;
+}
+
+/** Copies the given fields onto target and returns the labels of the ones that changed. */
+function applyChanges(target, input, fields) {
+  const changed = [];
+  for (const [key, label] of fields) {
+    if (input[key] === undefined || input[key] === (target[key] || "")) continue;
+    target[key] = input[key];
+    changed.push(label);
+  }
+  if (changed.length) target.updatedAt = formatTimestamp();
+  return changed;
+}
+
+// PATCH /api/workspace/team/me  { any of OWN_PROFILE_FIELDS }
+const updateOwnProfile = asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  if (Object.keys(body).some((key) => !OWN_PROFILE_FIELDS.has(key))) {
+    return res.status(403).json({
+      error: "You can only edit your photo, basic information, description and availability. Ask an Admin to change anything else.",
+    });
+  }
+  const input = cleanOwnProfile(body);
+  const fieldErrors = validateOwnProfile(input);
+  if (Object.keys(fieldErrors).length) {
+    return res.status(400).json({ error: "Please fix the highlighted fields.", fieldErrors });
+  }
+  const { userStore, workspace } = await loadContext();
+  const { user, profileIdx } = findMemberContext(userStore, workspace, req.user.id);
+  if (!user) return res.status(404).json({ error: "Account not found." });
+
+  const takenErrors = findTakenSignIn(input, userStore.users, user.id);
+  if (Object.keys(takenErrors).length) {
+    return res.status(409).json({ error: "Please fix the highlighted fields.", fieldErrors: takenErrors });
+  }
+  const profile = workspace.teamProfiles[profileIdx] || null;
+  if (!profile && [...OWN_DUTY_FIELDS.keys()].some((key) => input[key] !== undefined)) {
+    return res.status(409).json({ error: "You are not on the Dev Team yet, so there is no duty status to change." });
+  }
+
+  const finishesSetup = !user.profileCompletedAt;
+  if (finishesSetup && !(input.bio ?? user.bio)) {
+    return res.status(400).json({
+      error: "Please fix the highlighted fields.",
+      fieldErrors: { bio: "Add a short description to finish your profile." },
+    });
+  }
+
+  const accountChanges = applyChanges(user, input, OWN_ACCOUNT_FIELDS);
+  if (finishesSetup) user.profileCompletedAt = formatTimestamp();
+  if (accountChanges.length || finishesSetup) await writeStore(userStore);
+  const dutyChanges = profile ? applyChanges(profile, input, OWN_DUTY_FIELDS) : [];
+  if (dutyChanges.length) await writeWorkspaceStore(workspace);
+
+  const changed = [...accountChanges, ...dutyChanges];
+  if (changed.length || finishesSetup) {
+    await logAuditFromReq(req, {
+      category: "team",
+      action: finishesSetup ? "team.profile_setup_completed" : "team.profile_self_updated",
+      severity: "info",
+      targetType: "user",
+      targetId: user.id,
+      targetLabel: `${user.displayName} (${user.email})`,
+      details: finishesSetup
+        ? `${user.displayName} finished setting up their profile.`
+        : `${user.displayName} updated their own profile: ${changed.join(", ")}.`,
+      metadata: { userId: user.id, changed },
+    });
+  }
+
+  res.status(200).json({
+    profile: {
+      displayName: user.displayName,
+      username: user.username,
+      email: user.email,
+      bio: user.bio || "",
+      avatarUrl: user.avatarUrl || "",
+      profileCompletedAt: user.profileCompletedAt,
+      availability: profile ? profile.availability : "unassigned",
+      availabilityNote: profile ? profile.availabilityNote || "" : "",
+    },
+    changed,
+  });
+});
+
 // DELETE /api/workspace/team/members/:id  (removes from the team; the account stays)
 const removeMember = asyncHandler(async (req, res) => {
   const userId = String(req.params.id || "").trim();
@@ -613,6 +772,7 @@ module.exports = {
   createDeveloper,
   addMember,
   updateMember,
+  updateOwnProfile,
   removeMember,
   createSpecialtyRequest,
   cancelSpecialtyRequest,

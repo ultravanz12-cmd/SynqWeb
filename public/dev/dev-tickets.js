@@ -41,12 +41,6 @@
             dutyNote: byId('dev-duty-note'),
             handoffNote: byId('dev-handoff-note'),
             portfolioNavCount: byId('dev-portfolio-nav-count'),
-            profileName: byId('dev-profile-name'),
-            profileSpecialty: byId('dev-profile-specialty'),
-            profileDuty: byId('dev-profile-duty'),
-            profileActive: byId('dev-profile-active'),
-            profileCapacity: byId('dev-profile-capacity'),
-            profileNote: byId('dev-profile-note'),
             kpi: {
                 active: byId('dev-kpi-active'),
                 critical: byId('dev-kpi-critical'),
@@ -265,16 +259,7 @@
                     ? (handoff.ticketCode + ': ' + (handoff.note || 'Assigned by ' + handoff.actorName))
                     : 'No recent admin handoff notes';
             }
-            if (dom.profileName) dom.profileName.textContent = profile ? profile.displayName : (T.getSession().displayName || 'Developer');
-            if (dom.profileSpecialty) dom.profileSpecialty.textContent = profile ? profile.specialty : 'Not set';
-            if (dom.profileDuty) dom.profileDuty.textContent = duty;
-            if (dom.profileActive) dom.profileActive.textContent = String(summary.active || 0);
-            if (dom.profileCapacity) {
-                dom.profileCapacity.textContent = profile && profile.capacity !== null
-                    ? String(profile.capacity)
-                    : 'Not set';
-            }
-            if (dom.profileNote) dom.profileNote.textContent = profile && profile.availabilityNote ? profile.availabilityNote : 'No note';
+            document.dispatchEvent(new CustomEvent('synq:dev-stats', { detail: { profile: profile } }));
         }
 
         async function loadDeveloperStats() {
@@ -282,6 +267,7 @@
                 const data = await T.api('/api/tickets/dev-stats');
                 renderDeveloperStats(data);
             } catch (err) {
+                document.dispatchEvent(new CustomEvent('synq:dev-stats', { detail: { error: err.message } }));
                 if (dom.dutyStatus) dom.dutyStatus.textContent = 'Unavailable';
                 if (dom.averageTurnaround) dom.averageTurnaround.textContent = 'Unavailable';
                 if (dom.handoffNote) dom.handoffNote.textContent = 'Could not load: ' + err.message;
@@ -863,6 +849,8 @@
             });
         loadPortfolio().catch(function (err) { T.toast('error', err.message); });
         loadDeveloperStats();
+        // dev-profile.js saved the developer's own profile
+        document.addEventListener('synq:profile-updated', loadDeveloperStats);
         // KPIs and the sidebar counts come from the active list, so load it once even
         // when the page opens on another screen
         if (!isVisible(views.dashboard) && !isVisible(views.queue)) loadActive();
