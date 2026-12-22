@@ -800,7 +800,7 @@
                     allOpt.value = '';
                     frag.appendChild(allOpt);
                     state.team.forEach(function (m) {
-                        const opt = T.el('option', null, m.displayName);
+                        const opt = T.el('option', null, T.optionText(m.displayName));
                         opt.value = m.id;
                         frag.appendChild(opt);
                     });
@@ -1255,7 +1255,9 @@
             else if (member.availability === 'out_of_office') note = 'out of office';
             else if (member.activeTickets >= member.capacity) note += ', at capacity';
             const current = ticket.assignee && ticket.assignee.id === member.id ? ' (current)' : '';
-            const option = T.el('option', null, member.displayName + ' — ' + member.specialty + ' • ' + note + current);
+            const option = T.el('option', null, T.optionText(
+                member.displayName + ' — ' + member.specialty + ' • ' + note + current
+            ));
             option.value = member.id;
             option.disabled = unavailable;
             return option;

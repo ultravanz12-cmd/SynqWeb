@@ -512,7 +512,9 @@
             placeholder.value = '';
             fragment.appendChild(placeholder);
             state.candidates.forEach(function (c) {
-                const option = el('option', null, c.displayName + ' \u2014 ' + c.email);
+                const option = el('option', null, window.SynqTickets.optionText(
+                    c.displayName + ' \u2014 ' + c.email
+                ));
                 option.value = c.id;
                 fragment.appendChild(option);
             });

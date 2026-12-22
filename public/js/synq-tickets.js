@@ -164,6 +164,13 @@
         return node;
     }
 
+    function optionText(value) {
+        return String(value || '')
+            .replace(/[\r\n\t]+/g, ' ')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+    }
+
     function statusBadge(status) {
         const meta = STATUS[status] || STATUS.open;
         return el('span', meta.badge, meta.label);
@@ -565,6 +572,7 @@
         formatDateTime: formatDateTime,
         slaText: slaText,
         el: el,
+        optionText: optionText,
         button: button,
         statusBadge: statusBadge,
         priorityBadge: priorityBadge,
