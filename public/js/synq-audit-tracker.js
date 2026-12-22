@@ -8,10 +8,6 @@
  *
  * Events are batched and flushed asynchronously to POST /api/audit/events so
  * tracking never blocks user input or causes layout/network thrashing.
- *
- * Script errors and unhandled promise rejections are sent to
- * POST /api/monitoring/client-errors for the Super Admin's System Monitor
- * (each distinct error once, at most a few per page load).
  */
 (function () {
     'use strict';
@@ -20,7 +16,6 @@
     const FLUSH_INTERVAL_MS = 2000;
     const MAX_BATCH = 10;
     const SEARCH_DEBOUNCE_MS = 800;
-    const MAX_ERROR_REPORTS = 5;
     const STAFF_ROLES = ['leadtech', 'admin'];
 
     const queue = [];
@@ -173,52 +168,6 @@
             // Best-effort logout logging; always complete sign-out locally
         }
     }
-
-    // ---------------------------------------------------------------------
-    // Browser errors for the System Monitor
-    // ---------------------------------------------------------------------
-    const reportedErrors = new Set();
-
-    function reportClientError(kind, message, detail) {
-        const session = getSession();
-        const text = cleanText(message, 500);
-        if (!session || !session.token || !text) return;
-        const key = kind + '|' + text;
-        if (reportedErrors.has(key) || reportedErrors.size >= MAX_ERROR_REPORTS) return;
-        reportedErrors.add(key);
-        fetch('/api/monitoring/client-errors', {
-            method: 'POST',
-            keepalive: true,
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: 'Bearer ' + session.token,
-                'X-SynqWeb-Portal': detectPortal(),
-            },
-            body: JSON.stringify({
-                kind: kind,
-                message: text,
-                detail: String(detail || '').slice(0, 4000),
-                // Path and screen only: never the query string
-                page: window.location.pathname + window.location.hash,
-            }),
-        }).catch(function () {
-            // Reporting is best effort; never raise a second error
-        });
-    }
-
-    window.addEventListener('error', function (event) {
-        // Failed image or script loads reach here too, without a message
-        if (!event.message) return;
-        const where = event.filename ? event.filename + ':' + event.lineno + ':' + event.colno : '';
-        const stack = event.error && event.error.stack ? String(event.error.stack) : '';
-        reportClientError('SCRIPT', event.message, [where, stack].filter(Boolean).join('\n'));
-    });
-
-    window.addEventListener('unhandledrejection', function (event) {
-        const reason = event.reason;
-        const message = reason && reason.message ? reason.message : String(reason);
-        reportClientError('PROMISE', message, reason && reason.stack ? String(reason.stack) : '');
-    });
 
     function trackModuleView(modName, trigger) {
         const cleanMod = cleanText(modName, 64);
