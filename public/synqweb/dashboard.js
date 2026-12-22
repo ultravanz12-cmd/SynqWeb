@@ -384,6 +384,10 @@
                 return;
             }
             if (event.key === 'Escape') {
+                if (projectSubEndUsers.closeDialog()) {
+                    event.preventDefault();
+                    return;
+                }
                 setSidebarOpen(false);
                 if (notificationsPopover && !notificationsPopover.hidden) {
                     notificationsPopover.hidden = true;
@@ -1108,7 +1112,7 @@
                 showAddedBy: true,
                 canAdd: function (project) { return Boolean(project) && project.status !== 'completed'; }
             })
-            : { show: function () { } };
+            : { show: function () { }, closeDialog: function () { return false; } };
         let activeProjectId = '';
         let activeProjectOriginalUrl = '';
         let autoOpenedProjectFromUrl = false;
@@ -1775,6 +1779,7 @@
         }
 
         function closeProjectDetailModal() {
+            projectSubEndUsers.closeDialog(false);
             if (projectDetailModal) projectDetailModal.hidden = true;
             activeProjectId = '';
             activeProjectOriginalUrl = '';
