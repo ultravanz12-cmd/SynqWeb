@@ -26,7 +26,7 @@ const { asyncHandler, formatTimestamp } = require("../global");
 const { readStore, isSubEndUser } = require("../database/userStore");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
 const { logAuditFromReq } = require("../database/auditStore");
-const { getDeveloperProfile } = require("../database/developerProfileStore");
+const { getDeveloperProfile } = require("../database/developerPortfolioStore");
 const { sequelize } = require("../config/database");
 const { QueryTypes } = require("sequelize");
 const {

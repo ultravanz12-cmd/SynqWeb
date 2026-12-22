@@ -4,7 +4,7 @@ const crypto = require("crypto");
 const { asyncHandler, formatTimestamp, getClientIp, getUserAgent, validateAvatarUrl } = require("../global");
 const { ROLE_HOME, readStore, writeStore, sanitizeUser, verifyPassword, hashPassword } = require("../database/userStore");
 const { createSession, endSession, logAuditFromReq } = require("../database/auditStore");
-const { getDeveloperProfile } = require("../database/developerProfileStore");
+const { getDeveloperProfile } = require("../database/developerPortfolioStore");
 const { issueToken } = require("../middleware/auth");
 
 const MAX_ATTEMPTS = 3;
@@ -26,7 +26,7 @@ function sendLocked(res, lockoutUntil) {
 }
 
 // The account as the portals keep it for the session. A Developer's photo and
-// whether their profile setup is done come from developer_profiles.
+// whether their profile setup is done come from developer_portfolio_profiles.
 async function toSessionUser(user) {
   const account = sanitizeUser(user);
   if (user.role !== "dev") return account;

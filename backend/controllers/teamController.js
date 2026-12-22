@@ -17,9 +17,10 @@
  * name, username, email, description, availability and availability note.
  * Everything else on the profile
  * (OWN_PROFILE_FIELDS is the allow-list) stays with the Admin and the Super Admin.
- * Photo and description are kept in developer_profiles. Their first save must
- * include a description: it creates that row and so finishes the one-time profile
- * setup that the Dev Portal shows before anything else.
+ * Photo and description are kept in developer_portfolio_profiles, shared with the
+ * Portfolio form. Their first save must include a description: it sets
+ * setup_completed_at and so finishes the one-time profile setup that the Dev
+ * Portal shows before anything else.
  *
  * Roster routes run behind requireAuth("leadtech", "admin"); the specialty review routes
  * behind requireAuth("leadtech") (Super Admin). req.user is that account.
@@ -31,7 +32,7 @@ const crypto = require("crypto");
 const { asyncHandler, formatTimestamp, isValidEmail, validateAvatarUrl, validatePasswordStrength } = require("../global");
 const { getDefaultModulesForUser, hashPassword, readStore, writeStore } = require("../database/userStore");
 const { readWorkspaceStore, writeWorkspaceStore } = require("../database/workspaceStore");
-const { getDeveloperProfile, saveDeveloperProfile } = require("../database/developerProfileStore");
+const { getDeveloperProfile, saveDeveloperProfile } = require("../database/developerPortfolioStore");
 const { logAuditFromReq } = require("../database/auditStore");
 const { workloadByAssignee } = require("./ticketController");
 
@@ -542,7 +543,8 @@ const updateOwnProfile = asyncHandler(async (req, res) => {
     return res.status(409).json({ error: "You are not on the Dev Team yet, so there is no duty status to change." });
   }
 
-  const finishesSetup = !savedSetup;
+  // The row may already exist (e.g. from the Portfolio form) without the setup done
+  const finishesSetup = !savedSetup || !savedSetup.completedAt;
   if (finishesSetup && !input.bio) {
     return res.status(400).json({
       error: "Please fix the highlighted fields.",
@@ -558,10 +560,10 @@ const updateOwnProfile = asyncHandler(async (req, res) => {
   // Saved last: if anything above fails, the setup is not marked as done
   let setup = savedSetup || { avatarUrl: "", bio: "" };
   const setupChanges = applyChanges(setup, input, OWN_SETUP_FIELDS);
-  if (setupChanges.length) setup = await saveDeveloperProfile(user.id, setup);
+  if (setupChanges.length || finishesSetup) setup = await saveDeveloperProfile(user.id, setup);
 
   const changed = [...accountChanges, ...setupChanges, ...dutyChanges];
-  if (changed.length) {
+  if (changed.length || finishesSetup) {
     await logAuditFromReq(req, {
       category: "team",
       action: finishesSetup ? "team.profile_setup_completed" : "team.profile_self_updated",

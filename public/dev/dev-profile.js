@@ -11,7 +11,8 @@
  *
  * Load it before dev-tickets.js, which requests the developer's stats and hands
  * them over with "synq:dev-stats". After a save this file fires
- * "synq:profile-updated" so the stats are requested again.
+ * "synq:profile-updated" so the stats are requested again. The Portfolio form
+ * saves the same photo and fires "synq:avatar-changed" so the top bar follows.
  */
 (function () {
     'use strict';
@@ -63,6 +64,20 @@
         } catch (_err) {
             // Storage can be blocked; the new details show again after the next sign-in
         }
+    }
+
+    // The Portfolio form saves the same photo (dev-tickets.js fires "synq:avatar-changed")
+    function syncAvatar(event) {
+        const avatarUrl = event.detail && typeof event.detail.avatarUrl === 'string' ? event.detail.avatarUrl : null;
+        const session = T.getSession();
+        if (avatarUrl === null || !session) return;
+        session.avatarUrl = avatarUrl;
+        try {
+            window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        } catch (_err) {
+            // Storage can be blocked; the new photo shows again after the next sign-in
+        }
+        showIdentity(session.displayName, avatarUrl);
     }
 
     // ---------------------------------------------------------------------
@@ -486,6 +501,7 @@
         const session = T.getSession();
         if (!session || session.role !== 'dev') return;
         if (session.displayName) showIdentity(session.displayName, session.avatarUrl || '');
+        document.addEventListener('synq:avatar-changed', syncAvatar);
         initProfileCard();
         initEditForm();
     }
