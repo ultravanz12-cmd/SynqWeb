@@ -108,6 +108,8 @@
         'team.developer_created': 'Dev Account Created',
         'team.member_added': 'Added to Dev Team',
         'team.member_updated': 'Dev Profile Updated',
+        'team.profile_self_updated': 'Dev Edited Own Profile',
+        'team.profile_setup_completed': 'Dev Profile Set Up',
         'team.member_removed': 'Removed from Team',
         'team.specialty_requested': 'Specialty Requested',
         'team.specialty_cancelled': 'Specialty Cancelled',

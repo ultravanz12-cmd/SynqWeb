@@ -15,6 +15,7 @@ const { ALL_ROLES, requireAuth } = require("../middleware/auth");
 const { listSubEndUsers, createSubEndUser } = require("../controllers/subEndUserController");
 const {
   getTeam,
+  updateOwnProfile,
   createDeveloper,
   addMember,
   updateMember,
@@ -51,6 +52,8 @@ router.post("/portfolio", staff, createPortfolioItem);
 router.delete("/portfolio/:id", staff, deletePortfolioItem);
 
 router.get("/team", staff, getTeam);
+// A Developer edits their own photo, basic information, description and availability
+router.patch("/team/me", requireAuth("dev"), updateOwnProfile);
 router.post("/team/developers", staff, createDeveloper);
 router.post("/team/members", staff, addMember);
 router.patch("/team/members/:id", staff, updateMember);

@@ -610,6 +610,41 @@ DROP TABLE IF EXISTS project_site_files;
 DROP TABLE IF EXISTS project_sites;
 
 -- ------------------------------------------------------------------------------
+-- Migration: builder_db/018_add_user_bio.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- 018: Profile description
+--
+-- A short text developers write about themselves on Profile & Availability.
+-- Numbers 015 to 017 are reserved for the portfolio work (see
+-- docs/portfolio-roadmap.md), so this one skips ahead.
+-- ==============================================================================
+
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS bio VARCHAR(500) NOT NULL DEFAULT '';
+
+-- ------------------------------------------------------------------------------
+-- Migration: builder_db/019_add_user_profile_completed_at.sql
+-- ------------------------------------------------------------------------------
+
+-- ==============================================================================
+-- 019: One-time profile setup
+--
+-- When a developer finished setting up their profile. While it is NULL the Dev
+-- Portal shows the setup screen instead of the workspace; once set it is never
+-- cleared, so the screen does not come back.
+-- ==============================================================================
+
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS profile_completed_at TIMESTAMP;
+
+-- Developers who already wrote a description have done the setup
+UPDATE users
+   SET profile_completed_at = CURRENT_TIMESTAMP
+ WHERE role = 'dev' AND bio <> '' AND profile_completed_at IS NULL;
+
+-- ------------------------------------------------------------------------------
 -- Seed: seeders/seed.sql
 -- ------------------------------------------------------------------------------
 

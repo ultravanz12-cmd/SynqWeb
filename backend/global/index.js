@@ -52,6 +52,18 @@ function validatePasswordStrength(password, requireStrong) {
   return null;
 }
 
+// Profile pictures are saved as small data URLs (the portals resize them first).
+const AVATAR_DATA_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const MAX_AVATAR_CHARS = 350000;
+
+/** Returns an error message, or null when the picture is valid (empty means no picture). */
+function validateAvatarUrl(value) {
+  if (!value) return null;
+  return value.length <= MAX_AVATAR_CHARS && AVATAR_DATA_RE.test(value)
+    ? null
+    : "Choose a PNG, JPG, or WebP image under 250 KB.";
+}
+
 /**
  * Extracts and normalizes the client IP address behind proxies or on localhost.
  * Respects Express `trust proxy` and strips IPv6-mapped IPv4 prefixes (::ffff:).
@@ -99,6 +111,7 @@ module.exports = {
   asyncHandler,
   isValidEmail,
   validatePasswordStrength,
+  validateAvatarUrl,
   getClientIp,
   getUserAgent,
   detectPortal,

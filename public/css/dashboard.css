@@ -4670,3 +4670,179 @@ dd {
         transition: none;
     }
 }
+
+/* ==========================================================================
+   Developer portal: Profile & Availability
+   ========================================================================== */
+.avatar--profile {
+    width: 96px;
+    height: 96px;
+    font-size: 1.9rem;
+    /* Keeps a photo with a white background visible on the white card */
+    box-shadow: 0 0 0 1px var(--color-border-strong);
+}
+
+/* The file input is hidden visually, so its label shows the keyboard focus */
+.profile-avatar-actions input:focus-visible + .btn {
+    box-shadow: var(--focus-ring);
+}
+
+.dev-profile {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.dev-profile__hero,
+.dev-profile__about {
+    grid-column: 1 / -1;
+}
+
+.dev-profile__hero {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 24px;
+}
+
+.dev-profile__identity {
+    min-width: 0;
+}
+
+.dev-profile__name {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.dev-profile__username {
+    margin: 2px 0 0;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.dev-profile__tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.dev-profile__bio {
+    max-width: 75ch;
+    margin: 8px 0 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.dev-profile__bio--empty {
+    color: var(--color-text-muted);
+}
+
+.dev-profile__facts {
+    margin: 8px 0 0;
+}
+
+.dev-profile__facts > div {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.9rem;
+}
+
+.dev-profile__facts > div:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.dev-profile__facts dt {
+    color: var(--color-text-secondary);
+}
+
+.dev-profile__facts dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.dev-profile__group {
+    min-width: 0;
+    margin: 0;
+    padding: 0 0 6px;
+    border: 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.dev-profile__group > legend {
+    margin-bottom: 12px;
+    padding: 0;
+}
+
+.dev-profile__group > .form-field {
+    margin-top: 8px;
+}
+
+@media (max-width: 800px) {
+    .dev-profile {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .dev-profile__hero {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .dev-profile__tags {
+        justify-content: center;
+    }
+
+    .dev-profile__facts > div {
+        grid-template-columns: 110px minmax(0, 1fr);
+    }
+}
+
+/* One-time profile setup: a standard modal that only closes when it is done */
+.setup-modal {
+    display: flex;
+    flex-direction: column;
+    max-width: 680px;
+    max-height: calc(100dvh - 32px);
+    overflow: hidden;
+}
+
+.setup-modal .modal-card__header {
+    flex-shrink: 0;
+}
+
+/* The header stays in place while the form scrolls */
+.setup-modal .modal-card__body {
+    display: block;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* The profile form is a card on its own page; inside the modal it is not */
+.setup-modal .report-form {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.setup-modal__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
