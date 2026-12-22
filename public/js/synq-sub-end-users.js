@@ -31,22 +31,28 @@
         const canAdd = options && typeof options.canAdd === 'function' ? options.canAdd : function () { return false; };
         const showAddedBy = Boolean(options && options.showAddedBy);
         const section = byId('project-subusers');
+        const layout = byId('project-detail-layout');
+        const listPanel = byId('project-subusers-list-panel');
         const listEl = byId('project-subusers-list');
         const metaEl = byId('project-subusers-meta');
         const form = byId('project-subuser-form');
         const submit = byId('subuser-submit');
         const formError = byId('subuser-form-error');
+        const openButton = byId('project-subusers-open');
+        const dialog = byId('project-subusers-modal');
+        const closeButton = byId('project-subusers-close');
+        const parentModal = byId('project-detail-modal');
         const fields = {
             displayName: { input: byId('subuser-name'), error: byId('subuser-name-error') },
             username: { input: byId('subuser-username'), error: byId('subuser-username-error') },
             email: { input: byId('subuser-email'), error: byId('subuser-email-error') },
             password: { input: byId('subuser-password'), error: byId('subuser-password-error') }
         };
-        const noop = { show: function () {} };
+        const noop = { show: function () {}, closeDialog: function () { return false; } };
         if (!section || !listEl || !form || !submit) return noop;
 
         // `token` drops answers for a project the dialog no longer shows
-        const state = { project: null, users: [], busy: false, token: 0 };
+        const state = { project: null, users: [], busy: false, token: 0, returnFocus: null };
 
         function endpoint(projectId) {
             return '/api/workspace/projects/' + encodeURIComponent(projectId) + '/sub-end-users';
@@ -137,15 +143,73 @@
 
         // Called each time the dialog opens; Sub End Users never see this part
         function show(project) {
+            closeDialog(false);
             state.project = project;
             clearForm();
             section.hidden = !canAdd(project);
+            if (listPanel) listPanel.hidden = section.hidden;
+            if (openButton) openButton.hidden = section.hidden;
+            if (layout) layout.classList.toggle('project-detail-layout--with-subusers', !section.hidden);
             if (section.hidden) {
                 state.token += 1;
                 return;
             }
             loadList(project);
         }
+
+        function openDialog() {
+            if (!dialog || !openButton || section.hidden) return;
+            state.returnFocus = document.activeElement;
+            dialog.hidden = false;
+            if (closeButton) closeButton.focus();
+            if (parentModal) {
+                parentModal.inert = true;
+                parentModal.setAttribute('aria-hidden', 'true');
+            }
+            openButton.setAttribute('aria-expanded', 'true');
+        }
+
+        function closeDialog(restoreFocus) {
+            if (!dialog || dialog.hidden) return false;
+            dialog.hidden = true;
+            if (parentModal) {
+                parentModal.inert = false;
+                parentModal.removeAttribute('aria-hidden');
+            }
+            if (openButton) openButton.setAttribute('aria-expanded', 'false');
+            const target = state.returnFocus;
+            state.returnFocus = null;
+            if (restoreFocus !== false && target && target.getClientRects().length > 0) target.focus();
+            return true;
+        }
+
+        if (openButton) openButton.addEventListener('click', openDialog);
+        if (closeButton) closeButton.addEventListener('click', function () { closeDialog(); });
+        if (dialog) {
+            dialog.addEventListener('click', function (event) {
+                if (event.target === dialog) closeDialog();
+            });
+        }
+
+        document.addEventListener('keydown', function (event) {
+            if (!dialog || dialog.hidden || event.key !== 'Tab') return;
+            const focusableItems = Array.from(dialog.querySelectorAll(
+                'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+            )).filter(function (node) { return !node.hidden && node.getClientRects().length > 0; });
+            if (!focusableItems.length) return;
+            const first = focusableItems[0];
+            const last = focusableItems[focusableItems.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            } else if (!dialog.contains(document.activeElement)) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
 
         // Re-check a field as soon as the person fixes it
         SUBUSER_FIELDS.forEach(function (field) {
@@ -209,7 +273,7 @@
             }
         });
 
-        return { show: show };
+        return { show: show, closeDialog: closeDialog };
     }
 
     window.SynqSubEndUsers = Object.freeze({ init: init });
