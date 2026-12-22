@@ -284,86 +284,6 @@ function countTickets(tickets, now) {
   return counts;
 }
 
-// Developer-only dashboard summary. This uses the same live ticket and team
-// stores as the rest of the portal, but only exposes the signed-in developer's data.
-const getDeveloperDashboardStats = asyncHandler(async (req, res) => {
-  if (req.user.role !== "dev") {
-    return res.status(403).json({ error: "Developer access is required." });
-  }
-
-  const ctx = await loadContext();
-  const tickets = ctx.workspace.tickets.filter((ticket) => ticket.assigneeId === req.user.id);
-  const now = Date.now();
-  const counts = countTickets(tickets, now);
-
-  const turnaroundMs = tickets
-    .filter((ticket) => ticket.status === "resolved" || ticket.status === "closed")
-    .map((ticket) => {
-      const startedValue = ticket.startedAt || ticket.assignedAt || ticket.createdAt;
-      const completedValue = ticket.resolvedAt || ticket.closedAt || ticket.updatedAt;
-      const started = new Date(startedValue).getTime();
-      const completed = new Date(completedValue).getTime();
-      return Number.isFinite(started) && Number.isFinite(completed) && completed >= started
-        ? completed - started
-        : null;
-    })
-    .filter((duration) => duration !== null);
-
-  const averageTurnaroundHours = turnaroundMs.length
-    ? turnaroundMs.reduce((sum, duration) => sum + duration, 0) / turnaroundMs.length / HOUR_MS
-    : null;
-
-  const profile = ctx.workspace.teamProfiles.find((item) => item.userId === req.user.id) || null;
-  let dutyStatus = "Unassigned";
-  if (req.user.status === "disabled") dutyStatus = "Disabled";
-  else if (!profile) dutyStatus = "Unassigned";
-  else if (profile.availability === "out_of_office") dutyStatus = "Out of Office";
-  else if (counts.active >= profile.capacity) dutyStatus = "At Capacity";
-  else dutyStatus = "Available";
-
-  let latestHandoff = null;
-  tickets
-    .filter((ticket) => ACTIVE.has(ticket.status))
-    .forEach((ticket) => {
-      (ticket.history || [])
-        .filter((event) => event.type === "assigned" || event.type === "reassigned")
-        .forEach((event) => {
-          if (!latestHandoff || new Date(event.at).getTime() > new Date(latestHandoff.at).getTime()) {
-            const actor = ctx.userById.get(event.actorId);
-            latestHandoff = {
-              at: event.at,
-              note: event.note || "",
-              actorName: actor ? actor.displayName : "Removed account",
-              ticketCode: ticket.code,
-            };
-          }
-        });
-    });
-
-  res.status(200).json({
-    summary: {
-      active: counts.active,
-      critical: counts.criticalActive,
-      dueSoon: counts.overdue + counts.atRisk,
-      resolved: counts.done,
-      resolvedToday: counts.resolvedToday,
-      averageTurnaroundHours: averageTurnaroundHours === null
-        ? null
-        : Math.round(averageTurnaroundHours * 10) / 10,
-      dutyStatus,
-      latestHandoff,
-    },
-    profile: {
-      displayName: req.user.displayName,
-      specialty: req.user.specialty || "Fullstack",
-      capacity: profile ? profile.capacity : null,
-      availability: profile ? profile.availability : "unassigned",
-      availabilityNote: profile ? profile.availabilityNote || "" : "",
-      activeTickets: counts.active,
-    },
-  });
-});
-
 function matchesSearch(ticket, ctx, query) {
   if (!query) return true;
   const reporter = ctx.userById.get(ticket.reporterId);
@@ -1378,7 +1298,6 @@ module.exports = {
   uploadAttachment,
   getAttachment,
   getTicketMeta,
-  getDeveloperDashboardStats,
   listTickets,
   getTicket,
   createTicket,

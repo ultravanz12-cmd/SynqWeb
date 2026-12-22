@@ -6,7 +6,6 @@ const {
   ATTACHMENT_TYPES,
   MAX_ATTACHMENT_BYTES,
   getTicketMeta,
-  getDeveloperDashboardStats,
   listTickets,
   getTicket,
   createTicket,
@@ -31,7 +30,6 @@ const STAFF_ROLES = ["leadtech", "admin"];
 router.use(requireAuth(...ALL_ROLES));
 
 router.get("/meta", getTicketMeta);
-router.get("/dev-stats", allowRoles("dev"), getDeveloperDashboardStats);
 router.get("/", listTickets);
 router.post("/", allowRoles("enduser", ...STAFF_ROLES), createTicket);
 router.post("/bulk", allowRoles(...STAFF_ROLES), bulkTickets);

@@ -34,19 +34,6 @@
         const dom = {
             search: byId('global-search-input'),
             searchStatus: byId('global-search-status'),
-            dutyStatusPill: byId('dev-duty-status-pill'),
-            averageTurnaround: byId('dev-average-turnaround'),
-            turnaroundSub: byId('dev-turnaround-sub'),
-            dutyStatus: byId('dev-duty-status'),
-            dutyNote: byId('dev-duty-note'),
-            handoffNote: byId('dev-handoff-note'),
-            portfolioNavCount: byId('dev-portfolio-nav-count'),
-            profileName: byId('dev-profile-name'),
-            profileSpecialty: byId('dev-profile-specialty'),
-            profileDuty: byId('dev-profile-duty'),
-            profileActive: byId('dev-profile-active'),
-            profileCapacity: byId('dev-profile-capacity'),
-            profileNote: byId('dev-profile-note'),
             kpi: {
                 active: byId('dev-kpi-active'),
                 critical: byId('dev-kpi-critical'),
@@ -201,95 +188,22 @@
         function renderKpis() {
             const c = state.counts;
             const k = dom.kpi;
-            if (k.active) k.active.textContent = String(c.active || 0);
+            console.log('niel', c);
+            if (k.active) k.active.textContent = String(c.assigned || 0);
             if (k.critical) k.critical.textContent = String(c.criticalActive || 0);
             if (k.due) k.due.textContent = String((c.overdue || 0) + (c.atRisk || 0));
-            if (k.resolved) k.resolved.textContent = String(c.done || c.resolved || 0);
+            if (k.resolved) k.resolved.textContent = String(c.resolved || 0);
             // Map tab filter values to counts keys (follows same pattern as tickets.js renderKpis)
             const tabCounts = {
                 assigned: c.assigned || 0,
-                active: c.active || 0,
-                'in_progress': c.in_progress || 0
+                active: c.assigned || 0,
+                'in_progress': c.assigned || 0
             };
             dom.recentTabs.forEach(function (tab) {
                 const badge = tab.querySelector('[data-dev-count]');
                 if (badge) badge.textContent = '(' + (tabCounts[tab.dataset.devFilter] || 0) + ')';
             });
             if (dom.queueCount) dom.queueCount.textContent = (c.active || 0) + ' active';
-        }
-
-        function formatDutyStatus(status) {
-            const labels = {
-                Available: 'Available',
-                'At Capacity': 'At Capacity',
-                'Out of Office': 'Out of Office',
-                Disabled: 'Disabled',
-                Unassigned: 'Not on Team'
-            };
-            return labels[status] || status || 'Unavailable';
-        }
-
-        function renderDeveloperStats(data) {
-            const summary = data.summary || {};
-            const profile = data.profile || null;
-            const duty = formatDutyStatus(summary.dutyStatus);
-
-            if (dom.averageTurnaround) {
-                dom.averageTurnaround.textContent = summary.averageTurnaroundHours === null
-                    ? 'No completed data'
-                    : T.plural(summary.averageTurnaroundHours, 'hour');
-            }
-            if (dom.turnaroundSub) {
-                dom.turnaroundSub.textContent = summary.resolved
-                    ? summary.resolved + ' completed ticket' + (summary.resolved === 1 ? '' : 's') + ' measured'
-                    : 'Based on completed assigned tickets';
-            }
-            if (dom.dutyStatus) dom.dutyStatus.textContent = duty;
-            if (dom.dutyStatusPill) {
-                dom.dutyStatusPill.textContent = 'Status: ' + duty;
-                dom.dutyStatusPill.classList.toggle('status-pill--success', summary.dutyStatus === 'Available');
-                dom.dutyStatusPill.classList.toggle('status-pill--warning', summary.dutyStatus === 'At Capacity');
-            }
-            if (dom.dutyNote) {
-                dom.dutyNote.textContent = profile && profile.availabilityNote
-                    ? profile.availabilityNote
-                    : summary.dutyStatus === 'Available'
-                        ? 'Available for new assignments'
-                        : summary.dutyStatus === 'At Capacity'
-                            ? 'Active ticket capacity reached'
-                            : '';
-            }
-            if (dom.handoffNote) {
-                const handoff = summary.latestHandoff;
-                dom.handoffNote.textContent = handoff
-                    ? (handoff.ticketCode + ': ' + (handoff.note || 'Assigned by ' + handoff.actorName))
-                    : 'No recent admin handoff notes';
-            }
-            if (dom.profileName) dom.profileName.textContent = profile ? profile.displayName : (T.getSession().displayName || 'Developer');
-            if (dom.profileSpecialty) dom.profileSpecialty.textContent = profile ? profile.specialty : 'Not set';
-            if (dom.profileDuty) dom.profileDuty.textContent = duty;
-            if (dom.profileActive) dom.profileActive.textContent = String(summary.active || 0);
-            if (dom.profileCapacity) {
-                dom.profileCapacity.textContent = profile && profile.capacity !== null
-                    ? String(profile.capacity)
-                    : 'Not set';
-            }
-            if (dom.profileNote) dom.profileNote.textContent = profile && profile.availabilityNote ? profile.availabilityNote : 'No note';
-        }
-
-        async function loadDeveloperStats() {
-            try {
-                const data = await T.api('/api/tickets/dev-stats');
-                renderDeveloperStats(data);
-            } catch (err) {
-                if (dom.dutyStatus) dom.dutyStatus.textContent = 'Unavailable';
-                if (dom.averageTurnaround) dom.averageTurnaround.textContent = 'Unavailable';
-                if (dom.handoffNote) dom.handoffNote.textContent = 'Could not load: ' + err.message;
-                if (dom.dutyStatusPill) {
-                    dom.dutyStatusPill.textContent = 'Status: Unavailable';
-                    dom.dutyStatusPill.className = 'status-pill';
-                }
-            }
         }
 
         function renderRecent() {
@@ -485,7 +399,6 @@
         function renderPortfolio() {
             const items = state.portfolio;
             if (dom.portfolioCount) dom.portfolioCount.textContent = String(items.length);
-            if (dom.portfolioNavCount) dom.portfolioNavCount.textContent = String(items.length);
             renderPortfolioList(
                 dom.portfolioPreview,
                 items.slice(0, 2),
@@ -680,7 +593,7 @@
         // Actions: start work, resolve with a note
         // ------------------------------------------------------------------
         function refreshVisible() {
-            const loads = [loadActive(), loadDeveloperStats()];
+            const loads = [loadActive()];
             if (isVisible(views.all)) loads.push(loadAll());
             if (isVisible(views.resolved)) loads.push(loadResolved());
             return Promise.all(loads);
@@ -862,7 +775,6 @@
                 }
             });
         loadPortfolio().catch(function (err) { T.toast('error', err.message); });
-        loadDeveloperStats();
         // KPIs and the sidebar counts come from the active list, so load it once even
         // when the page opens on another screen
         if (!isVisible(views.dashboard) && !isVisible(views.queue)) loadActive();
