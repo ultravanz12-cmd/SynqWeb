@@ -103,6 +103,15 @@ select {
     color: inherit;
 }
 
+select {
+    max-width: 100%;
+}
+
+select option,
+select optgroup {
+    white-space: nowrap;
+}
+
 ul {
     margin: 0;
     padding: 0;
@@ -2132,12 +2141,15 @@ dd {
 .form-input,
 .form-select {
     height: 38px;
+    width: 100%;
+    min-width: 0;
     padding: 0 10px;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-sm);
     background-color: var(--color-surface);
     color: var(--color-text-primary);
     font-size: 0.9rem;
+    text-overflow: ellipsis;
 }
 
 .form-input:focus-visible,
@@ -3306,9 +3318,10 @@ dd {
 
 .subuser-item {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
     padding: 10px 12px;
 }
 
@@ -3324,14 +3337,39 @@ dd {
     min-width: 0;
 }
 
+.subuser-item__who {
+    width: 100%;
+}
+
+.subuser-item__who .cell-primary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .subuser-item__who .cell-secondary {
-    overflow-wrap: anywhere;
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
 }
 
 .subuser-item__side {
-    flex-shrink: 0;
-    align-items: flex-end;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+}
+
+.subuser-item__side .cell-secondary {
+    min-width: 0;
+    overflow: hidden;
     text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .subuser-list__empty {
@@ -3364,18 +3402,6 @@ dd {
 }
 
 @media (max-width: 600px) {
-    .subuser-item {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .subuser-item__side {
-        flex-direction: row;
-        align-items: center;
-        gap: 8px;
-        text-align: left;
-    }
-
     .project-detail__actions .btn {
         flex: 1 1 auto;
         justify-content: center;
