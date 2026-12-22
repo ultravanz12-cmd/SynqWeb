@@ -5,6 +5,7 @@
 > - **Tracker:** [Portfolio Automation: Roadmap at Implementation Plan](https://claude.ai/artifact/Cdv4fWJXHjzWpUFN38kGJX) (Claude Doc). Doon ina-update ang Status ng bawat task, at kopya ng parehong plano ang file na ito.
 > - **Detalye at mga mockup:** [SynqWeb portfolio flow](https://claude.ai/artifact/PSxXtMQTHgKuC3AZHf8dBQ)
 > - **Team:** 9 na developer. Placeholder ang Dev 1 hanggang Dev 9; palitan ng mga pangalan bago ang Phase 0.
+> - **English version:** [portfolio-roadmap.en.md](portfolio-roadmap.en.md)
 
 ## Laman
 
