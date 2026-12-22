@@ -3,7 +3,6 @@ const config = require("./config/env");
 const app = require("./app");
 const { closeDatabasePool } = require("./database/connection");
 const { runMigrations } = require("./database/migrate");
-const { recordError } = require("./database/monitoringStore");
 
 const server = http.createServer(app);
 

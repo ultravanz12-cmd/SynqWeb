@@ -257,7 +257,7 @@
     // ---------------------------------------------------------------------
     function initReportForm(shell, onReported) {
         const form = byId('report-form');
-        if (!form) return { loadMeta: function () {}, chooseProject: function () {} };
+        if (!form) return { loadMeta: function () { }, chooseProject: function () { } };
         const success = byId('report-success');
         const successCode = byId('report-success-code');
         const submit = byId('report-submit');
@@ -420,8 +420,8 @@
                 if (successCode) successCode.textContent = created.code;
                 T.setFormError(successWarning, failed.length
                     ? 'The report was sent, but ' + failed.length + ' of ' + files.length +
-                      ' screenshots did not upload: ' + failed.join(' ') +
-                      ' Describe what they showed in a note on the ticket instead.'
+                    ' screenshots did not upload: ' + failed.join(' ') +
+                    ' Describe what they showed in a note on the ticket instead.'
                     : '');
                 screenshots.clear();
                 form.hidden = true;
@@ -475,7 +475,7 @@
         const list = byId('projects-list');
         const meta = byId('projects-meta');
         const search = byId('projects-search');
-        if (!list) return { load: function () {}, setTickets: function () {} };
+        if (!list) return { load: function () { }, setTickets: function () { } };
 
         const state = { projects: [], tickets: [], query: '', loaded: false, request: null, canAddSubEndUsers: false };
 
@@ -622,13 +622,12 @@
             report: byId('project-detail-report'),
             open: byId('project-detail-open'),
             close: byId('project-detail-close'),
-            done: byId('project-detail-done')
         };
         let current = null;
         // Sub End Users section (synq-sub-end-users.js); only main End Users add them
         const subUsers = window.SynqSubEndUsers
             ? window.SynqSubEndUsers.init({ canAdd: function () { return state.canAddSubEndUsers; } })
-            : { show: function () {} };
+            : { show: function () { } };
 
         function addFact(label, value) {
             const pair = T.el('div');
