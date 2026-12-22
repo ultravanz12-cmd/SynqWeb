@@ -42,23 +42,65 @@ jobs:
 
       - name: Smoke test Docker container
         run: |
+          set -euo pipefail
           cp .env.example .env
-          docker run -d --name synqweb-ci-container --env-file .env -p 3001:3001 synqweb-ci:test
-          trap 'docker rm -f synqweb-ci-container >/dev/null 2>&1 || true' EXIT
+          docker compose up -d --build db app
+          trap 'docker compose logs app db || true; docker compose down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
 
-          for i in $(seq 1 15); do
+          for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:3001/health >/dev/null; then
               echo "Healthcheck passed!"
               curl -fsS http://127.0.0.1:3001/ready >/dev/null
               curl -fsS http://127.0.0.1:3001/ >/dev/null
-              exit 0
+              break
             fi
             sleep 2
           done
 
-          echo "Container failed healthcheck"
-          docker logs synqweb-ci-container
-          exit 1
+          curl -fsS http://127.0.0.1:3001/health >/dev/null || {
+            echo "Container failed healthcheck"
+            docker compose logs app db
+            exit 1
+          }
+
+          login_json=""
+          for i in $(seq 1 30); do
+            if login_json=$(curl -fsS \
+              -H 'Content-Type: application/json' \
+              -d '{"username":"dev","password":"dev123"}' \
+              http://127.0.0.1:3001/api/auth/login); then
+              break
+            fi
+            sleep 2
+          done
+
+          test -n "$login_json" || {
+            echo "Developer login failed"
+            docker compose logs app db
+            exit 1
+          }
+
+          token=$(node -e "const fs=require('fs'); process.stdout.write(JSON.parse(fs.readFileSync(0,'utf8')).token)" <<<"$login_json")
+          stats_json=$(curl -fsS \
+            -H "Authorization: Bearer ${token}" \
+            http://127.0.0.1:3001/api/tickets/dev-stats)
+
+          node -e '
+            const fs = require("fs");
+            const stats = JSON.parse(fs.readFileSync(0, "utf8"));
+            if (!stats.summary || !stats.profile) {
+              throw new Error("Developer dashboard stats response is incomplete");
+            }
+            if (stats.profile.displayName !== "Alex Rivera") {
+              throw new Error("Developer profile did not match the demo developer");
+            }
+            if (typeof stats.summary.active !== "number" ||
+                typeof stats.summary.resolved !== "number" ||
+                typeof stats.summary.dutyStatus !== "string") {
+              throw new Error("Developer dashboard summary is missing live values");
+            }
+            console.log("Developer dashboard live-data endpoint passed!");
+          ' <<<"$stats_json"
 
   auto-merge-pr:
     name: Auto-Merge Pull Request
