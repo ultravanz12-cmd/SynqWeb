@@ -26,7 +26,7 @@ function sendLocked(res, lockoutUntil) {
 }
 
 // The account as the portals keep it for the session. A Developer's photo and
-// whether their profile setup is done come from developer_portfolio_profiles.
+// whether their profile setup is done come from developer_profiles.
 async function toSessionUser(user) {
   const account = sanitizeUser(user);
   if (user.role !== "dev") return account;

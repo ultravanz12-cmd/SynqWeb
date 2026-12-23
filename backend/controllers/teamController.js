@@ -17,7 +17,7 @@
  * name, username, email, description, availability and availability note.
  * Everything else on the profile
  * (OWN_PROFILE_FIELDS is the allow-list) stays with the Admin and the Super Admin.
- * Photo and description are kept in developer_portfolio_profiles, shared with the
+ * Photo and description are kept in developer_profiles, shared with the
  * Portfolio form. Their first save must include a description: it sets
  * setup_completed_at and so finishes the one-time profile setup that the Dev
  * Portal shows before anything else.

@@ -1,8 +1,8 @@
 "use strict";
 
 /**
- * A developer's own profile, one row per developer (developer_portfolio_profiles,
- * migrations 021 and 022). Two parts of the Dev Portal save it:
+ * A developer's own profile, one row per developer (developer_profiles,
+ * migration 020). Two parts of the Dev Portal save it:
  *
  *   One-time setup and Profile & Availability   photo and description
  *     (getDeveloperProfile / saveDeveloperProfile). The first save finishes
@@ -33,7 +33,7 @@ function rowToSetup(row) {
  */
 async function getDeveloperProfile(userId) {
   const { rows } = await pool.query(
-    `SELECT ${SETUP_COLUMNS} FROM developer_portfolio_profiles WHERE user_id = $1`,
+    `SELECT ${SETUP_COLUMNS} FROM developer_profiles WHERE user_id = $1`,
     [userId]
   );
   return rows[0] ? rowToSetup(rows[0]) : null;
@@ -42,12 +42,12 @@ async function getDeveloperProfile(userId) {
 /** Saves the photo and description and marks the setup as finished (only the first time). */
 async function saveDeveloperProfile(userId, { avatarUrl, bio }) {
   const { rows } = await pool.query(
-    `INSERT INTO developer_portfolio_profiles (user_id, profile_picture, bio, setup_completed_at)
+    `INSERT INTO developer_profiles (user_id, profile_picture, bio, setup_completed_at)
      VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
      ON CONFLICT (user_id) DO UPDATE SET
        profile_picture = EXCLUDED.profile_picture,
        bio = EXCLUDED.bio,
-       setup_completed_at = COALESCE(developer_portfolio_profiles.setup_completed_at, EXCLUDED.setup_completed_at),
+       setup_completed_at = COALESCE(developer_profiles.setup_completed_at, EXCLUDED.setup_completed_at),
        updated_at = CURRENT_TIMESTAMP
      RETURNING ${SETUP_COLUMNS}`,
     [userId, avatarUrl, bio]
@@ -87,7 +87,7 @@ function rowToProfile(row) {
 
 async function getDeveloperPortfolioProfile(userId) {
   const { rows } = await pool.query(
-    `SELECT ${COLUMNS} FROM developer_portfolio_profiles WHERE user_id = $1`,
+    `SELECT ${COLUMNS} FROM developer_profiles WHERE user_id = $1`,
     [userId]
   );
   return rows[0] ? rowToProfile(rows[0]) : null;
@@ -95,7 +95,7 @@ async function getDeveloperPortfolioProfile(userId) {
 
 async function saveDeveloperPortfolioProfile(userId, profile) {
   const { rows } = await pool.query(
-    `INSERT INTO developer_portfolio_profiles (
+    `INSERT INTO developer_profiles (
        user_id, full_name, professional_title, profile_picture, email,
        contact_number, location, bio, technical_skills
      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
