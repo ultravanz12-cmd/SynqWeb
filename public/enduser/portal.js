@@ -578,10 +578,12 @@
                 .indexOf(state.query) !== -1;
         }
 
+        const projectsPager = T.createPager(list, { label: 'Project directory pages', pageSize: 10, onChange: render });
+
         function render() {
             const shown = state.projects.filter(matches);
             const fragment = document.createDocumentFragment();
-            shown.forEach(function (p, i) { fragment.appendChild(buildTile(p, i)); });
+            projectsPager.slice(shown).forEach(function (p, i) { fragment.appendChild(buildTile(p, i)); });
             if (!shown.length) {
                 fragment.appendChild(T.el('li', 'project-directory__empty', state.projects.length
                     ? 'No projects match "' + state.query + '".'
@@ -883,6 +885,9 @@
             return li;
         }
 
+        const reportsPager = T.createPager(body, { label: 'My report pages', pageSize: 10, onChange: render });
+        const updatesPager = T.createPager(updatesFeed, { label: 'Updates pages', pageSize: 10, onChange: renderUpdates });
+
         function renderUpdates() {
             if (!updatesFeed) return;
             const items = state.tickets
@@ -896,7 +901,7 @@
                     return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
                 });
             const fragment = document.createDocumentFragment();
-            items.forEach(function (t) { fragment.appendChild(buildUpdateItem(t)); });
+            updatesPager.slice(items).forEach(function (t) { fragment.appendChild(buildUpdateItem(t)); });
             if (!items.length) {
                 fragment.appendChild(T.el('li', 'updates-feed__empty', state.tickets.length
                     ? 'No updates in this category.'
@@ -910,7 +915,7 @@
             if (!body) return;
             const rows = state.tickets.filter(function (t) { return matchesFilter(t) && matchesQuery(t); });
             const fragment = document.createDocumentFragment();
-            rows.forEach(function (t) { fragment.appendChild(buildRow(t)); });
+            reportsPager.slice(rows).forEach(function (t) { fragment.appendChild(buildRow(t)); });
             if (!rows.length) {
                 fragment.appendChild(T.emptyRow(6, state.tickets.length
                     ? 'No reports match this filter.'
@@ -979,6 +984,7 @@
                 closedBtn.classList.toggle('is-active', on);
                 closedBtn.setAttribute('aria-pressed', String(on));
             }
+            reportsPager.setPage(1);
             render();
         }
 
@@ -997,6 +1003,7 @@
         if (search) {
             search.addEventListener('input', T.debounce(function () {
                 state.query = search.value.trim().toLowerCase();
+                projectsPager.setPage(1);
                 render();
             }, SEARCH_DEBOUNCE_MS));
         }

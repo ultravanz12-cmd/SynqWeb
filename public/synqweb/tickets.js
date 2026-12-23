@@ -17,7 +17,7 @@
     const T = window.SynqTickets;
     if (!T) return;
 
-    const PAGE_SIZE = 25;
+    const PAGE_SIZE = 10;
     const QUEUE_LIMIT = 100;
     const SEARCH_DEBOUNCE_MS = 250;
     const VIEW_STORAGE_KEY = 'synqweb_tickets_view';
@@ -290,13 +290,15 @@
             ].some(function (v) { return String(v || '').toLowerCase().indexOf(q) !== -1; });
         }
 
+        const queuePager = T.createPager(dom.queueBody, { label: 'Triage queue pages', pageSize: PAGE_SIZE, onChange: renderQueue });
+
         function renderQueue() {
             if (!dom.queueBody) return;
             const rows = state.queue.filter(function (t) {
                 return queueTags(t).indexOf(state.queueFilter) !== -1 && matchesQuery(t);
             });
             const fragment = document.createDocumentFragment();
-            rows.forEach(function (t) { fragment.appendChild(buildQueueRow(t)); });
+            queuePager.slice(rows).forEach(function (t) { fragment.appendChild(buildQueueRow(t)); });
             if (!rows.length) {
                 fragment.appendChild(T.emptyRow(7, state.queue.length
                     ? 'No tickets match this filter.'

@@ -16,7 +16,7 @@
     if (!T) return;
 
     const API_USERS = '/api/settings/users';
-    const PAGE_SIZE = 20;
+    const PAGE_SIZE = 10;
     const SEARCH_DELAY_MS = 300;
     const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const LIMITS = { name: 120, username: 60, email: 254, passwordMin: 6, passwordMax: 128 };

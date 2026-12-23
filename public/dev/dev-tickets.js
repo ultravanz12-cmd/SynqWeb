@@ -232,6 +232,12 @@
         // ------------------------------------------------------------------
         // Dashboard + My Queue (both use the active tickets)
         // ------------------------------------------------------------------
+        const recentPager = T.createPager(dom.recentBody, { label: 'Recent assigned ticket pages', pageSize: 10, onChange: renderRecent });
+        const queuePager = T.createPager(dom.queueBody, { label: 'Queue ticket pages', pageSize: 10, onChange: renderQueue });
+        const allPager = T.createPager(dom.allBody, { label: 'All assigned ticket pages', pageSize: 10, onChange: renderAll });
+        const resolvedPager = T.createPager(dom.resolvedBody, { label: 'Resolved history pages', pageSize: 10, onChange: renderResolved });
+        const portfolioPager = T.createPager(dom.portfolioList, { label: 'Portfolio ticket pages', pageSize: 10, onChange: renderPortfolio });
+
         function renderKpis() {
             const c = state.counts;
             const k = dom.kpi;
@@ -336,7 +342,7 @@
             state.matches.recent = rows.length;
             let empty = 'Nothing assigned to you right now. New assignments from your Admin show up here.';
             if (state.active.length) empty = state.query ? noMatchMessage() : 'No tickets match this filter.';
-            fill(dom.recentBody, rows, 7, empty);
+            fill(dom.recentBody, recentPager.slice(rows), 7, empty);
         }
 
         function renderQueue() {
@@ -351,7 +357,7 @@
                 return tr;
             });
             state.matches.queue = rows.length;
-            fill(dom.queueBody, rows, 6, state.active.length
+            fill(dom.queueBody, queuePager.slice(rows), 6, state.active.length
                 ? noMatchMessage()
                 : 'Your queue is empty. Nice work.');
         }
@@ -383,6 +389,7 @@
                 if (dom.recentPanel) dom.recentPanel.setAttribute('aria-labelledby', target.id);
                 if (moveFocus) target.focus();
                 state.recentFilter = RECENT_FILTERS.indexOf(target.dataset.devFilter) !== -1 ? target.dataset.devFilter : 'active';
+                recentPager.setPage(1);
                 renderRecent();
             }
             tab.addEventListener('click', function () { select(tab, false); });
@@ -417,7 +424,7 @@
                 return tr;
             });
             state.matches.all = rows.length;
-            fill(dom.allBody, rows, 6, state.all.length ? noMatchMessage() : 'No tickets with this status.');
+            fill(dom.allBody, allPager.slice(rows), 6, state.all.length ? noMatchMessage() : 'No tickets with this status.');
             if (dom.allMeta) dom.allMeta.textContent = rows.length ? 'Showing ' + T.plural(rows.length, 'ticket') : '';
         }
 
@@ -426,6 +433,7 @@
             try {
                 const data = await T.api('/api/tickets?status=' + encodeURIComponent(status) + '&limit=' + LIST_LIMIT);
                 state.all = data.tickets || [];
+                allPager.setPage(1);
                 renderAll();
             } catch (err) {
                 fill(dom.allBody, [], 6, 'Could not load tickets: ' + err.message);
@@ -450,7 +458,7 @@
                 return tr;
             });
             state.matches.resolved = rows.length;
-            fill(dom.resolvedBody, rows, 7, state.resolved.length
+            fill(dom.resolvedBody, resolvedPager.slice(rows), 7, state.resolved.length
                 ? noMatchMessage()
                 : 'Tickets you resolve will be listed here.');
             if (dom.resolvedMeta) {
@@ -520,7 +528,7 @@
             );
             renderPortfolioList(
                 dom.portfolioList,
-                items,
+                portfolioPager.slice(items),
                 'No completed tickets have been assigned to you yet.'
             );
             if (dom.portfolioMeta) {
@@ -1325,6 +1333,10 @@
             const query = dom.search.value.trim().toLowerCase().replace(/\s+/g, ' ');
             if (query === state.query) return;
             state.query = query;
+            recentPager.setPage(1);
+            queuePager.setPage(1);
+            allPager.setPage(1);
+            resolvedPager.setPage(1);
             renderRecent();
             renderQueue();
             renderAll();

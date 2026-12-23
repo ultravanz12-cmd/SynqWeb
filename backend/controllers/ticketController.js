@@ -79,7 +79,7 @@ const STATUS_FILTERS = Object.freeze({
 
 const LIMITS = Object.freeze({ title: 120, description: 2000, steps: 2000, note: 500, otherCategory: 80 });
 const MAX_PAGE_SIZE = 100;
-const DEFAULT_PAGE_SIZE = 50;
+const DEFAULT_PAGE_SIZE = 10;
 const HOUR_MS = 60 * 60 * 1000;
 
 function text(value) {

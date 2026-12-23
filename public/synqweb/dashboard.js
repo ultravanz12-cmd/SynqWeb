@@ -624,11 +624,20 @@
             settingsBanner.hidden = false;
         }
 
+        const usersPager = window.SynqTickets
+            ? window.SynqTickets.createPager(settingsUsersBody, {
+                label: 'User account pages',
+                pageSize: 10,
+                onChange: function () { renderUsersTable(cachedUsers); }
+            })
+            : null;
+
         function renderUsersTable(users) {
             if (!settingsUsersBody) return;
             settingsUsersBody.textContent = '';
 
             if (!users.length) {
+                if (usersPager) usersPager.slice([]);
                 const emptyRow = document.createElement('tr');
                 emptyRow.className = 'empty-state-row';
                 const td = document.createElement('td');
@@ -640,7 +649,8 @@
             }
 
             const fragment = document.createDocumentFragment();
-            users.forEach(function (user) {
+            const pageUsers = usersPager ? usersPager.slice(users) : users;
+            pageUsers.forEach(function (user) {
                 const tr = document.createElement('tr');
 
                 const userTd = document.createElement('td');

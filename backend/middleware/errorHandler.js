@@ -1,4 +1,3 @@
-const config = require("../config/env");
 const { getClientIp, getUserAgent, detectPortal } = require("../global");
 const { recordError } = require("../database/monitoringStore");
 
@@ -30,6 +29,13 @@ function reportServerError(err, req, status) {
   });
 }
 
+function isDatabaseError(err) {
+  if (!err || typeof err !== "object") return false;
+  if (typeof err.code === "string" && /^[0-9A-Z]{5}$/.test(err.code)) return true;
+  if (typeof err.name === "string" && /Sequelize|DatabaseError/i.test(err.name)) return true;
+  return false;
+}
+
 function errorHandler(err, req, res, _next) {
   const status = err.status || err.statusCode || 500;
 
@@ -39,17 +45,16 @@ function errorHandler(err, req, res, _next) {
   }
 
   console.error(`[ERROR] ${req.method} ${req.originalUrl}:`, err);
-  if (status >= 500) {
+  if (status >= 500 || isDatabaseError(err)) {
     reportServerError(err, req, status);
   }
 
+  const hideDetails = status >= 500 || isDatabaseError(err);
   const payload = {
-    error: status >= 500 && config.isProduction ? "Internal Server Error" : err.message,
+    error: hideDetails
+      ? "Something went wrong on our side. Please try again later."
+      : err.message || "Request could not be completed.",
   };
-
-  if (!config.isProduction && err.stack) {
-    payload.stack = err.stack;
-  }
 
   res.status(status).json(payload);
 }

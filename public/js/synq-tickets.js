@@ -609,6 +609,76 @@
         }, TOAST_MS);
     }
 
+    const DEFAULT_PAGE_SIZE = 10;
+
+    // Reusable client-side pager using the portal's existing .pager styles.
+    // Inserts <nav class="pager"> right after the table wrapper (or list element).
+    function createPager(anchorEl, options) {
+        const opts = options || {};
+        const pageSize = Number.isInteger(opts.pageSize) && opts.pageSize > 0
+            ? opts.pageSize
+            : DEFAULT_PAGE_SIZE;
+        const onChange = typeof opts.onChange === 'function' ? opts.onChange : function () {};
+        let page = 1;
+        let nav = null;
+        let prevBtn = null;
+        let nextBtn = null;
+        let label = null;
+
+        function ensureDom() {
+            if (nav || !anchorEl) return;
+            const host = (anchorEl.closest && (anchorEl.closest('.table-scroll') || anchorEl.closest('.table-wrap') || anchorEl.closest('table'))) || anchorEl;
+            if (!host || !host.parentNode) return;
+            nav = el('nav', 'pager');
+            nav.setAttribute('aria-label', opts.label || 'Table pages');
+            nav.hidden = true;
+            prevBtn = button('Previous', 'btn btn--outline btn--xs');
+            label = el('span', 'cell-secondary');
+            nextBtn = button('Next', 'btn btn--outline btn--xs');
+            prevBtn.addEventListener('click', function () {
+                if (page <= 1) return;
+                page -= 1;
+                onChange(page);
+            });
+            nextBtn.addEventListener('click', function () {
+                page += 1;
+                onChange(page);
+            });
+            nav.appendChild(prevBtn);
+            nav.appendChild(label);
+            nav.appendChild(nextBtn);
+            host.parentNode.insertBefore(nav, host.nextSibling);
+        }
+
+        function slice(items) {
+            const list = Array.isArray(items) ? items : [];
+            const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+            if (page > totalPages) page = totalPages;
+            if (page < 1) page = 1;
+            ensureDom();
+            if (nav) {
+                nav.hidden = totalPages <= 1;
+                label.textContent = 'Page ' + page + ' of ' + totalPages;
+                prevBtn.disabled = page <= 1;
+                nextBtn.disabled = page >= totalPages;
+            }
+            const start = (page - 1) * pageSize;
+            return list.slice(start, start + pageSize);
+        }
+
+        function setPage(next) {
+            const n = Number.parseInt(next, 10);
+            page = Number.isInteger(n) && n >= 1 ? n : 1;
+        }
+
+        return {
+            pageSize: pageSize,
+            slice: slice,
+            setPage: setPage,
+            getPage: function () { return page; }
+        };
+    }
+
     function debounce(fn, ms) {
         let timer = null;
         return function () {
@@ -653,6 +723,8 @@
         activeDialog: activeDialog,
         bindDialog: bindDialog,
         toast: toast,
+        PAGE_SIZE: DEFAULT_PAGE_SIZE,
+        createPager: createPager,
         debounce: debounce
     });
 })();

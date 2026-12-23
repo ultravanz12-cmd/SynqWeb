@@ -379,10 +379,15 @@
             }
         }
 
+        const rosterPager = window.SynqTickets
+            ? window.SynqTickets.createPager(rosterBody, { label: 'Dev Team roster pages', pageSize: 10, onChange: renderRoster })
+            : null;
+
         function renderRoster() {
             const rows = visibleMembers();
+            const paged = rosterPager ? rosterPager.slice(rows) : rows;
             const fragment = document.createDocumentFragment();
-            rows.forEach(function (m) { fragment.appendChild(buildMemberRow(m)); });
+            paged.forEach(function (m) { fragment.appendChild(buildMemberRow(m)); });
             if (!rows.length) fragment.appendChild(emptyRow(emptyMessage()));
             rosterBody.textContent = '';
             rosterBody.appendChild(fragment);
